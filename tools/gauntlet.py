@@ -4,7 +4,8 @@
 Runs the installed Coin Rush app on a running Android emulator: taps through the
 main menu and every menu screen, enters World I level 1, runs/jumps/attacks,
 opens pause, quits back to the map, screenshots every step into gauntlet/ and
-saves logcat. Exits non-zero if the app crashed.
+reports crashes found in logcat. Exits non-zero if the app crashed or the
+emulator dropped out.
 
 Resilient: a tap that does nothing visible never stops the run; the script
 keeps going and screenshots anyway.
@@ -27,6 +28,10 @@ _shot_no = 0
 _log = []
 
 
+class DeviceLost(Exception):
+    pass
+
+
 def log(msg):
     line = "[gauntlet] " + msg
     print(line, flush=True)
@@ -39,8 +44,10 @@ def adb(*args, timeout=90, binary=False, quiet=False):
     except subprocess.TimeoutExpired:
         log("adb timeout: " + " ".join(args[:3]))
         return b"" if binary else ""
+    err = r.stderr.decode(errors="replace").strip()
+    if r.returncode != 0 and ("device '" in err and "not found" in err or "no devices/emulators found" in err or "device offline" in err):
+        raise DeviceLost(err[:160])
     if r.returncode != 0 and not quiet:
-        err = r.stderr.decode(errors="replace").strip()
         if err:
             log("adb rc=%d (%s): %s" % (r.returncode, " ".join(args[:2]), err[:160]))
     return r.stdout if binary else r.stdout.decode(errors="replace")
@@ -67,8 +74,8 @@ def screenshot(name):
     _shot_no += 1
     slug = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_") or "shot"
     path = os.path.join(OUT, "%02d_%s.png" % (_shot_no, slug))
-    for _ in range(3):
-        data = adb("exec-out", "screencap", "-p", timeout=60, binary=True)
+    for _ in range(2):
+        data = adb("exec-out", "screencap", "-p", timeout=45, binary=True)
         if len(data) > 1000 and data[:8] == b"\x89PNG\r\n\x1a\n":
             with open(path, "wb") as f:
                 f.write(data)
@@ -81,14 +88,14 @@ def screenshot(name):
 
 def dump_nodes():
     """Return UI nodes with text, or None when the dump itself failed."""
-    for _ in range(3):
-        sh("uiautomator dump /sdcard/gauntlet_ui.xml >/dev/null 2>&1", timeout=40)
-        xml = sh("cat /sdcard/gauntlet_ui.xml", timeout=30)
+    for _ in range(2):
+        sh("uiautomator dump /sdcard/gauntlet_ui.xml >/dev/null 2>&1", timeout=25)
+        xml = sh("cat /sdcard/gauntlet_ui.xml", timeout=20)
         if "<hierarchy" in xml:
             try:
                 root = ET.fromstring(xml)
             except ET.ParseError:
-                time.sleep(0.6)
+                time.sleep(0.4)
                 continue
             nodes = []
             for n in root.iter("node"):
@@ -104,7 +111,7 @@ def dump_nodes():
                         "cy": (y1 + y2) // 2,
                     })
             return nodes
-        time.sleep(0.6)
+        time.sleep(0.4)
     return None
 
 
@@ -150,10 +157,6 @@ def tap_text(targets, timeout=8.0, fallback=None, label=None):
         return False
     log("not found on screen: %r" % (targets,))
     return False
-
-
-def has_text(targets):
-    return find_node(targets, dump_nodes()) is not None
 
 
 def menu_fallback(label):
@@ -228,11 +231,28 @@ def tap_control(name):
     tap_xy(x, y, "control " + name)
 
 
-def launch_app(wait=5.0):
+def dismiss_immersive_dialog():
+    """Android's first-run 'Viewing full screen' prompt sits over the app."""
+    end = time.time() + 8.0
+    while time.time() < end:
+        nodes = dump_nodes()
+        n = find_node(["Got it"], nodes)
+        if n and "full screen" in norm(" ".join(x["text"] for x in (nodes or []))):
+            tap_xy(n["cx"], n["cy"], "system 'Got it' prompt")
+            time.sleep(1.2)
+            return True
+        time.sleep(0.6)
+    return False
+
+
+def launch_app(wait=5.0, dismiss_dialog=False):
     sh("am force-stop " + PKG, timeout=30)
     time.sleep(0.8)
     sh("am start -n " + ACTIVITY, timeout=60)
     time.sleep(wait)
+    if dismiss_dialog:
+        dismiss_immersive_dialog()
+        time.sleep(1.0)
 
 
 def force_landscape():
@@ -247,7 +267,7 @@ def ensure_menu():
     for _ in range(3):
         nodes = dump_nodes()
         if nodes is None:
-            launch_app()
+            launch_app(wait=5.0)
             return
         if find_node(["QUEST HUB", "START"], nodes):
             return
@@ -274,7 +294,7 @@ def return_to_menu():
                 continue
         break
     log("relaunching app to get back to the menu")
-    launch_app()
+    launch_app(wait=5.0)
 
 
 def find_crashes(logcat):
@@ -288,7 +308,7 @@ def find_crashes(logcat):
     return hits
 
 
-def finish(crashes, alive):
+def finish(crashes, alive, reason=""):
     with open(os.path.join(OUT, "gauntlet_log.txt"), "w") as f:
         f.write("\n".join(_log) + "\n")
     if crashes:
@@ -297,13 +317,13 @@ def finish(crashes, alive):
         log("CRASH DETECTED in " + PKG)
         sys.exit(1)
     if not alive:
-        log("app process is not running at the end")
+        log("app process is not running at the end" + ((": " + reason) if reason else ""))
         sys.exit(1)
     log("GAUNTLET OK")
     sys.exit(0)
 
 
-def main():
+def run():
     global W, H, U
     log("starting the Gauntlet")
     adb("wait-for-device")
@@ -315,12 +335,11 @@ def main():
         time.sleep(2)
     if not booted:
         log("emulator did not finish booting")
-        finish([], False)
+        finish([], False, "no boot")
 
     force_landscape()
     time.sleep(1)
-    sh("logcat -c")
-    launch_app(wait=6.0)
+    launch_app(wait=6.0, dismiss_dialog=True)
     first = screenshot("main_menu")
     if first:
         w, h = png_size(first)
@@ -350,7 +369,7 @@ def main():
         log("UI dump shows no text on the menu (will use fixed coordinates)")
 
     # 1) Main menu -> START -> hero select -> BEGIN -> world map
-    tap_text(["START", "PLAY"], timeout=8.0, fallback=menu_fallback("PLAY"))
+    tap_text(["START", "PLAY"], timeout=6.0, fallback=menu_fallback("PLAY"))
     time.sleep(2.0)
     screenshot("character_select")
     tap_text(["BEGIN"], timeout=6.0, fallback=px(W / U - 90.0, H / U - 30.0))
@@ -369,7 +388,7 @@ def main():
     time.sleep(2.0)
     screenshot("level1_story")
 
-    # 3) Skip the story and the two opening cutscenes (world intro, blade)
+    # 3) Skip the story and opening cutscenes (world intro, blade)
     for i in range(5):
         nodes = dump_nodes()
         if nodes is None:
@@ -462,16 +481,28 @@ def main():
         return_to_menu()
     screenshot("main_menu_final")
 
-    # 8) Logcat, crash check, alive check
-    logcat = adb("logcat", "-d", timeout=120)
-    with open(os.path.join(OUT, "logcat.txt"), "w") as f:
-        f.write(logcat or "")
+    # 8) Crash check from the live logcat file and the app process
+    logcat = ""
+    try:
+        if os.path.exists(os.path.join(OUT, "logcat.txt")):
+            with open(os.path.join(OUT, "logcat.txt"), errors="replace") as f:
+                logcat = f.read()
+    except OSError:
+        pass
     crashes = find_crashes(logcat)
     alive = sh("pidof " + PKG).strip() != ""
     log("app alive at end: %s" % alive)
     if crashes:
         log("crashes found in logcat: %d" % len(crashes))
-    finish(crashes, alive)
+    finish(crashes, alive, "process gone")
+
+
+def main():
+    try:
+        run()
+    except DeviceLost as e:
+        log("EMULATOR DISCONNECTED: " + str(e))
+        finish([], False, "emulator lost")
 
 
 if __name__ == "__main__":

@@ -43,12 +43,20 @@ jobs:
           profile: pixel_2
           disable-animations: true
           emulator-boot-timeout: 900
-          emulator-options: -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none
+          emulator-options: -no-snapshot -no-window -no-audio -no-boot-anim -no-metrics -gpu swiftshader_indirect -camera-back none -memory 2048 -feature -Vulkan
           script: |
             cd "$GITHUB_WORKSPACE"
+            mkdir -p gauntlet
             adb wait-for-device
             adb install -r coinrush.apk
+            (adb logcat -v time > gauntlet/logcat.txt 2>&1 &)
+            set +e
             python3 tools/gauntlet.py
+            RC=$?
+            set -e
+            if [ ! -s gauntlet/logcat.txt ]; then echo "no logcat captured" > gauntlet/logcat.txt; fi
+            if [ ! -s gauntlet/gauntlet_log.txt ]; then echo "no gauntlet log" > gauntlet/gauntlet_log.txt; fi
+            exit $RC
 
       - name: Upload the Gauntlet artifact
         if: always()
