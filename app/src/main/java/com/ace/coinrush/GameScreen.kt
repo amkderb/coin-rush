@@ -92,7 +92,8 @@ fun GameScreen(ctl: AppController) {
                         }
                     }
                 }
-                Box(Modifier.align(Alignment.TopCenter).padding(top = 6.dp)) {
+                // 2.3: the quest star sits beside the pause button, clear of the stage title
+                Box(Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 58.dp)) {
                     StarButton { showQuest = !showQuest }
                 }
                 Box(Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 12.dp)) {
@@ -143,12 +144,12 @@ fun TutorialHint(ctl: AppController, eng: GameEngine, modifier: Modifier = Modif
     }
     Panel(modifier.width(if (step == 3) 420.dp else 300.dp)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("TUTORIAL  " + (step + 1).coerceAtMost(4) + "/4  -  " + title, color = Color(0xFF35E0C8), fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+            Text(tr("TUTORIAL  ") + (step + 1).coerceAtMost(4) + "/4  -  " + title, color = Color(0xFF35E0C8), fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
             Spacer(Modifier.height(4.dp))
             Text(body, color = Color(0xFFE8F4F3), fontSize = 11.sp, textAlign = TextAlign.Center, lineHeight = 15.sp)
             if (step >= 3) {
                 Spacer(Modifier.height(8.dp))
-                NeonButton("GOT IT", Color(0xFF35E0C8), {
+                NeonButton(tr("GOT IT"), Color(0xFF35E0C8), {
                     ctl.save.tutorialDone = true
                     ctl.touch()
                 }, fontSize = 12.sp)
@@ -239,7 +240,7 @@ fun QuestPopup(ctl: AppController, eng: GameEngine, onClose: () -> Unit) {
         val q = Content.questById(save.activeQuest)
         Panel(Modifier.width(360.dp)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("CURRENT TRIAL", color = Color(0xFF35E0C8), fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+                Text(tr("CURRENT TRIAL"), color = Color(0xFF35E0C8), fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
                 Spacer(Modifier.height(6.dp))
                 if (q == null) {
                     Text(
@@ -253,22 +254,20 @@ fun QuestPopup(ctl: AppController, eng: GameEngine, onClose: () -> Unit) {
                     Text(q.desc, color = Color(0xFFCFE0E4), fontSize = 12.sp, textAlign = TextAlign.Center)
                     if (!q.clearTarget) {
                         Spacer(Modifier.height(4.dp))
-                        Text("Progress: " + save.questProgress + " / " + q.killTarget + " slain", color = Color(0xFFFFE08A), fontSize = 12.sp)
+                        Text(tr("Progress: ") + save.questProgress + " / " + q.killTarget + " slain", color = Color(0xFFFFE08A), fontSize = 12.sp)
                     }
                     Spacer(Modifier.height(4.dp))
-                    Text("Reward: " + q.rewardLine, color = Color(0xFF9FB2B6), fontSize = 11.sp, textAlign = TextAlign.Center)
+                    Text(tr("Reward: ") + q.rewardLine, color = Color(0xFF9FB2B6), fontSize = 11.sp, textAlign = TextAlign.Center)
                 }
                 Spacer(Modifier.height(8.dp))
-                Text(
-                    "This stage: " + MapContent.stageLabel(eng.spec) + " - " + eng.spec.rarity.label + " trial",
+                Text(tr("This stage: ") + MapContent.stageLabel(eng.spec) + " - " + eng.spec.rarity.label + " trial",
                     color = Color(0xFF7E9296), fontSize = 11.sp
                 )
-                Text(
-                    "Keys " + save.keyCount() + "/5   -   Coins " + save.coins + "   -   Sword " + eng.equippedSword().name,
+                Text(tr("Keys ") + save.keyCount() + "/5   -   Coins " + save.coins + "   -   Sword " + eng.equippedSword().name,
                     color = Color(0xFFFFE08A), fontSize = 11.sp
                 )
                 Spacer(Modifier.height(10.dp))
-                NeonButton("CLOSE", Color(0xFF35E0C8), onClose)
+                NeonButton(tr("CLOSE"), Color(0xFF35E0C8), onClose)
             }
         }
     }
@@ -296,7 +295,7 @@ fun ConfirmAsk(title: String, body: String, confirmLabel: String, color: Color, 
                 Text(body, color = Color(0xFFCFE0E4), fontSize = 11.sp, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    NeonButton("CANCEL", Color(0xFF9FB2B6), onNo, fontSize = 12.sp)
+                    NeonButton(tr("CANCEL"), Color(0xFF9FB2B6), onNo, fontSize = 12.sp)
                     NeonButton(confirmLabel, color, onYes, fontSize = 12.sp)
                 }
             }
@@ -326,22 +325,21 @@ fun PauseOverlay(ctl: AppController, eng: GameEngine) {
     Scrim {
         Panel(Modifier.width(420.dp).padding(vertical = 2.dp)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("PAUSED", color = Color(0xFF35E0C8), fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
-                Text(
-                    "Sword: " + eng.equippedSword().name + "   -   Keys " + ctl.save.keyCount() + "/5   -   Coins " + ctl.save.coins,
+                Text(tr("PAUSED"), color = Color(0xFF35E0C8), fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+                Text(tr("Sword: ") + eng.equippedSword().name + "   -   Keys " + ctl.save.keyCount() + "/5   -   Coins " + ctl.save.coins,
                     color = Color(0xFFFFE08A), fontSize = 10.sp
                 )
                 if (ctl.save.swords.size > 1 || ctl.save.masterSword) {
                     Spacer(Modifier.height(5.dp))
-                    Text("SWITCH SWORD", color = Color(0xFF7E9296), fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("SWITCH SWORD"), color = Color(0xFF7E9296), fontSize = 8.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(3.dp))
                     SwordSwapGrid(ctl)
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                    NeonButton("RESUME", Color(0xFF35E0C8), { eng.state = GameState.PLAY }, Modifier.weight(1f), fontSize = 12.sp)
-                    NeonButton("RESTART", Color(0xFFFFB84D), { confirm = "restart" }, Modifier.weight(1f), fontSize = 12.sp)
-                    NeonButton("QUIT", Color(0xFFFF5C7A), { confirm = "quit" }, Modifier.weight(1f), fontSize = 12.sp)
+                    NeonButton(tr("RESUME"), Color(0xFF35E0C8), { eng.state = GameState.PLAY }, Modifier.weight(1f), fontSize = 12.sp)
+                    NeonButton(tr("RESTART"), Color(0xFFFFB84D), { confirm = "restart" }, Modifier.weight(1f), fontSize = 12.sp)
+                    NeonButton(tr("QUIT"), Color(0xFFFF5C7A), { confirm = "quit" }, Modifier.weight(1f), fontSize = 12.sp)
                 }
             }
         }
@@ -409,15 +407,15 @@ fun DeadOverlay(ctl: AppController, eng: GameEngine) {
     Scrim {
         Panel(Modifier.width(340.dp)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("YOU DIED", color = Color(0xFFFF4D6D), fontSize = 30.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+                Text(tr("YOU DIED"), color = Color(0xFFFF4D6D), fontSize = 30.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
                 Spacer(Modifier.height(4.dp))
-                Text("The System offers another chance.", color = Color(0xFF9FB2B6), fontSize = 12.sp)
+                Text(tr("The System offers another chance."), color = Color(0xFF9FB2B6), fontSize = 12.sp)
                 Spacer(Modifier.height(14.dp))
-                NeonButton("RETRY FROM CHECKPOINT", Color(0xFF35E0C8), { eng.respawn() }, Modifier.fillMaxWidth())
+                NeonButton(tr("RETRY FROM CHECKPOINT"), Color(0xFF35E0C8), { eng.respawn() }, Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
-                NeonButton("RESTART LEVEL", Color(0xFFFFB84D), { confirm = "restart" }, Modifier.fillMaxWidth())
+                NeonButton(tr("RESTART LEVEL"), Color(0xFFFFB84D), { confirm = "restart" }, Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
-                NeonButton("QUIT TO WORLD MAP", Color(0xFFFF5C7A), { confirm = "quit" }, Modifier.fillMaxWidth())
+                NeonButton(tr("QUIT TO WORLD MAP"), Color(0xFFFF5C7A), { confirm = "quit" }, Modifier.fillMaxWidth())
             }
         }
     }
@@ -451,32 +449,28 @@ fun ClearedOverlay(ctl: AppController, eng: GameEngine) {
                 val secs = eng.time.toInt()
                 val mm = secs / 60
                 val ss = secs % 60
-                Text(
-                    "Coins +" + eng.coinsRun + "   -   Foes " + eng.kills + "   -   Time " + mm + ":" + (if (ss < 10) "0" else "") + ss,
+                Text(tr("Coins +") + eng.coinsRun + "   -   Foes " + eng.kills + "   -   Time " + mm + ":" + (if (ss < 10) "0" else "") + ss,
                     color = Color(0xFFFFE08A), fontSize = 12.sp, fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(4.dp))
-                Text(
-                    "STYLE x" + eng.maxCombo + "   -   SCORE " + eng.score + "   -   BEST " + bestScore,
+                Text(tr("STYLE x") + eng.maxCombo + "   -   SCORE " + eng.score + "   -   BEST " + bestScore,
                     color = Color(0xFF9FF7EA), fontSize = 12.sp, fontWeight = FontWeight.Bold
                 )
                 if (isEndless) {
                     Spacer(Modifier.height(4.dp))
-                    Text(
-                        "DEPTH " + save.endlessDepth + "   -   RANK " + endlessRank(save.endlessDepth) + (if (eng.endlessBonus > 0) "   -   MILESTONE +" + eng.endlessBonus + " COINS" else ""),
+                    Text(tr("DEPTH ") + save.endlessDepth + "   -   RANK " + endlessRank(save.endlessDepth) + (if (eng.endlessBonus > 0) "   -   MILESTONE +" + eng.endlessBonus + " COINS" else ""),
                         color = Color(0xFFFFB84D), fontSize = 11.sp, fontWeight = FontWeight.Bold
                     )
                 }
                 if (eng.keysGot > 0) {
                     Spacer(Modifier.height(6.dp))
-                    Text(
-                        "GATE KEY " + eng.world.roman + " CLAIMED" + if (save.keyCount() < 5) " - WORLD " + Content.world(eng.spec.world + 1).roman + " OPEN" else " - THE FINAL GATE IS OPEN",
+                    Text(tr("GATE KEY ") + eng.world.roman + " CLAIMED" + if (save.keyCount() < 5) " - WORLD " + Content.world(eng.spec.world + 1).roman + " OPEN" else " - THE FINAL GATE IS OPEN",
                         color = Color(0xFFFFB84D), fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center
                     )
                 }
                 if (eng.swordGot.isNotEmpty()) {
                     Spacer(Modifier.height(4.dp))
-                    Text("BLADE CLAIMED: " + Content.sword(eng.swordGot).name.uppercase(), color = Color(0xFF57E389), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("BLADE CLAIMED: ") + Content.sword(eng.swordGot).name.uppercase(), color = Color(0xFF57E389), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
                 if (isFinal) {
                     Spacer(Modifier.height(6.dp))
@@ -491,22 +485,22 @@ fun ClearedOverlay(ctl: AppController, eng: GameEngine) {
                 }
                 if (eng.questTitleDone.isNotEmpty()) {
                     Spacer(Modifier.height(6.dp))
-                    Text("QUEST COMPLETE", color = Color(0xFF57E389), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("QUEST COMPLETE"), color = Color(0xFF57E389), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     Text(eng.questTitleDone, color = Color(0xFF57E389), fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                     Text(eng.questDoneLine, color = Color(0xFF9FB2B6), fontSize = 10.sp, textAlign = TextAlign.Center)
                 }
                 Spacer(Modifier.height(10.dp))
                 if (save.betrayalPending) {
-                    Text("VESPER has turned. He will not answer again.", color = Color(0xFFFF5C7A), fontSize = 11.sp, textAlign = TextAlign.Center)
+                    Text(tr("VESPER has turned. He will not answer again."), color = Color(0xFFFF5C7A), fontSize = 11.sp, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(6.dp))
                 }
                 if (save.endingPending) {
-                    Text("The final gate is behind you. Watch how it ends.", color = Color(0xFFFFE08A), fontSize = 11.sp, textAlign = TextAlign.Center)
+                    Text(tr("The final gate is behind you. Watch how it ends."), color = Color(0xFFFFE08A), fontSize = 11.sp, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(6.dp))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (save.betrayalPending) {
-                        NeonButton("VESPER TURNS", Color(0xFFFF5C7A), {
+                        NeonButton(tr("VESPER TURNS"), Color(0xFFFF5C7A), {
                             ctl.playAnimGo("betrayal", Screen.HUB) {
                                 save.betrayalSeen = true
                                 save.betrayalPending = false
@@ -515,7 +509,7 @@ fun ClearedOverlay(ctl: AppController, eng: GameEngine) {
                             }
                         }, fontSize = 12.sp)
                     } else if (save.endingPending) {
-                        NeonButton("WATCH THE ENDING", Color(0xFFFFE08A), {
+                        NeonButton(tr("WATCH THE ENDING"), Color(0xFFFFE08A), {
                             ctl.playAnimGo("ending", Screen.HUB) {
                                 save.endingSeen = true
                                 save.endingPending = false
@@ -524,19 +518,19 @@ fun ClearedOverlay(ctl: AppController, eng: GameEngine) {
                             }
                         }, fontSize = 12.sp)
                     } else if (canNext) {
-                        NeonButton("NEXT LEVEL", Color(0xFF35E0C8), {
+                        NeonButton(tr("NEXT LEVEL"), Color(0xFF35E0C8), {
                             ctl.launchLevel(nextId)
                         })
                     } else if (isEndless) {
-                        NeonButton("GO DEEPER", Color(0xFFFF5C7A), {
+                        NeonButton(tr("GO DEEPER"), Color(0xFFFF5C7A), {
                             ctl.launchEndless()
                         })
                     }
-                    NeonButton("HUB", Color(0xFFB07CFF), {
+                    NeonButton(tr("HUB"), Color(0xFFB07CFF), {
                         ctl.leaveLevel()
                         ctl.go(Screen.HUB)
                     })
-                    NeonButton("WORLD MAP", Color(0xFFFFB84D), {
+                    NeonButton(tr("WORLD MAP"), Color(0xFFFFB84D), {
                         ctl.leaveLevel()
                         ctl.openMap()
                     })

@@ -228,12 +228,12 @@ fun HubScreen(ctl: AppController) {
         AmbientBackdrop(Color(0xFF07100F), Color(0xFF122422), accent, 20)
         Column(Modifier.fillMaxSize().padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("QUEST HUB", color = Color(0xFFF2FBFA), fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, modifier = Modifier.weight(1f))
-                Text("Coins " + save.coins, color = Color(0xFFFFE08A), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text(tr("QUEST HUB"), color = Color(0xFFF2FBFA), fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, modifier = Modifier.weight(1f))
+                Text(tr("Coins ") + save.coins, color = Color(0xFFFFE08A), fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(14.dp))
-                Text("Keys " + save.keyCount() + "/5", color = Color(0xFFFFB84D), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text(tr("Keys ") + save.keyCount() + "/5", color = Color(0xFFFFB84D), fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(14.dp))
-                Text("Day " + save.loginCount, color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(tr("Day ") + save.loginCount, color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(6.dp))
             Row(Modifier.weight(1f).fillMaxWidth()) {
@@ -241,8 +241,7 @@ fun HubScreen(ctl: AppController) {
                     Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(16.dp)).border(1.2.dp, accent.copy(alpha = 0.4f), RoundedCornerShape(16.dp))) {
                         VesperScene(if (save.mythicReady) Color(0xFFB07CFF) else accent, gone)
                         if (!gone && save.mythicReady) {
-                            Text(
-                                "MYTHIC READY",
+                            Text(tr("MYTHIC READY"),
                                 color = Color(0xFFFFE08A), fontSize = 10.sp, fontWeight = FontWeight.Bold,
                                 modifier = Modifier.align(Alignment.TopCenter).padding(top = 6.dp)
                                     .clip(RoundedCornerShape(8.dp)).background(Color(0xCC1A1030))
@@ -269,20 +268,20 @@ fun HubScreen(ctl: AppController) {
                     }
                     Spacer(Modifier.height(5.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        NeonButton("MAP", Color(0xFF9FB2B6), { ctl.go(Screen.WORLDS) }, Modifier.weight(1f), fontSize = 12.sp)
-                        NeonButton("HERO", Color(0xFF8B7CFF), {
+                        NeonButton(tr("MAP"), Color(0xFF9FB2B6), { ctl.go(Screen.WORLDS) }, Modifier.weight(1f), fontSize = 12.sp)
+                        NeonButton(tr("HERO"), Color(0xFF8B7CFF), {
                             ctl.charFrom = Screen.HUB
                             ctl.go(Screen.CHAR_SELECT)
                         }, Modifier.weight(1f), fontSize = 12.sp)
                     }
                     Spacer(Modifier.height(5.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        NeonButton("SHOP", Color(0xFFFFB84D), { ctl.go(Screen.SHOP) }, Modifier.weight(1f), fontSize = 12.sp)
-                        NeonButton("INVENTORY", Color(0xFF9FB2B6), { ctl.go(Screen.INVENTORY) }, Modifier.weight(1f), fontSize = 12.sp)
+                        NeonButton(tr("SHOP"), Color(0xFFFFB84D), { ctl.go(Screen.SHOP) }, Modifier.weight(1f), fontSize = 12.sp)
+                        NeonButton(tr("INVENTORY"), Color(0xFF9FB2B6), { ctl.go(Screen.INVENTORY) }, Modifier.weight(1f), fontSize = 12.sp)
                     }
                     Spacer(Modifier.height(5.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        NeonButton("MENU", Color(0xFF9FB2B6), { ctl.go(Screen.MENU) }, Modifier.weight(1f), fontSize = 12.sp)
+                        NeonButton(tr("MENU"), Color(0xFF9FB2B6), { ctl.go(Screen.MENU) }, Modifier.weight(1f), fontSize = 12.sp)
                         Spacer(Modifier.weight(1f))
                     }
                 }
@@ -310,7 +309,7 @@ fun HubScreen(ctl: AppController) {
                         Spacer(Modifier.height(8.dp))
                         if (claimQ != null) {
                             QuestCard(claimQ, "REWARD READY", if (claimQ.clearTarget) 1 else claimQ.killTarget, "The trial is done. Claim what VESPER promised.") {
-                                NeonButton("CLAIM REWARD", c(claimQ.rarity.color), {
+                                NeonButton(tr("CLAIM REWARD"), c(claimQ.rarity.color), {
                                     val line = ctl.claimQuestReward()
                                     claimCol = claimQ.rarity.color
                                     claimBurst += 1
@@ -318,9 +317,9 @@ fun HubScreen(ctl: AppController) {
                                 }, fontSize = 15.sp)
                             }
                         } else if (gone && active == null) {
-                            Text("VESPER is gone. No new trials are offered.", color = Color(0xFFCFE0E4), fontSize = 12.sp)
+                            Text(tr("VESPER is gone. No new trials are offered."), color = Color(0xFFCFE0E4), fontSize = 12.sp)
                             Spacer(Modifier.height(4.dp))
-                            Text("The keys he did not take still open the final gate. Finish what he started.", color = Color(0xFFFFE08A), fontSize = 11.sp)
+                            Text(tr("The keys he did not take still open the final gate. Finish what he started."), color = Color(0xFFFFE08A), fontSize = 11.sp)
                         } else if (active != null) {
                             val whereLine = if (active.levelId > 0) {
                                 val spec = MapContent.level(active.levelId)
@@ -329,21 +328,21 @@ fun HubScreen(ctl: AppController) {
                                 "Any world counts toward this trial."
                             }
                             QuestCard(active, "ACTIVE TRIAL", save.questProgress, whereLine) {
-                                Text("Finish the trial, then come back to claim the reward.", color = Color(0xFF35E0C8), fontSize = 11.sp)
+                                Text(tr("Finish the trial, then come back to claim the reward."), color = Color(0xFF35E0C8), fontSize = 11.sp)
                             }
                         } else if (offer != null) {
                             QuestCard(offer, "NEXT TRIAL", 0, "Offered by VESPER") {
-                                NeonButton("ACCEPT TRIAL", c(offer.rarity.color), { ctl.acceptQuest(offer) }, fontSize = 16.sp)
+                                NeonButton(tr("ACCEPT TRIAL"), c(offer.rarity.color), { ctl.acceptQuest(offer) }, fontSize = 16.sp)
                             }
                         } else {
-                            Text("Every open trial is complete.", color = Color(0xFFCFE0E4), fontSize = 13.sp)
+                            Text(tr("Every open trial is complete."), color = Color(0xFFCFE0E4), fontSize = 13.sp)
                         }
                         Spacer(Modifier.height(8.dp))
                         if (save.keyCount() >= 5) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                NeonButton("ENTER THE FINAL GATE", Color(0xFFFFB84D), { ctl.launchLevel(Content.FINAL_ID) }, fontSize = 12.sp)
+                                NeonButton(tr("ENTER THE FINAL GATE"), Color(0xFFFFB84D), { ctl.launchLevel(Content.FINAL_ID) }, fontSize = 12.sp)
                                 if (save.finalCleared) {
-                                    NeonButton("ENDLESS TRIAL", Color(0xFFFF5C7A), { ctl.launchEndless() }, fontSize = 12.sp)
+                                    NeonButton(tr("ENDLESS TRIAL"), Color(0xFFFF5C7A), { ctl.launchEndless() }, fontSize = 12.sp)
                                 }
                             }
                             Spacer(Modifier.height(6.dp))
@@ -353,15 +352,13 @@ fun HubScreen(ctl: AppController) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             val dailyDone = Daily.doneToday(save, ctl.todayKey())
                             NeonButton(if (dailyDone) "DAILY DONE" else "DAILY CHALLENGE", Color(0xFF57E389), { ctl.launchDaily() }, fontSize = 11.sp)
-                            Text(
-                                "Streak " + save.dailyStreak + "  -  reward " + Daily.rewardForStreak(save.dailyStreak + (if (dailyDone) 0 else 1)) + " coins",
+                            Text(tr("Streak ") + save.dailyStreak + "  -  reward " + Daily.rewardForStreak(save.dailyStreak + (if (dailyDone) 0 else 1)) + " coins",
                                 color = Color(0xFF9FB2B6), fontSize = 10.sp
                             )
                         }
                         Spacer(Modifier.height(4.dp))
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                "WEEKLY HUNT: " + save.weeklyKills + "/" + Daily.WEEKLY_TARGET + " foes" +
+                            Text(tr("WEEKLY HUNT: ") + save.weeklyKills + "/" + Daily.WEEKLY_TARGET + " foes" +
                                     (if (save.weeklyClaimed) "  -  cleared, +" + Daily.WEEKLY_REWARD + " coins claimed" else "  -  finish for " + Daily.WEEKLY_REWARD + " coins"),
                                 color = if (save.weeklyClaimed) Color(0xFF57E389) else Color(0xFFFFE08A), fontSize = 10.sp, fontWeight = FontWeight.Bold
                             )
@@ -369,27 +366,27 @@ fun HubScreen(ctl: AppController) {
                         Spacer(Modifier.height(6.dp))
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (save.finalCleared && !save.ngPlus) {
-                                NeonButton("START NEW GAME+", Color(0xFFFF5C7A), { ngSheet = true }, fontSize = 11.sp)
+                                NeonButton(tr("START NEW GAME+"), Color(0xFFFF5C7A), { ngSheet = true }, fontSize = 11.sp)
                             } else if (save.ngPlus) {
-                                Text("NEW GAME+ ACTIVE - " + NgPlus.byId(save.ngDifficulty).label, color = Color(0xFFFF5C7A), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text(tr("NEW GAME+ ACTIVE - ") + NgPlus.byId(save.ngDifficulty).label, color = Color(0xFFFF5C7A), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             }
-                            NeonButton("STORY LOG", Color(0xFF35E0C8), { ctl.go(Screen.LORE) }, fontSize = 11.sp)
-                            NeonButton("BESTIARY", Color(0xFFFF7A3C), { ctl.go(Screen.BESTIARY) }, fontSize = 11.sp)
-                            NeonButton("AWARDS", Color(0xFFFFE08A), { ctl.go(Screen.ACHIEVEMENTS) }, fontSize = 11.sp)
+                            NeonButton(tr("STORY LOG"), Color(0xFF35E0C8), { ctl.go(Screen.LORE) }, fontSize = 11.sp)
+                            NeonButton(tr("BESTIARY"), Color(0xFFFF7A3C), { ctl.go(Screen.BESTIARY) }, fontSize = 11.sp)
+                            NeonButton(tr("AWARDS"), Color(0xFFFFE08A), { ctl.go(Screen.ACHIEVEMENTS) }, fontSize = 11.sp)
                         }
                         Spacer(Modifier.height(4.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Glyph("key", if (save.keyCount() > 0) Color(0xFFFFB84D) else Color(0xFF44565B), 18.dp)
                             Spacer(Modifier.width(6.dp))
-                            Text("Gate keys: " + save.keyCount() + "/5", color = Color(0xFFFFB84D), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text(tr("Gate keys: ") + save.keyCount() + "/5", color = Color(0xFFFFB84D), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.width(12.dp))
-                            Text("Relics: " + save.relics.size + "/8", color = Color(0xFFB07CFF), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text(tr("Relics: ") + save.relics.size + "/8", color = Color(0xFFB07CFF), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.width(12.dp))
-                            Text("Bonus HP +" + save.bonusHp + "  -  DMG +" + (save.bonusDmg * 100).toInt() + "%", color = Color(0xFF57E389), fontSize = 11.sp)
+                            Text(tr("Bonus HP +") + save.bonusHp + "  -  DMG +" + (save.bonusDmg * 100).toInt() + "%", color = Color(0xFF57E389), fontSize = 11.sp)
                         }
                         val eqRel = Relics.bySaveName(save.equippedRelic)
                         if (eqRel != null) {
-                            Text("Equipped relic: " + eqRel.name + " - " + eqRel.desc, color = c(eqRel.color), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text(tr("Equipped relic: ") + eqRel.name + " - " + eqRel.desc, color = c(eqRel.color), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -448,7 +445,7 @@ fun QuestCard(q: Quest, label: String, progress: Int, extra: String, action: @Co
                 color = Color(0xFFFFE08A), fontSize = 11.sp, fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(6.dp))
-            Text("REWARD PREVIEW", color = Color(0xFF7E9296), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            Text(tr("REWARD PREVIEW"), color = Color(0xFF7E9296), fontSize = 9.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(3.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (q.rewardCoins > 0) RewardChip(q.rewardCoins.toString() + " coins", Color(0xFFFFE08A))
@@ -499,7 +496,7 @@ fun ClaimBurstOverlay(trigger: Int, text: String, color: Color, onDone: () -> Un
             drawStar(cx, cy, r * (0.8f + 0.45f * (1f - p)), color.copy(alpha = fade))
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.graphicsLayer { alpha = fade; scaleX = 0.8f + 0.2f * p; scaleY = 0.8f + 0.2f * p }) {
-            Text("QUEST CLAIMED", color = Color(0xFFF2FBFA), fontSize = 24.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+            Text(tr("QUEST CLAIMED"), color = Color(0xFFF2FBFA), fontSize = 24.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
             Spacer(Modifier.height(6.dp))
             Text(text, color = color, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 48.dp))
         }

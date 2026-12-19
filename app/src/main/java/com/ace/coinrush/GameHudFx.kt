@@ -18,7 +18,7 @@ fun DrawScope.drawEnemyBars(e: GameEngine) {
     val sc = size.height / VIEW_H
     val viewW = size.width / sc
     val camX = (e.camFocus - viewW * 0.40f).coerceIn(0f, maxOf(0f, e.levelW - viewW))
-    val shake = e.shake
+    val shake = e.shake * e.ctl.save.shakeScale
     val sx = if (shake > 0f) (sin(e.time * 71f) * 0.6f + sin(e.time * 113f) * 0.4f) * 0.7f * shake else 0f
     scale(sc, sc, pivot = Offset.Zero) {
         translate(-camX + sx, 0f) {
@@ -101,68 +101,95 @@ fun DrawScope.drawHudBig(e: GameEngine, cache: RenderCache) {
             cache.titleId = e.spec.id
             cache.titleText = "WORLD " + e.world.roman + "  " + e.spec.num + "/10  " + e.spec.title
         }
-        drawStr(cache.titleText, hudW * 0.5f, 30f, 15f, c(e.world.accent), 1, false)
+        if (e.spec.dailyMod.isNotEmpty()) {
+            drawStr("DAILY  " + e.spec.dailyMod, hudW * 0.5f, 30f, 15f, c(e.world.accent), 1, false)
+        } else {
+            drawStr(cache.titleText, hudW * 0.5f, 30f, 15f, c(e.world.accent), 1, false)
+        }
 
+        // gate keys: clear key sprites, evenly spaced in the top-right corner
         var k = 0
         while (k < 5) {
             val has = e.ctl.save.hasKey(k)
-            val kx = hudW - 26f - k * 26f
-            pxKey(kx, 30f, 18f, if (has) Color(0xFFFFE08A) else Color(0xFF2A363A))
+            val kx = hudW - 30f - k * 26f
+            pxKey(kx, 30f, 15f, if (has) Color(0xFFFFE08A) else Color(0xFF2A363A))
             k++
         }
 
-        // equipped relic icon on the HUD
+        // equipped relic badge, parked below the key row so the two never touch
         val eqRel = e.relic
         if (eqRel != null) {
-            drawRelicEmblem(eqRel.id, c(eqRel.color), hudW - 44f, 86f, 16f)
+            drawRelicEmblem(eqRel.id, c(eqRel.color), hudW - 30f, 74f, 14f)
         }
         if (e.relicProcT > 0f && e.relicProc.isNotEmpty()) {
             val a = (e.relicProcT / 1.5f).coerceIn(0f, 1f)
-            val yy = 148f - (1f - a) * 10f
+            val yy = 180f - (1f - a) * 10f
             val tw = pixelTextWidth(e.relicProc, 15f) + 14f
             pxFrame(50f, yy - 17f, tw, 21f, c(eqRel?.color ?: 0xFFFFE27A).copy(alpha = a * 0.8f), Color(0xCC0A1418).copy(alpha = a * 0.8f), 2f)
             drawStr(e.relicProc, 56f, yy, 15f, Color(0xFFFFE27A).copy(alpha = a), 0, true)
         }
 
-        // combo counter
+        // combo / style badge: own framed plate, bright ink, clear of the coin counter
         if (e.combo >= 2 && e.comboT > 0f) {
             val a = (e.comboT / 2.2f).coerceIn(0f, 1f)
             val txt = "COMBO x" + e.combo
-            drawStr(txt, 16f, 132f, 18f, Color(0xFFFFE27A).copy(alpha = 0.55f + 0.45f * a), 0, true)
-            drawStr("STYLE +" + (e.combo * 25), 16f, 150f, 11f, Color(0xFF9FF7EA).copy(alpha = a), 0, false)
+            val tw = max(120f, pixelTextWidth(txt, 18f) + 18f)
+            pxFrame(10f, 106f, tw, 42f, Color(0xFF9FF7EA).copy(alpha = 0.35f + 0.65f * a), Color(0xE60A1418), 2f)
+            drawStr(txt, 19f, 126f, 18f, Color(0xFFFFF3C4).copy(alpha = 0.45f + 0.55f * a), 0, true)
+            drawStr("STYLE +" + (e.combo * 25), 19f, 141f, 11f, Color(0xFF9FF7EA).copy(alpha = 0.45f + 0.55f * a), 0, false)
         }
 
         val b = e.boss
         if (b != null && b.alive && b.active) {
             val enter = clampf((1f - e.bossIntroT) * 2.2f, 0f, 1f)
-            val bw = floor(360f * enter)
+            val bw = floor(400f * enter)
             val bx = floor(hudW * 0.5f - bw * 0.5f)
-            val by = 110f
+            val by = 100f
             val ba = 0.35f + 0.65f * enter
-            drawStr(e.bossName(b.kind), hudW * 0.5f, by, 19f, Color(0xFFFFE6EA).copy(alpha = ba), 1, true)
-            if (b.kind.weak != Elem.NONE || b.kind.elem != Elem.NONE) {
-                val line = "WEAK: " + b.kind.weak.label + "   IMMUNE: " + b.kind.elem.label
-                drawStr(line, hudW * 0.5f, by - 14f, 10f, c(b.kind.weak.tint).copy(alpha = ba), 1, false)
+            val bannerUp = e.msg.isNotEmpty() && e.msgTimer > 0f && e.msg == e.bossName(b.kind)
+            // the intro banner already carries the name: show it in one place, not two
+            if (!bannerUp) {
+                drawStr(e.bossName(b.kind), hudW * 0.5f, by, 18f, Color(0xFFFFE6EA).copy(alpha = ba), 1, true)
             }
+            val bkey = b.index + b.maxHp.toInt() * 128
+            if (cache.bossChunkKey != bkey || cache.bossChunkMax != b.maxHp) {
+                cache.bossChunkKey = bkey
+                cache.bossChunkMax = b.maxHp
+                cache.bossChunkHp = b.hp
+            }
+            if (cache.bossChunkHp < b.hp) cache.bossChunkHp = b.hp
+            if (cache.bossChunkHp > b.hp) cache.bossChunkHp = max(b.hp, cache.bossChunkHp - b.maxHp * 0.16f * dt)
             pxFrame(bx - 3f, by + 8f, bw + 6f, 20f, Color(0xCC3A4A50).copy(alpha = ba), Color(0xE60A1418).copy(alpha = ba), 2f)
-            val bseg = 26
-            val blit = ((b.hp / b.maxHp).coerceIn(0f, 1f) * bseg).toInt()
-            var bs = 0
-            while (bs < bseg && enter > 0.05f) {
-                if (bs < blit) {
-                    val px = bx + bs * (bw / bseg)
-                    pxRect(Color(0xFFFF5C7A).copy(alpha = ba), Offset(px, by + 10f), Size(bw / bseg - 1f, 16f))
+            if (enter > 0.05f) {
+                val bseg = 40
+                val segW = bw / bseg
+                val hfrac = (b.hp / b.maxHp).coerceIn(0f, 1f)
+                val cfrac = (cache.bossChunkHp / b.maxHp).coerceIn(0f, 1f)
+                var bs = 0
+                while (bs < bseg) {
+                    val sx = bx + bs * segW
+                    val fill = hfrac * bseg - bs
+                    val ghost = cfrac * bseg - bs
+                    if (ghost > 0f) pxRect(Color(0xFFFFC2CC).copy(alpha = 0.55f * ba), Offset(sx, by + 10f), Size((segW - 1f) * ghost.coerceAtMost(1f), 16f))
+                    if (fill > 0f) pxRect(Color(0xFFFF5C7A).copy(alpha = ba), Offset(sx, by + 10f), Size((segW - 1f) * fill.coerceAtMost(1f), 16f))
+                    bs++
                 }
-                bs++
+                val hpTxt = b.hp.toInt().coerceAtLeast(0).toString() + " / " + b.maxHp.toInt()
+                drawStr(hpTxt, bx + bw, by + 45f, 12f, Color(0xFFFFE6EA).copy(alpha = ba), 2, true)
+                if (b.kind.weak != Elem.NONE || b.kind.elem != Elem.NONE) {
+                    val line = "WEAK: " + b.kind.weak.label + "  IMMUNE: " + b.kind.elem.label
+                    drawStr(line, bx, by + 45f, 10f, c(b.kind.weak.tint).copy(alpha = ba), 0, false)
+                }
             }
             if (b.vuln > 0f) {
                 val vp = 0.6f + 0.4f * sin(time * 14f)
-                drawStr("CORE EXPOSED - STRIKE NOW", hudW * 0.5f, by + 52f, 14f, Color(0xFFFFE27A).copy(alpha = ba * vp), 1, true)
+                drawStr("CORE EXPOSED - STRIKE NOW", hudW * 0.5f, by + 66f, 14f, Color(0xFFFFE27A).copy(alpha = ba * vp), 1, true)
             }
         }
 
         if (e.msg.isNotEmpty() && e.msgTimer > 0f) {
-            val a = (e.msgTimer * 2f).coerceIn(0f, 1f)
+            // faster fade so the banner never lingers over the boss
+            val a = (e.msgTimer * 3f).coerceIn(0f, 1f)
             val tx = hudW * 0.5f
             val ty = VIEW_H * 0.46f
             val tw = max(120f, pixelTextWidth(e.msg, 24f) + 40f)

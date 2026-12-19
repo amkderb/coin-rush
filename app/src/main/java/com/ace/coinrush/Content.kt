@@ -4,7 +4,7 @@ object Content {
 
     const val VESPER = "VESPER"
     const val SYSTEM = "THE SYSTEM"
-    const val GAME_VERSION = "2.2"
+    const val GAME_VERSION = "2.3"
     const val FINAL_ID = 60
     const val ENDLESS_ID = 900
 
@@ -437,6 +437,12 @@ object Content {
             lines.add(Line(VESPER, "So you came. The first hunter always does.", 0xFFFF4D5E))
             lines.add(Line(VESPER, "Five keys, five dead kings, and me at the end of them.", 0xFFFF4D5E))
             lines.add(Line(SYSTEM, "All five worlds answer to one blade. End it, hunter.", 0xFFFFB84D))
+            if (save.ngPlus) {
+                lines.add(Line(SYSTEM, "New Game+ " + NgPlus.byId(save.ngDifficulty).label + ": the gate kept one more secret.", 0xFFFFB84D))
+                if (save.ngDifficulty == "expert" || save.ngDifficulty == "impossible") {
+                    lines.add(Line(VESPER, "You broke the First Hunter once. What waits now is what he was running from - his TRUE FORM.", 0xFFFF4D5E))
+                }
+            }
             return lines
         }
         if (spec.world !in 0..4) {
@@ -464,6 +470,16 @@ object Content {
             lines.add(Line(VESPER, "A legendary trial waits past this hall. Slay its foes in one run.", 0xFFFFB84D))
         } else if (spec.num == 1) {
             lines.add(Line(SYSTEM, "World " + w.roman + ". " + w.tagline + ".", w.accent))
+        }
+        if (save.ngPlus) {
+            val ngLine = when (spec.world) {
+                0 -> "Again, hunter? The gate remembers. This time it bites back - but you carry every blade you forged."
+                1 -> "The roots drank once already. On the second pass they know your step."
+                2 -> "The Crags burned you once. In NG+ they have had time to think about it."
+                3 -> "The cold kept your name. It kept the door too - and the door is narrower now."
+                else -> "The Citadel rebuilt itself around you. VESPER is gone; what remains is worse."
+            }
+            lines.add(Line(SYSTEM, ngLine, w.accent))
         }
         return lines
     }

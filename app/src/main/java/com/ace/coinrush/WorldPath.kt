@@ -108,10 +108,10 @@ fun WorldPathScreen(ctl: AppController, worldId: Int, enter: Float, onBack: () -
                 Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                NeonButton("MAP", Color(0xFF9FB2B6), onBack, fontSize = 11.sp)
+                NeonButton(tr("MAP"), Color(0xFF9FB2B6), onBack, fontSize = 11.sp)
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text("WORLD " + w.roman, color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("WORLD ") + w.roman, color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     Text(
                         w.name, color = Color(0xFFF2FBFA), fontSize = 17.sp,
                         fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif
@@ -120,8 +120,7 @@ fun WorldPathScreen(ctl: AppController, worldId: Int, enter: Float, onBack: () -
                 Spacer(Modifier.weight(1f))
                 Column(horizontalAlignment = Alignment.End) {
                     Text("$done/10 levels · $trials/5 trials", color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Text(
-                        "keys " + Integer.bitCount(save.keysMask and 0x1F) + "/5 · coins " + save.coins,
+                    Text(tr("keys ") + Integer.bitCount(save.keysMask and 0x1F) + "/5 · coins " + save.coins,
                         color = Color(0xFF9FB2B6), fontSize = 10.sp
                     )
                 }
@@ -318,7 +317,7 @@ private fun NodePreview(ctl: AppController, save: SaveData, w: WorldSpec, spec: 
                     Text(goLine, color = Color(0xFF9FB2B6), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     if (done) {
                         Spacer(Modifier.width(8.dp))
-                        Text("CLEARED", color = Color(0xFF57E389), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("CLEARED"), color = Color(0xFF57E389), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
                 }
                 Spacer(Modifier.height(4.dp))
@@ -329,7 +328,7 @@ private fun NodePreview(ctl: AppController, save: SaveData, w: WorldSpec, spec: 
                 )
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Enemies", color = Color(0xFF7E9296), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("Enemies"), color = Color(0xFF7E9296), fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.width(8.dp))
                     for (k in MapContent.enemyKinds(spec)) {
                         Canvas(Modifier.size(20.dp).padding(1.dp)) {
@@ -349,9 +348,9 @@ private fun NodePreview(ctl: AppController, save: SaveData, w: WorldSpec, spec: 
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Best time " + fmtTime(save.bestTimes[spec.id]), color = Color(0xFFCFE0E4), fontSize = 11.sp)
+                    Text(tr("Best time ") + fmtTime(save.bestTimes[spec.id]), color = Color(0xFFCFE0E4), fontSize = 11.sp)
                     Spacer(Modifier.width(14.dp))
-                    Text("Coins " + (save.bestCoins[spec.id] ?: 0), color = Color(0xFFFFE08A), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("Coins ") + (save.bestCoins[spec.id] ?: 0), color = Color(0xFFFFE08A), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.width(14.dp))
                     for (i in 0 until 3) {
                         Glyph("star", if (i < stars) Color(0xFFFFB84D) else Color(0xFF3A474C), 11.dp)
@@ -364,12 +363,10 @@ private fun NodePreview(ctl: AppController, save: SaveData, w: WorldSpec, spec: 
                 }
                 Spacer(Modifier.height(12.dp))
                 when {
-                    comingSoon -> Text(
-                        "This level is still being forged. It lands with phase 2.",
+                    comingSoon -> Text(tr("This level is still being forged. It lands with phase 2."),
                         color = Color(0xFFCFE0E4), fontSize = 11.sp, textAlign = TextAlign.Center
                     )
-                    !canPlay -> Text(
-                        "Clear the level before it on the trail first.",
+                    !canPlay -> Text(tr("Clear the level before it on the trail first."),
                         color = Color(0xFFCFE0E4), fontSize = 11.sp, textAlign = TextAlign.Center
                     )
                     else -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -379,7 +376,7 @@ private fun NodePreview(ctl: AppController, save: SaveData, w: WorldSpec, spec: 
                         }
                         if (done && spec.kind == LevelKind.BOSS) {
                             Spacer(Modifier.height(6.dp))
-                            NeonButton("REFIGHT BOSS", Color(0xFFFFB84D), {
+                            NeonButton(tr("REFIGHT BOSS"), Color(0xFFFFB84D), {
                                 ctl.launchLevel(spec.id)
                                 onClose()
                             }, fontSize = 12.sp)
@@ -387,7 +384,7 @@ private fun NodePreview(ctl: AppController, save: SaveData, w: WorldSpec, spec: 
                     }
                 }
                 Spacer(Modifier.height(10.dp))
-                NeonButton("CLOSE", Color(0xFF9FB2B6), onClose, fontSize = 11.sp)
+                NeonButton(tr("CLOSE"), Color(0xFF9FB2B6), onClose, fontSize = 11.sp)
             }
         }
     }
@@ -420,7 +417,7 @@ fun SpringPlay(enabled: Boolean, color: Color, onClick: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Glyph("right", Color(0xFFF2FBFA), 16.dp)
             Spacer(Modifier.width(10.dp))
-            Text("PLAY", color = Color(0xFFF2FBFA), fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+            Text(tr("PLAY"), color = Color(0xFFF2FBFA), fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
         }
     }
 }

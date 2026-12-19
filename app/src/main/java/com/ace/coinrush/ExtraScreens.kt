@@ -52,85 +52,210 @@ fun ToggleRow(label: String, on: Boolean, color: Color, onTap: () -> Unit) {
 }
 
 @Composable
+fun SliderCard(title: String, note: String, value: Float, range: ClosedFloatingPointRange<Float>, onDone: (Float) -> Unit) {
+    var cur by remember { mutableFloatStateOf(value) }
+    Box(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xCC0A1418))
+            .border(1.dp, Color(0x44506A70), RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 6.dp)
+    ) {
+        Column {
+            Text(title + "  " + ((cur * 100).toInt()) + "%", color = Color(0xFFE8F4F3), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Slider(
+                value = cur,
+                onValueChange = { cur = it },
+                onValueChangeFinished = { onDone(cur) },
+                valueRange = range
+            )
+            if (note.isNotEmpty()) Text(tr(note), color = Color(0xFF8FA3A8), fontSize = 9.sp)
+        }
+    }
+}
+
+private fun keyLabel(code: Int): String = when (code) {
+    96 -> "A"
+    97 -> "B"
+    99 -> "X"
+    100 -> "Y"
+    108 -> "START"
+    21 -> "D-PAD LEFT"
+    22 -> "D-PAD RIGHT"
+    62 -> "SPACE"
+    29 -> "A KEY"
+    32 -> "D KEY"
+    66 -> "ENTER"
+    111 -> "ESC"
+    else -> "KEY " + code
+}
+
+@Composable
+fun RemapRow(ctl: AppController, id: String, label: String) {
+    val save = ctl.save
+    val code = when (id) {
+        "left" -> save.ctrlLeft
+        "right" -> save.ctrlRight
+        "jump" -> save.ctrlJump
+        "attack" -> save.ctrlAttack
+        "sprint" -> save.ctrlSprint
+        else -> save.ctrlPause
+    }
+    val waiting = ctl.remapTarget == id
+    val isrc = remember { MutableInteractionSource() }
+    Box(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+            .background(if (waiting) Color(0x3335E0C8) else Color(0xCC0A1418))
+            .border(1.dp, if (waiting) Color(0xFF35E0C8) else Color(0x44506A70), RoundedCornerShape(8.dp))
+            .clickable(interactionSource = isrc, indication = null) { Sound.play("click"); ctl.remapTarget = id }
+            .padding(horizontal = 8.dp, vertical = 5.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(tr(label), color = Color(0xFFE8F4F3), fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(if (waiting) tr("PRESS A KEY...") else keyLabel(code), color = if (waiting) Color(0xFF35E0C8) else Color(0xFFFFE08A), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
 fun SettingsScreen(ctl: AppController) {
     val v = ctl.version
     val save = ctl.save
     var confirmReset by remember { mutableStateOf(false) }
-    var scale by remember { mutableFloatStateOf(save.btnScale) }
+    var confirmSlot by remember { mutableStateOf(-1) }
     Box(Modifier.fillMaxSize()) {
         AmbientBackdrop(Color(0xFF070B10), Color(0xFF131C26), Color(0xFF9FB2B6), 14)
         if (confirmReset) {
-            ConfirmAsk("RESET EVERYTHING?", "Your coins, swords, keys, relics, records and settings will be wiped. This cannot be undone.", "RESET SAVE", Color(0xFFFF5C7A), {
+            ConfirmAsk(tr("RESET EVERYTHING?"), "Your coins, swords, keys, relics, records and settings in this slot will be wiped. This cannot be undone.", tr("RESET SAVE"), Color(0xFFFF5C7A), {
                 confirmReset = false
                 ctl.resetSave()
             }, { confirmReset = false })
+        } else if (confirmSlot >= 0) {
+            ConfirmAsk("LOAD SLOT " + (confirmSlot + 1) + "?", "Your current slot is saved first. Records and settings switch to the chosen slot.", "SWITCH", Color(0xFF35E0C8), {
+                val target = confirmSlot
+                confirmSlot = -1
+                ctl.switchSlot(target)
+            }, { confirmSlot = -1 })
         } else {
             Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("SETTINGS", color = Color(0xFFF2FBFA), fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+                    Text(tr("SETTINGS"), color = Color(0xFFF2FBFA), fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
                     Spacer(Modifier.weight(1f))
-                    Text("v" + Content.GAME_VERSION, color = Color(0xFF5C7074), fontSize = 10.sp)
+                    Text(tr("v") + Content.GAME_VERSION, color = Color(0xFF5C7074), fontSize = 10.sp)
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column(Modifier.weight(1f).fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        ToggleRow("SOUND EFFECTS", save.soundOn, Color(0xFF35E0C8)) {
+                        ToggleRow(tr("SOUND EFFECTS"), save.soundOn, Color(0xFF35E0C8)) {
                             save.soundOn = !save.soundOn
-                            Sound.sync(save)
+                            ctl.syncPrefs()
                             ctl.touch()
                         }
-                        ToggleRow("MUSIC", save.musicOn, Color(0xFF57E389)) {
+                        ToggleRow(tr("MUSIC"), save.musicOn, Color(0xFF57E389)) {
                             save.musicOn = !save.musicOn
-                            Sound.sync(save)
+                            ctl.syncPrefs()
                             ctl.touch()
                         }
-                        ToggleRow("LEFT-HANDED CONTROLS", save.leftHanded, Color(0xFFB07CFF)) {
+                        ToggleRow(tr("LEFT-HANDED CONTROLS"), save.leftHanded, Color(0xFFB07CFF)) {
                             save.leftHanded = !save.leftHanded
                             ctl.touch()
                         }
-                        ToggleRow("VIBRATION ON HIT", save.vibrate, Color(0xFFFFB84D)) {
+                        ToggleRow(tr("VIBRATION ON HIT"), save.vibrate, Color(0xFFFFB84D)) {
                             save.vibrate = !save.vibrate
                             ctl.touch()
                         }
-                        ToggleRow("REDUCED FLASH", save.reduceFlash, Color(0xFFFFE08A)) {
+                        ToggleRow(tr("REDUCED FLASH"), save.reduceFlash, Color(0xFFFFE08A)) {
                             save.reduceFlash = !save.reduceFlash
                             ctl.touch()
                         }
+                        ToggleRow(tr("COLOUR-BLIND PALETTE"), save.colorBlind, Color(0xFF56B4E9)) {
+                            save.colorBlind = !save.colorBlind
+                            ctl.syncPrefs()
+                            ctl.touch()
+                        }
+                        Box(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xCC0A1418))
+                                .border(1.dp, Color(0x44506A70), RoundedCornerShape(10.dp)).padding(10.dp)
+                        ) {
+                            Column {
+                                Text(tr("LANGUAGE"), color = Color(0xFFE8F4F3), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Spacer(Modifier.height(4.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    NeonButton(tr("ENGLISH"), if (save.lang != "ar") Color(0xFF35E0C8) else Color(0xFF9FB2B6), {
+                                        save.lang = "en"
+                                        ctl.syncPrefs()
+                                        ctl.touch()
+                                    }, Modifier.weight(1f), fontSize = 11.sp)
+                                    NeonButton(tr("العربية"), if (save.lang == "ar") Color(0xFF35E0C8) else Color(0xFF9FB2B6), {
+                                        save.lang = "ar"
+                                        ctl.syncPrefs()
+                                        ctl.touch()
+                                    }, Modifier.weight(1f), fontSize = 11.sp)
+                                }
+                                Spacer(Modifier.height(3.dp))
+                                Text(tr("Arabic switches every screen to right-to-left."), color = Color(0xFF8FA3A8), fontSize = 9.sp)
+                            }
+                        }
+                        Box(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xCC0A1418))
+                                .border(1.dp, Color(0x44506A70), RoundedCornerShape(10.dp)).padding(10.dp)
+                        ) {
+                            Column {
+                                Text(tr("SAVE SLOTS"), color = Color(0xFFE8F4F3), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Spacer(Modifier.height(4.dp))
+                                for (sl in 0..2) {
+                                    val active = sl == ctl.slot
+                                    Box(
+                                        Modifier.fillMaxWidth().padding(bottom = 4.dp).clip(RoundedCornerShape(8.dp))
+                                            .background(if (active) Color(0x3335E0C8) else Color(0xCC0A1418))
+                                            .border(1.dp, if (active) Color(0xFF35E0C8) else Color(0x44506A70), RoundedCornerShape(8.dp))
+                                            .clickable { if (!active) confirmSlot = sl }
+                                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Text(tr("SLOT ") + (sl + 1), color = Color(0xFFE8F4F3), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                            Spacer(Modifier.width(8.dp))
+                                            Text(SaveStore.slotSummary(ctl.ctx, sl), color = if (active) Color(0xFF9FF7EA) else Color(0xFF9FB2B6), fontSize = 10.sp, modifier = Modifier.weight(1f), maxLines = 1)
+                                            if (active) Text(tr("ACTIVE"), color = Color(0xFF35E0C8), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                    }
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    NeonButton(tr("EXPORT"), Color(0xFF57E389), {
+                                        val nm = ctl.exportSlot()
+                                        ctl.notifyToast(if (nm.isEmpty()) "EXPORT FAILED" else "EXPORTED " + nm + " TO APP FILES")
+                                    }, Modifier.weight(1f), fontSize = 10.sp)
+                                    NeonButton(tr("IMPORT"), Color(0xFFFFB84D), {
+                                        val ok = ctl.importSlot()
+                                        ctl.notifyToast(if (ok) "SLOT IMPORTED" else "NO EXPORT FILE FOR THIS SLOT")
+                                    }, Modifier.weight(1f), fontSize = 10.sp)
+                                }
+                            }
+                        }
                     }
                     Column(Modifier.weight(1f).fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Box(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xCC0A1418))
-                                .border(1.dp, Color(0x44506A70), RoundedCornerShape(10.dp)).padding(10.dp)
-                        ) {
-                            Column {
-                                Text("BUTTON SIZE  " + ((scale * 100).toInt()) + "%", color = Color(0xFFE8F4F3), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                Slider(
-                                    value = scale,
-                                    onValueChange = { scale = it },
-                                    onValueChangeFinished = {
-                                        save.btnScale = scale
-                                        ctl.touch()
-                                    },
-                                    valueRange = 0.8f..1.2f
-                                )
-                                Text("Scales the on-screen move, jump and attack buttons.", color = Color(0xFF8FA3A8), fontSize = 9.sp)
-                            }
+                        SliderCard(tr("BUTTON SIZE"), "Scales the on-screen move, jump and attack buttons.", save.btnScale, 0.8f..1.2f) {
+                            save.btnScale = it
+                            ctl.touch()
+                        }
+                        SliderCard(tr("SCREEN SHAKE"), "Scales how hard the screen shakes on hits and boss slams.", save.shakeScale, 0f..1.5f) {
+                            save.shakeScale = it
+                            ctl.touch()
+                        }
+                        SliderCard(tr("SFX VOLUME"), "", save.sfxVol, 0f..1f) {
+                            save.sfxVol = it
+                            ctl.syncPrefs()
+                            ctl.touch()
+                            Sound.play("coin")
+                        }
+                        SliderCard(tr("MUSIC VOLUME"), "", save.musicVol, 0f..1f) {
+                            save.musicVol = it
+                            ctl.syncPrefs()
+                            ctl.touch()
                         }
                         Box(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xCC0A1418))
                                 .border(1.dp, Color(0x44506A70), RoundedCornerShape(10.dp)).padding(10.dp)
                         ) {
                             Column {
-                                Text("TUTORIAL", color = Color(0xFFE8F4F3), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                Text(if (save.tutorialDone) "Tutorial complete." else "Tutorial runs in World I - Level 1.", color = Color(0xFF8FA3A8), fontSize = 10.sp)
-                            }
-                        }
-                        Box(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xCC0A1418))
-                                .border(1.dp, Color(0x44506A70), RoundedCornerShape(10.dp)).padding(10.dp)
-                        ) {
-                            Column {
-                                Text("NEW GAME+ DIFFICULTY", color = Color(0xFFE8F4F3), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text(tr("NEW GAME+ DIFFICULTY"), color = Color(0xFFE8F4F3), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 Spacer(Modifier.height(4.dp))
                                 DifficultyBar(save.ngDifficulty, {
                                     save.ngDifficulty = it
@@ -145,13 +270,38 @@ fun SettingsScreen(ctl: AppController) {
                                 )
                             }
                         }
-                        NeonButton("RESET SAVE", Color(0xFFFF5C7A), { confirmReset = true }, Modifier.fillMaxWidth(), fontSize = 12.sp)
+                        Box(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xCC0A1418))
+                                .border(1.dp, Color(0x44506A70), RoundedCornerShape(10.dp)).padding(10.dp)
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(tr("CONTROLS"), color = Color(0xFFE8F4F3), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text(tr("Controller D-pad / stick, A jump, X attack, B sprint, Start pause. Keyboard: arrows/WASD, Space, J, K, Esc. Tap a row then press the new key."), color = Color(0xFF8FA3A8), fontSize = 9.sp)
+                                RemapRow(ctl, "left", "MOVE LEFT")
+                                RemapRow(ctl, "right", "MOVE RIGHT")
+                                RemapRow(ctl, "jump", "JUMP")
+                                RemapRow(ctl, "attack", "ATTACK")
+                                RemapRow(ctl, "sprint", "SPRINT")
+                                RemapRow(ctl, "pause", "PAUSE")
+                            }
+                        }
+                        Box(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xCC0A1418))
+                                .border(1.dp, Color(0x44506A70), RoundedCornerShape(10.dp)).padding(10.dp)
+                        ) {
+                            Column {
+                                Text(tr("TUTORIAL"), color = Color(0xFFE8F4F3), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text(if (save.tutorialDone) tr("Tutorial complete.") else tr("Tutorial runs in World I - Level 1."), color = Color(0xFF8FA3A8), fontSize = 10.sp)
+                            }
+                        }
+                        NeonButton(tr("RESET SAVE"), Color(0xFFFF5C7A), { confirmReset = true }, Modifier.fillMaxWidth(), fontSize = 12.sp)
                     }
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NeonButton("BACK", Color(0xFF9FB2B6), { ctl.go(Screen.MENU) }, fontSize = 12.sp)
-                    NeonButton("HUB", Color(0xFFB07CFF), { ctl.go(Screen.HUB) }, fontSize = 12.sp)
+                    NeonButton(tr("BACK"), Color(0xFF9FB2B6), { ctl.go(Screen.MENU) }, fontSize = 12.sp)
+                    NeonButton(tr("HUB"), Color(0xFFB07CFF), { ctl.go(Screen.HUB) }, fontSize = 12.sp)
+                    NeonButton(tr("RECORDS"), Color(0xFF35E0C8), { ctl.go(Screen.RECORDS) }, fontSize = 12.sp)
                 }
             }
         }
@@ -165,7 +315,7 @@ fun SubScreenFrame(title: String, color: Color, onBack: () -> Unit, content: @Co
         Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(title, color = Color(0xFFF2FBFA), fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, modifier = Modifier.weight(1f))
-                NeonButton("BACK", Color(0xFF9FB2B6), onBack, fontSize = 11.sp)
+                NeonButton(tr("BACK"), Color(0xFF9FB2B6), onBack, fontSize = 11.sp)
             }
             Spacer(Modifier.height(6.dp))
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -218,12 +368,11 @@ fun BestiaryScreen(ctl: AppController) {
                     .padding(9.dp)
             ) {
                 if (!open) {
-                    Text("? ? ?   -   not yet encountered", color = Color(0xFF56686C), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("? ? ?   -   not yet encountered"), color = Color(0xFF56686C), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 } else {
                     Column {
                         Text(nm, color = c(k.accent), fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
-                        Text(
-                            "BODY: " + k.elem.label + (if (k.elem != Elem.NONE) " (IMMUNE)" else "") +
+                        Text(tr("BODY: ") + k.elem.label + (if (k.elem != Elem.NONE) " (IMMUNE)" else "") +
                                 "   WEAK: " + k.weak.label + (if (k.elem != Elem.NONE) "   IMMUNE: " + k.elem.label else ""),
                             color = Color(0xFFFFE08A), fontSize = 9.sp, fontWeight = FontWeight.Bold
                         )
@@ -322,9 +471,9 @@ fun NgPlusSheet(ctl: AppController, onClose: () -> Unit) {
     Box(Modifier.fillMaxSize().background(Color(0xB8030709)), contentAlignment = Alignment.Center) {
         Panel(Modifier.width(460.dp)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("NEW GAME+  DIFFICULTY", color = Color(0xFFFF5C7A), fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+                Text(tr("NEW GAME+  DIFFICULTY"), color = Color(0xFFFF5C7A), fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
                 Spacer(Modifier.height(4.dp))
-                Text("Pick how hard the second run hits. Everything you own carries over.", color = Color(0xFFCFE0E4), fontSize = 11.sp, textAlign = TextAlign.Center)
+                Text(tr("Pick how hard the second run hits. Everything you own carries over."), color = Color(0xFFCFE0E4), fontSize = 11.sp, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(8.dp))
                 DifficultyBar(save.ngDifficulty, {
                     save.ngDifficulty = it
@@ -337,14 +486,14 @@ fun NgPlusSheet(ctl: AppController, onClose: () -> Unit) {
                 )
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NeonButton("START NG+", Color(0xFFFF5C7A), {
+                    NeonButton(tr("START NG+"), Color(0xFFFF5C7A), {
                         if (ctl.activateNgPlus()) {
                             Sound.play("merge")
                             ctl.notifyToast("NEW GAME+ ACTIVE  -  " + NgPlus.byId(save.ngDifficulty).label)
                         }
                         onClose()
                     }, fontSize = 13.sp)
-                    NeonButton("CANCEL", Color(0xFF9FB2B6), onClose, fontSize = 12.sp)
+                    NeonButton(tr("CANCEL"), Color(0xFF9FB2B6), onClose, fontSize = 12.sp)
                 }
             }
         }

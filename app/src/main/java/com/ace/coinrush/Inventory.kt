@@ -73,19 +73,19 @@ fun InventoryScreen(ctl: AppController) {
         AmbientBackdrop(Color(0xFF0A0C10), Color(0xFF171D26), Color(0xFFFFB84D), 16)
         Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("INVENTORY", color = Color(0xFFF2FBFA), fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+                Text(tr("INVENTORY"), color = Color(0xFFF2FBFA), fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
                 Spacer(Modifier.weight(1f))
                 Box(
                     Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xCC1A1608))
                         .border(1.dp, Color(0x88FFB84D), RoundedCornerShape(10.dp))
                         .padding(horizontal = 10.dp, vertical = 4.dp)
                 ) {
-                    Text("Coins " + save.coins, color = Color(0xFFFFE08A), fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(tr("Coins ") + save.coins, color = Color(0xFFFFE08A), fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
             }
             Spacer(Modifier.height(2.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("5 SWORD SLOTS  ·  8 RELIC SLOTS", color = Color(0xFF7E9296), fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(tr("5 SWORD SLOTS  ·  8 RELIC SLOTS"), color = Color(0xFF7E9296), fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 Spacer(Modifier.weight(1f))
                 Text(Content.masterRouteLine(save), color = routeColor, fontSize = 10.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
@@ -138,12 +138,12 @@ fun InventoryScreen(ctl: AppController) {
             }
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                NeonButton("BACK", Color(0xFF9FB2B6), { ctl.go(Screen.WORLDS) }, fontSize = 11.sp)
-                NeonButton("HUB", Color(0xFFB07CFF), { ctl.go(Screen.HUB) }, fontSize = 11.sp)
-                NeonButton("MENU", Color(0xFF9FB2B6), { ctl.go(Screen.MENU) }, fontSize = 11.sp)
-                NeonButton("SHOP", Color(0xFFFFB84D), { ctl.go(Screen.SHOP) }, fontSize = 11.sp)
+                NeonButton(tr("BACK"), Color(0xFF9FB2B6), { ctl.go(Screen.WORLDS) }, fontSize = 11.sp)
+                NeonButton(tr("HUB"), Color(0xFFB07CFF), { ctl.go(Screen.HUB) }, fontSize = 11.sp)
+                NeonButton(tr("MENU"), Color(0xFF9FB2B6), { ctl.go(Screen.MENU) }, fontSize = 11.sp)
+                NeonButton(tr("SHOP"), Color(0xFFFFB84D), { ctl.go(Screen.SHOP) }, fontSize = 11.sp)
                 if (Swords.masterReady(save)) {
-                    NeonButton("MERGE THE FIVE", Color(0xFFFFE08A), {
+                    NeonButton(tr("MERGE THE FIVE"), Color(0xFFFFE08A), {
                         if (ctl.mergeMasterSword()) {
                             Sound.play("merge")
                             ctl.notifyToast("MASTER SWORD FORGED")
@@ -191,7 +191,7 @@ fun HeroPreviewCard(save: SaveData, ch: CharSpec, sw: SwordSpec) {
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp)
         ) {
-            Text("HERO", color = c(ch.c1), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Text(tr("HERO"), color = c(ch.c1), fontSize = 10.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(2.dp))
             HeroEmblem(ch, 86.dp)
             Text(ch.name, color = Color(0xFFF2FBFA), fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, textAlign = TextAlign.Center, maxLines = 1)
@@ -199,7 +199,7 @@ fun HeroPreviewCard(save: SaveData, ch: CharSpec, sw: SwordSpec) {
             Spacer(Modifier.height(4.dp))
             Text(ch.passive, color = Color(0xFF57E389), fontSize = 9.sp, textAlign = TextAlign.Center, lineHeight = 11.sp, maxLines = 2)
             Spacer(Modifier.height(6.dp))
-            Text("EQUIPPED BLADE", color = Color(0xFF7E9296), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            Text(tr("EQUIPPED BLADE"), color = Color(0xFF7E9296), fontSize = 9.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(2.dp))
             Box(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xB30A1418))
@@ -210,13 +210,13 @@ fun HeroPreviewCard(save: SaveData, ch: CharSpec, sw: SwordSpec) {
                     Spacer(Modifier.width(6.dp))
                     Column(Modifier.weight(1f)) {
                         Text(sw.name, color = c(sw.color), fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, maxLines = 1)
-                        Text("Hit " + fmt1(swDmg), color = Color(0xFFCFE0E4), fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                        Text("HP " + hpShown + "  DMG x" + fmt1(ch.dmg * (1f + save.bonusDmg) * (if (eqRel?.id == "ember") 1.2f else 1f)), color = Color(0xFF9FB2B6), fontSize = 9.sp, maxLines = 1)
+                        Text(tr("Hit ") + fmt1(swDmg), color = Color(0xFFCFE0E4), fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        Text(tr("HP ") + hpShown + "  DMG x" + fmt1(ch.dmg * (1f + save.bonusDmg) * (if (eqRel?.id == "ember") 1.2f else 1f)), color = Color(0xFF9FB2B6), fontSize = 9.sp, maxLines = 1)
                     }
                 }
             }
             Spacer(Modifier.height(6.dp))
-            Text("BLADE TRACKS", color = Color(0xFF7E9296), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            Text(tr("BLADE TRACKS"), color = Color(0xFF7E9296), fontSize = 9.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(2.dp))
             for (tid in Swords.tracksOf(sw.id)) {
                 SwordTrackRow(trackLabel(tid), Swords.tierOf(save, sw.id, tid), Swords.track(tid)?.color ?: 0xFF8FA3A8)
@@ -227,12 +227,12 @@ fun HeroPreviewCard(save: SaveData, ch: CharSpec, sw: SwordSpec) {
                     .border(1.dp, if (eqRel != null) c(eqRel.color).copy(alpha = 0.7f) else Color(0x33405A60), RoundedCornerShape(12.dp)).padding(8.dp)
             ) {
                 Column {
-                    Text("EQUIPPED RELIC", color = Color(0xFF7E9296), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("EQUIPPED RELIC"), color = Color(0xFF7E9296), fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     if (eqRel != null) {
                         Text(eqRel.name, color = c(eqRel.color), fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, maxLines = 1)
                         Text(eqRel.desc, color = Color(0xFFCFE0E4), fontSize = 9.sp, lineHeight = 11.sp)
                     } else {
-                        Text("None - equip one from the relic slots", color = Color(0xFF8FA3A8), fontSize = 9.sp, lineHeight = 11.sp)
+                        Text(tr("None - equip one from the relic slots"), color = Color(0xFF8FA3A8), fontSize = 9.sp, lineHeight = 11.sp)
                     }
                 }
             }
@@ -326,12 +326,12 @@ fun InvSwordCard(ctl: AppController, id: String, index: Int, active: Boolean, ca
                             Box(
                                 Modifier.clip(RoundedCornerShape(5.dp)).background(Color(0x2E57E389)).padding(horizontal = 4.dp, vertical = 1.dp)
                             ) {
-                                Text("EQUIPPED", color = Color(0xFF57E389), fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                Text(tr("EQUIPPED"), color = Color(0xFF57E389), fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                             }
                         }
                     }
                     Text(sw.desc, color = Color(0xFF8FA3A8), fontSize = 9.sp, lineHeight = 11.sp)
-                    Text("Hit " + fmt1(dmg) + "  -  " + Swords.elemOf(id).label, color = Color(0xFFCFE0E4), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("Hit ") + fmt1(dmg) + "  -  " + Swords.elemOf(id).label, color = Color(0xFFCFE0E4), fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 }
             }
             Spacer(Modifier.height(3.dp))
@@ -342,13 +342,13 @@ fun InvSwordCard(ctl: AppController, id: String, index: Int, active: Boolean, ca
                 Spacer(Modifier.height(5.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                     if (!active) {
-                        NeonButton("EQUIP", Color(0xFF35E0C8), {
+                        NeonButton(tr("EQUIP"), Color(0xFF35E0C8), {
                             ctl.save.activeSword = index
                             ctl.touch()
                         }, fontSize = 9.sp, modifier = Modifier.weight(1f))
                     }
                     if (canDiscard) {
-                        NeonButton("THROW AWAY", Color(0xFFFF5C7A), onDiscard, fontSize = 8.sp, modifier = Modifier.weight(1f))
+                        NeonButton(tr("THROW AWAY"), Color(0xFFFF5C7A), onDiscard, fontSize = 8.sp, modifier = Modifier.weight(1f))
                     }
                 }
             }
@@ -384,7 +384,7 @@ fun RelicSlotCard(ctl: AppController, name: String, equipped: Boolean, slot: Int
                         Box(
                             Modifier.clip(RoundedCornerShape(5.dp)).background(Color(0x2E57E389)).padding(horizontal = 4.dp, vertical = 1.dp)
                         ) {
-                            Text("EQUIPPED", color = Color(0xFF57E389), fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            Text(tr("EQUIPPED"), color = Color(0xFF57E389), fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         }
                     }
                 }
@@ -393,7 +393,7 @@ fun RelicSlotCard(ctl: AppController, name: String, equipped: Boolean, slot: Int
             }
             if (!equipped) {
                 Spacer(Modifier.width(4.dp))
-                NeonButton("EQUIP", Color(0xFFB07CFF), {
+                NeonButton(tr("EQUIP"), Color(0xFFB07CFF), {
                     ctl.save.equippedRelic = rel.name
                     ctl.touch()
                 }, fontSize = 8.sp)
@@ -428,13 +428,13 @@ fun DiscardConfirm(ctl: AppController, idx: Int, onClose: () -> Unit) {
     ) {
         Panel(Modifier.width(320.dp)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("THROW AWAY " + sw.name.uppercase() + "?", color = Color(0xFFFF5C7A), fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, textAlign = TextAlign.Center)
+                Text(tr("THROW AWAY ") + sw.name.uppercase() + "?", color = Color(0xFFFF5C7A), fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(6.dp))
-                Text("This forfeits the Master Sword route for good.", color = Color(0xFFCFE0E4), fontSize = 12.sp, textAlign = TextAlign.Center)
+                Text(tr("This forfeits the Master Sword route for good."), color = Color(0xFFCFE0E4), fontSize = 12.sp, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NeonButton("KEEP IT", Color(0xFF35E0C8), onClose)
-                    NeonButton("THROW AWAY", Color(0xFFFF5C7A), {
+                    NeonButton(tr("KEEP IT"), Color(0xFF35E0C8), onClose)
+                    NeonButton(tr("THROW AWAY"), Color(0xFFFF5C7A), {
                         if (idx in save.swords.indices && idx != save.activeSword) {
                             save.swords.removeAt(idx)
                             if (save.activeSword > idx) save.activeSword -= 1

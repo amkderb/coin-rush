@@ -8,6 +8,22 @@ object SaveStore {
     private const val PREFS = "coinrush_save"
     private const val KEY = "data"
 
+    fun activeSlot(ctx: Context): Int = try {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("active_slot", 0).coerceIn(0, 2)
+    } catch (e: Exception) {
+        0
+    }
+
+    fun setActiveSlot(ctx: Context, slot: Int) {
+        try {
+            ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt("active_slot", slot.coerceIn(0, 2)).apply()
+        } catch (e: Exception) {
+            // ignore
+        }
+    }
+
+    private fun keyFor(slot: Int): String = if (slot <= 0) KEY else "data_p" + slot
+
     private fun intSet(j: JSONObject, name: String): MutableSet<Int> {
         val out = mutableSetOf<Int>()
         val a = j.optJSONArray(name) ?: return out
@@ -22,11 +38,21 @@ object SaveStore {
         return out
     }
 
-    fun load(ctx: Context): SaveData {
+    fun loadSlot(ctx: Context, slot: Int): SaveData {
+        val raw = try {
+            ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(keyFor(slot), null)
+        } catch (e: Exception) {
+            null
+        }
+        if (raw.isNullOrEmpty()) return SaveData()
+        return parse(raw)
+    }
+
+    fun load(ctx: Context): SaveData = loadSlot(ctx, activeSlot(ctx))
+
+    fun parse(raw: String): SaveData {
         val d = SaveData()
         try {
-            val raw = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
-            if (raw.isNullOrEmpty()) return d
             val j = JSONObject(raw)
             d.character = j.optString("character", "shadow")
             d.charChosen = j.optBoolean("charChosen", false)
@@ -177,6 +203,34 @@ object SaveStore {
             d.ngPlus = j.optBoolean("ngPlus", false)
             val ngd = j.optString("ngDifficulty", "normal")
             d.ngDifficulty = if (NgPlus.isValid(ngd)) ngd else "normal"
+            d.sfxVol = j.optDouble("sfxVol", 1.0).toFloat().coerceIn(0f, 1f)
+            d.musicVol = j.optDouble("musicVol", 1.0).toFloat().coerceIn(0f, 1f)
+            d.colorBlind = j.optBoolean("colorBlind", false)
+            d.shakeScale = j.optDouble("shakeScale", 1.0).toFloat().coerceIn(0f, 1.5f)
+            val lg = j.optString("lang", "en")
+            d.lang = if (lg == "ar") "ar" else "en"
+            val bco = j.optJSONObject("bestCombos")
+            if (bco != null) {
+                val keys = bco.keys()
+                while (keys.hasNext()) {
+                    val k = keys.next()
+                    val lid = k.toIntOrNull()
+                    if (lid != null) d.bestCombos[lid] = bco.optInt(k, 0).coerceAtLeast(0)
+                }
+            }
+            val dl = j.optJSONArray("dailyLog")
+            if (dl != null) {
+                for (i in 0 until dl.length()) {
+                    val e = dl.optString(i, "")
+                    if (e.isNotEmpty()) d.dailyLog.add(e)
+                }
+            }
+            d.ctrlJump = j.optInt("ctrlJump", 96)
+            d.ctrlAttack = j.optInt("ctrlAttack", 99)
+            d.ctrlSprint = j.optInt("ctrlSprint", 97)
+            d.ctrlPause = j.optInt("ctrlPause", 108)
+            d.ctrlLeft = j.optInt("ctrlLeft", 21)
+            d.ctrlRight = j.optInt("ctrlRight", 22)
         } catch (e: Exception) {
             return SaveData()
         }
@@ -184,6 +238,10 @@ object SaveStore {
     }
 
     fun save(ctx: Context, d: SaveData) {
+        saveSlot(ctx, activeSlot(ctx), d)
+    }
+
+    fun saveSlot(ctx: Context, slot: Int, d: SaveData) {
         try {
             val j = JSONObject()
             j.put("character", d.character)
@@ -280,17 +338,89 @@ object SaveStore {
             j.put("flagCombo5", d.flagCombo5)
             j.put("ngPlus", d.ngPlus)
             j.put("ngDifficulty", d.ngDifficulty)
-            ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, j.toString()).apply()
+            j.put("sfxVol", d.sfxVol.toDouble())
+            j.put("musicVol", d.musicVol.toDouble())
+            j.put("colorBlind", d.colorBlind)
+            j.put("shakeScale", d.shakeScale.toDouble())
+            j.put("lang", d.lang)
+            val bcoOut = JSONObject()
+            for (e in d.bestCombos) bcoOut.put(e.key.toString(), e.value)
+            j.put("bestCombos", bcoOut)
+            val dlOut = JSONArray()
+            for (e in d.dailyLog) dlOut.put(e)
+            j.put("dailyLog", dlOut)
+            j.put("ctrlJump", d.ctrlJump)
+            j.put("ctrlAttack", d.ctrlAttack)
+            j.put("ctrlSprint", d.ctrlSprint)
+            j.put("ctrlPause", d.ctrlPause)
+            j.put("ctrlLeft", d.ctrlLeft)
+            j.put("ctrlRight", d.ctrlRight)
+            ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(keyFor(slot), j.toString()).apply()
         } catch (e: Exception) {
             // ignore write errors
         }
     }
 
-    fun clear(ctx: Context) {
+    fun clearSlot(ctx: Context, slot: Int) {
         try {
-            ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY).apply()
+            ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(keyFor(slot)).apply()
         } catch (e: Exception) {
             // ignore
+        }
+    }
+
+    fun clear(ctx: Context) {
+        clearSlot(ctx, activeSlot(ctx))
+    }
+
+    // Export / import to a file in the app's own storage (no cloud, no permissions).
+    private fun exportFile(ctx: Context, slot: Int): java.io.File {
+        val dir = java.io.File(ctx.filesDir, "exports")
+        if (!dir.exists()) dir.mkdirs()
+        return java.io.File(dir, "coinrush_slot" + (slot + 1) + ".json")
+    }
+
+    fun exportSlot(ctx: Context, slot: Int): String {
+        try {
+            val raw = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(keyFor(slot), null) ?: return ""
+            val f = exportFile(ctx, slot)
+            f.writeText(raw)
+            return f.name
+        } catch (e: Exception) {
+            return ""
+        }
+    }
+
+    fun importSlot(ctx: Context, slot: Int): Boolean {
+        try {
+            val f = exportFile(ctx, slot)
+            if (!f.exists()) return false
+            val raw = f.readText()
+            if (raw.isEmpty()) return false
+            val j = JSONObject(raw)
+            if (!j.has("character")) return false
+            ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(keyFor(slot), raw).apply()
+            return true
+        } catch (e: Exception) {
+            return false
+        }
+    }
+
+    fun slotSummary(ctx: Context, slot: Int): String {
+        val raw = try {
+            ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(keyFor(slot), null)
+        } catch (e: Exception) {
+            null
+        }
+        if (raw.isNullOrEmpty()) return "EMPTY"
+        return try {
+            val j = JSONObject(raw)
+            val coins = j.optInt("coins", 0)
+            val done = j.optJSONArray("completed")?.length() ?: 0
+            val cleared = j.optBoolean("finalCleared", false)
+            coins.toString() + "c  " + done + " stages" + (if (cleared) "  NG+" else "")
+        } catch (e: Exception) {
+            "EMPTY"
         }
     }
 }

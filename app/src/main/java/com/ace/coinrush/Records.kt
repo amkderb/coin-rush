@@ -1,0 +1,91 @@
+package com.ace.coinrush
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+fun fmtTimeStr(secs: Int): String {
+    val m = secs / 60
+    val s = secs % 60
+    return m.toString() + ":" + (if (s < 10) "0" else "") + s
+}
+
+// 2.3 local leaderboards: best time, best score and best combo for every stage you have
+// touched, plus your own past daily runs (newest first) with their score and combo.
+@Composable
+fun RecordsScreen(ctl: AppController) {
+    val v = ctl.version
+    val save = ctl.save
+    SubScreenFrame(tr("RECORDS"), Color(0xFF35E0C8), { ctl.go(Screen.MENU) }) {
+        var any = false
+        for (id in 1..50) {
+            val att = save.attempts[id] ?: 0
+            val comp = id in save.completed
+            if (att <= 0 && !comp) continue
+            any = true
+            val spec = Content.level(id)
+            val time = save.bestTimes[id]
+            val score = save.bestScores[id] ?: 0
+            val combo = save.bestCombos[id] ?: 0
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xDD0B1519))
+                    .border(1.dp, Color(0x4435E0C8), RoundedCornerShape(8.dp)).padding(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        MapContent.stageLabel(spec) + "  " + spec.title,
+                        color = if (comp) Color(0xFF9FF7EA) else Color(0xFFE8F4F3), fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, maxLines = 1
+                    )
+                    Text(
+                        tr("BEST TIME") + " " + (if (time != null && time > 0f) fmtTimeStr(time.toInt()) else "-") +
+                            "   " + tr("BEST SCORE") + " " + score +
+                            "   " + tr("BEST COMBO") + " x" + combo,
+                        color = Color(0xFFFFE08A), fontSize = 10.sp, fontWeight = FontWeight.Bold
+                    )
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text("\u2605".repeat(save.starsOf(id)) + "\u2606".repeat(3 - save.starsOf(id)), color = Color(0xFFFFE08A), fontSize = 12.sp)
+                    Text(tr("ATTEMPTS") + " " + att, color = Color(0xFF7E9296), fontSize = 9.sp)
+                }
+            }
+        }
+        if (!any) {
+            Text(tr("No records yet."), color = Color(0xFF7E9296), fontSize = 11.sp)
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(tr("DAILY RUNS"), color = Color(0xFF57E389), fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+        if (save.dailyLog.isEmpty()) {
+            Text(tr("No runs yet."), color = Color(0xFF7E9296), fontSize = 11.sp)
+        }
+        for (line in save.dailyLog) {
+            val p = line.split("|")
+            if (p.size < 4) continue
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Color(0xAA0B1519)).padding(6.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(p[0], color = Color(0xFFCFE0E4), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text(tr("SCORE") + " " + p[1] + "   " + tr("TIME") + " " + fmtTimeStr(p[2].toIntOrNull() ?: 0) + "   " + tr("COMBO") + " x" + p[3], color = Color(0xFFFFE08A), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}

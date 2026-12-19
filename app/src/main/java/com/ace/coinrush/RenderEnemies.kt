@@ -15,33 +15,37 @@ fun DrawScope.drawEnemyArt(eng: GameEngine, en: Enemy) {
     val t = eng.time + en.index * 0.7f
     val x = floor(en.x)
     val y = floor(en.y)
+    if (k.boss && drawBossPixel(eng, en)) {
+        // own pixel sprite drawn; skip the aura and the sheet
+    } else {
     if (k.boss) {
-        val pulse = 0.5f + 0.5f * sin(t * 2.4f)
-        val r = maxOf(k.w, k.h) * 0.62f
-        val col = c(k.accent)
-        pxRect(col.copy(alpha = 0.10f + 0.05f * pulse), Offset(x - r, y - k.h * 0.9f), Size(r * 2f, 4f))
-        pxRect(col.copy(alpha = 0.10f + 0.05f * pulse), Offset(x - r, y), Size(r * 2f, 4f))
-        pxRect(col.copy(alpha = 0.18f + 0.08f * pulse), Offset(x - r, y - k.h * 0.9f), Size(4f, k.h * 0.9f))
-        pxRect(col.copy(alpha = 0.18f + 0.08f * pulse), Offset(x + r - 4f, y - k.h * 0.9f), Size(4f, k.h * 0.9f))
-        if (eng.boss === en && eng.bossIntroT > 0f) {
-            val p = 1f - eng.bossIntroT
-            val rr = k.h * (0.7f + p * 0.9f)
-            val a = 0.6f * (1f - p)
-            pxRect(Color(0xFFFF5C7A).copy(alpha = a), Offset(x - rr, y - k.h * 0.5f - rr), Size(rr * 2f, 4f))
-            pxRect(Color(0xFFFF5C7A).copy(alpha = a), Offset(x - rr, y - k.h * 0.5f + rr), Size(rr * 2f, 4f))
+            val pulse = 0.5f + 0.5f * sin(t * 2.4f)
+            val r = maxOf(k.w, k.h) * 0.62f
+            val col = c(k.accent)
+            pxRect(col.copy(alpha = 0.10f + 0.05f * pulse), Offset(x - r, y - k.h * 0.9f), Size(r * 2f, 4f))
+            pxRect(col.copy(alpha = 0.10f + 0.05f * pulse), Offset(x - r, y), Size(r * 2f, 4f))
+            pxRect(col.copy(alpha = 0.18f + 0.08f * pulse), Offset(x - r, y - k.h * 0.9f), Size(4f, k.h * 0.9f))
+            pxRect(col.copy(alpha = 0.18f + 0.08f * pulse), Offset(x + r - 4f, y - k.h * 0.9f), Size(4f, k.h * 0.9f))
+            if (eng.boss === en && eng.bossIntroT > 0f) {
+                val p = 1f - eng.bossIntroT
+                val rr = k.h * (0.7f + p * 0.9f)
+                val a = 0.6f * (1f - p)
+                pxRect(Color(0xFFFF5C7A).copy(alpha = a), Offset(x - rr, y - k.h * 0.5f - rr), Size(rr * 2f, 4f))
+                pxRect(Color(0xFFFF5C7A).copy(alpha = a), Offset(x - rr, y - k.h * 0.5f + rr), Size(rr * 2f, 4f))
+            }
         }
-    }
-    if (k.boss) drawBossElement(k.elem, x, y - k.h * 0.5f, maxOf(k.w, k.h) * 0.72f, t, k.h)
-    if (!drawEnemySprite(eng, en)) {
-        val body = if (en.flash > 0f) Color.White else c(k.body)
-        val acc = if (en.flash > 0f) Color.White else c(k.accent)
-        val w = floor(k.w)
-        val h = floor(k.h)
-        pxRect(acc, Offset(x - w * 0.5f, y - h), Size(w, h))
-        pxRect(body, Offset(x - w * 0.5f + 4f, y - h + 4f), Size(maxOf(2f, w - 8f), maxOf(2f, h - 8f)))
-        val eye = c(k.eye)
-        pxRect(eye, Offset(x - w * 0.24f, y - h * 0.66f), Size(w * 0.14f, h * 0.10f))
-        pxRect(eye, Offset(x + w * 0.10f, y - h * 0.66f), Size(w * 0.14f, h * 0.10f))
+        if (k.boss) drawBossElement(k.elem, x, y - k.h * 0.5f, maxOf(k.w, k.h) * 0.72f, t, k.h)
+        if (!drawEnemySprite(eng, en)) {
+            val body = if (en.flash > 0f) Color.White else c(k.body)
+            val acc = if (en.flash > 0f) Color.White else c(k.accent)
+            val w = floor(k.w)
+            val h = floor(k.h)
+            pxRect(acc, Offset(x - w * 0.5f, y - h), Size(w, h))
+            pxRect(body, Offset(x - w * 0.5f + 4f, y - h + 4f), Size(maxOf(2f, w - 8f), maxOf(2f, h - 8f)))
+            val eye = c(k.eye)
+            pxRect(eye, Offset(x - w * 0.24f, y - h * 0.66f), Size(w * 0.14f, h * 0.10f))
+            pxRect(eye, Offset(x + w * 0.10f, y - h * 0.66f), Size(w * 0.14f, h * 0.10f))
+        }
     }
     if (en.vuln > 0f) {
         val pulse = 0.6f + 0.4f * sin(t * 16f)

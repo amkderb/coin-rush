@@ -69,14 +69,13 @@ fun ShopScreen(ctl: AppController) {
         AmbientBackdrop(Color(0xFF0B0A07), Color(0xFF1B160C), accent, 22)
         Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "THE FORGE  -  SHOP",
+                Text(tr("THE FORGE  -  SHOP"),
                     color = Color(0xFFF2FBFA), fontSize = 20.sp, fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f)
                 )
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("COINS", color = Color(0xFF9FB2B6), fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                    Text("" + save.coins, color = accent, fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                    Text(tr("COINS"), color = Color(0xFF9FB2B6), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("") + save.coins, color = accent, fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -108,11 +107,11 @@ fun ShopScreen(ctl: AppController) {
             }
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                NeonButton("BACK", Color(0xFF9FB2B6), { ctl.go(Screen.MENU) }, fontSize = 12.sp)
-                NeonButton("HUB", Color(0xFFB07CFF), { ctl.go(Screen.HUB) }, fontSize = 12.sp)
-                NeonButton("INVENTORY", Color(0xFF9FB2B6), { ctl.go(Screen.INVENTORY) }, fontSize = 12.sp)
+                NeonButton(tr("BACK"), Color(0xFF9FB2B6), { ctl.go(Screen.MENU) }, fontSize = 12.sp)
+                NeonButton(tr("HUB"), Color(0xFFB07CFF), { ctl.go(Screen.HUB) }, fontSize = 12.sp)
+                NeonButton(tr("INVENTORY"), Color(0xFF9FB2B6), { ctl.go(Screen.INVENTORY) }, fontSize = 12.sp)
                 if (ready) {
-                    NeonButton("MERGE THE FIVE", Color(0xFFFFE08A), {
+                    NeonButton(tr("MERGE THE FIVE"), Color(0xFFFFE08A), {
                         if (ctl.mergeMasterSword()) {
                             Sound.play("merge")
                             ctl.notifyToast("MASTER SWORD FORGED")
@@ -209,7 +208,7 @@ fun ShopCard(
                         .border(2.dp, Color(0xFFFFE08A), PX_CORNER)
                         .padding(horizontal = 8.dp, vertical = 2.dp)
                 ) {
-                    Text("MAXED", color = Color(0xFFFFE08A), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("MAXED"), color = Color(0xFFFFE08A), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
             }
             Text(
@@ -219,10 +218,9 @@ fun ShopCard(
             )
             Spacer(Modifier.height(4.dp))
             if (maxed) {
-                Text("All tiers forged", color = Color(0xFFFFE08A), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                Text(tr("All tiers forged"), color = Color(0xFFFFE08A), fontSize = 9.sp, fontWeight = FontWeight.Bold)
             } else {
-                NeonButton(
-                    "BUY  " + cost,
+                NeonButton(tr("BUY  ") + cost,
                     if (afford) col else Color(0xFF4A5A5E),
                     onBuy,
                     Modifier.fillMaxWidth(),
@@ -230,8 +228,7 @@ fun ShopCard(
                     fontSize = 12.sp
                 )
                 if (!afford) {
-                    Text(
-                        "Need " + (cost - coins) + " more coins",
+                    Text(tr("Need ") + (cost - coins) + " more coins",
                         color = Color(0xFFFF7A8A), fontSize = 9.sp, fontWeight = FontWeight.Bold
                     )
                 }

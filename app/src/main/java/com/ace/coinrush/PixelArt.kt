@@ -521,10 +521,15 @@ fun DrawScope.pxCoin(cx: Float, cy: Float, size: Float, squash: Float = 1f, col:
 
 fun DrawScope.pxKey(cx: Float, cy: Float, size: Float, col: Color) {
     val s = (size / 8f).coerceAtLeast(1f)
-    drawRect(col, Offset(cx - 3f * s, cy - 4f * s), Size(6f * s, s))
-    drawRect(col, Offset(cx - 4f * s, cy - 3f * s), Size(s, 3f * s))
-    drawRect(col, Offset(cx + 3f * s, cy - 3f * s), Size(s, 3f * s))
-    drawRect(col, Offset(cx - 3f * s, cy), Size(6f * s, s))
-    drawRect(col, Offset(cx - s, cy + s), Size(2f * s, 3f * s))
-    drawRect(col, Offset(cx, cy + 2f * s), Size(2f * s, s))
+    val x0 = floor(cx - 4.5f * s)
+    val y0 = floor(cy - 2.5f * s)
+    // bow: a 5x5 block ring with a clear hole so it reads as a key, not a clover
+    drawRect(col, Offset(x0, y0), Size(5f * s, s))
+    drawRect(col, Offset(x0, y0 + 4f * s), Size(5f * s, s))
+    drawRect(col, Offset(x0, y0 + s), Size(s, 3f * s))
+    drawRect(col, Offset(x0 + 4f * s, y0 + s), Size(s, 3f * s))
+    // shaft and two teeth
+    drawRect(col, Offset(x0 + 5f * s, y0 + 2f * s), Size(4.5f * s, s))
+    drawRect(col, Offset(x0 + 6.4f * s, y0 + 3f * s), Size(s, 1.5f * s))
+    drawRect(col, Offset(x0 + 8f * s, y0 + 3f * s), Size(s, s))
 }

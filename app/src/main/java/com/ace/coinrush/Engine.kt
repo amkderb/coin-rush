@@ -213,10 +213,26 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
     var inSprint = false
     var inAttack = false
     var jumpQueued = false
+    // 2.3: controller stick, daily modifiers, true final boss
+    var padX = 0f
+    var trueFinal = false
+    var modJumpMul = 1f
+    var modCoinMul = 1f
+    var modDmgTakenMul = 1f
+    var modHpMul = 1f
+    var sprintSfxCd = 0f
 
     init {
         hpMax = ((ch.hp + ctl.save.bonusHp).toFloat() * (if (relic?.id == "forest") 1.25f else 1f)).coerceAtLeast(1f)
         hp = hpMax
+        if (spec.dailyMod.isNotEmpty()) {
+            val dm = Daily.modFor(spec.dailyMod)
+            modJumpMul = dm.jumpMul
+            modCoinMul = dm.coinMul
+            modDmgTakenMul = dm.dmgTakenMul
+            modHpMul = dm.hpMul
+        }
+        trueFinal = ctl.save.ngPlus && (ctl.save.ngDifficulty == "expert" || ctl.save.ngDifficulty == "impossible")
         buildLevel()
         spawnEnemies()
     }
@@ -262,7 +278,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
     private fun ngDmgMul(): Float = ngTier()?.dmgMul ?: 1f
     private fun ngCoinMul(): Float = ngTier()?.coinMul ?: 1f
 
-    fun bossName(k: EnemyKind): String = k.title()
+    fun bossName(k: EnemyKind): String = if (trueFinal && k === EnemyKind.FINAL) "THE FIRST HUNTER - TRUE FORM" else k.title()
 
     private fun addGround(x: Float, w: Float) {
         solids.add(RectX(x, GROUND_Y, w, 90f))
@@ -277,6 +293,10 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         spawns.clear()
         hazards.clear()
         breakables.clear()
+        if (spec.id == Daily.ID) {
+            buildDaily()
+            return
+        }
         when (spec.kind) {
             LevelKind.NORMAL -> buildNormal()
             LevelKind.MINI -> buildArena(false)
@@ -503,13 +523,99 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         spawns.add(SpawnDef(first, 1400f, GROUND_Y, 0.85f, 14 + spec.world, first.coins, bossTriggerX))
     }
 
+    // 2.3: the daily stage is hand-built. Seven fixed layouts, one per weekday slot,
+    // picked by the date seed; no random geometry and no boss.
+    private fun buildDaily() {
+        levelW = spec.length
+        exitX = levelW - 84f
+        val layout = Daily.layoutIndex(spec.seed)
+        val r = MapContent.roster(spec.world)
+        val hs = spec.hpMul
+        when (layout) {
+            0 -> {
+                addGround(0f, 520f); addGround(620f, 520f); addGround(1200f, 420f); addGround(1690f, 910f)
+                addPlat(560f, 380f, 120f); addPlat(930f, 330f, 140f); addPlat(1140f, 372f, 130f); addPlat(2090f, 350f, 150f)
+                checkpoints.add(760f); checkpoints.add(1850f)
+                spawns.add(SpawnDef(r[0], 320f, GROUND_Y, hs, spec.dmg, 5))
+                spawns.add(SpawnDef(r[1], 700f, GROUND_Y, hs, spec.dmg, 5))
+                spawns.add(SpawnDef(r[2], 1350f, GROUND_Y, hs, spec.dmg, 5))
+                spawns.add(SpawnDef(r[0], 2050f, GROUND_Y, hs, spec.dmg, 5))
+            }
+            1 -> {
+                addGround(0f, 480f); addGround(600f, 460f); addGround(1140f, 300f); addGround(1520f, 420f); addGround(2020f, 580f)
+                addPlat(470f, 390f, 140f); addPlat(880f, 340f, 130f); addPlat(1600f, 350f, 140f); addPlat(2260f, 360f, 130f)
+                checkpoints.add(700f); checkpoints.add(2120f)
+                spawns.add(SpawnDef(r[0], 280f, GROUND_Y, hs, spec.dmg, 5))
+                spawns.add(SpawnDef(r[1], 720f, GROUND_Y, hs, spec.dmg, 5))
+                spawns.add(SpawnDef(r[2], 1200f, GROUND_Y, hs, spec.dmg, 5))
+                spawns.add(SpawnDef(r[0], 1650f, GROUND_Y, hs, spec.dmg, 6))
+                spawns.add(SpawnDef(r[1], 2300f, GROUND_Y, hs, spec.dmg, 6))
+            }
+            2 -> {
+                addGround(0f, 420f); addGround(540f, 380f); addGround(1030f, 340f); addGround(1480f, 300f); addGround(1900f, 700f)
+                addPlat(1510f, 360f, 130f); addPlat(1740f, 320f, 130f); addPlat(2060f, 360f, 140f); addPlat(2280f, 310f, 140f)
+                checkpoints.add(620f); checkpoints.add(2000f)
+                spawns.add(SpawnDef(r[0], 300f, GROUND_Y, hs, spec.dmg, 5))
+                spawns.add(SpawnDef(r[2], 600f, GROUND_Y, hs, spec.dmg, 6))
+                spawns.add(SpawnDef(r[1], 1100f, GROUND_Y, hs, spec.dmg, 5))
+                spawns.add(SpawnDef(r[1], 1550f, GROUND_Y, hs, spec.dmg, 6))
+                spawns.add(SpawnDef(r[2], 2150f, GROUND_Y, hs, spec.dmg, 6))
+            }
+            3 -> {
+                addGround(0f, 600f); addGround(730f, 360f); addGround(1210f, 380f); addGround(1710f, 320f); addGround(2150f, 450f)
+                addPlat(640f, 350f, 120f); addPlat(1150f, 340f, 120f); addPlat(1630f, 330f, 120f); addPlat(2380f, 360f, 140f)
+                checkpoints.add(840f); checkpoints.add(1800f)
+                spawns.add(SpawnDef(r[0], 300f, GROUND_Y, hs, spec.dmg, 5))
+                spawns.add(SpawnDef(r[1], 500f, GROUND_Y, hs, spec.dmg, 5))
+                spawns.add(SpawnDef(r[2], 900f, GROUND_Y, hs, spec.dmg, 6))
+                spawns.add(SpawnDef(r[0], 1300f, GROUND_Y, hs, spec.dmg, 5))
+                spawns.add(SpawnDef(r[2], 1800f, GROUND_Y, hs, spec.dmg, 6))
+                spawns.add(SpawnDef(r[1], 2250f, GROUND_Y, hs, spec.dmg, 6))
+            }
+            4 -> {
+                addGround(0f, 460f); addGround(580f, 340f); addGround(1040f, 300f); addGround(1460f, 360f); addGround(1940f, 660f)
+                addPlat(470f, 360f, 120f); addPlat(860f, 330f, 130f); addPlat(1400f, 340f, 140f); addPlat(1990f, 360f, 150f); addPlat(2200f, 330f, 130f); addPlat(2400f, 360f, 120f)
+                checkpoints.add(700f); checkpoints.add(2050f)
+                spawns.add(SpawnDef(r[0], 280f, GROUND_Y, hs, spec.dmg, 5))
+                spawns.add(SpawnDef(r[1], 660f, GROUND_Y, hs, spec.dmg, 5))
+                spawns.add(SpawnDef(r[2], 1100f, GROUND_Y, hs, spec.dmg, 6))
+                spawns.add(SpawnDef(r[0], 1500f, GROUND_Y, hs, spec.dmg, 6))
+                spawns.add(SpawnDef(r[1], 2100f, GROUND_Y, hs, spec.dmg, 6))
+                spawns.add(SpawnDef(r[2], 2320f, GROUND_Y, hs, spec.dmg, 6))
+            }
+            5 -> {
+                addGround(0f, 700f); addGround(830f, 320f); addGround(1280f, 340f); addGround(1700f, 300f); addGround(2130f, 470f)
+                addPlat(720f, 360f, 130f); addPlat(1050f, 380f, 120f); addPlat(1290f, 340f, 130f); addPlat(1670f, 320f, 130f); addPlat(2280f, 350f, 140f)
+                checkpoints.add(600f); checkpoints.add(1820f)
+                spawns.add(SpawnDef(r[0], 300f, GROUND_Y, hs, spec.dmg, 5))
+                spawns.add(SpawnDef(r[1], 420f, GROUND_Y, hs, spec.dmg, 5))
+                spawns.add(SpawnDef(r[1], 950f, GROUND_Y, hs, spec.dmg, 6))
+                spawns.add(SpawnDef(r[2], 1350f, GROUND_Y, hs, spec.dmg, 6))
+                spawns.add(SpawnDef(r[0], 1800f, GROUND_Y, hs, spec.dmg, 6))
+                spawns.add(SpawnDef(r[2], 2250f, GROUND_Y, hs, spec.dmg, 6))
+            }
+            else -> {
+                addGround(0f, 500f); addGround(640f, 420f); addGround(1120f, 340f); addGround(1540f, 360f); addGround(1980f, 620f)
+                addPlat(520f, 380f, 140f); addPlat(700f, 350f, 130f); addPlat(1000f, 330f, 130f); addPlat(1500f, 360f, 140f); addPlat(1820f, 330f, 130f); addPlat(2240f, 360f, 140f)
+                checkpoints.add(760f); checkpoints.add(2060f)
+                spawns.add(SpawnDef(r[0], 280f, GROUND_Y, hs, spec.dmg, 5))
+                spawns.add(SpawnDef(r[1], 700f, GROUND_Y, hs, spec.dmg, 5))
+                spawns.add(SpawnDef(r[2], 800f, GROUND_Y, hs, spec.dmg, 6))
+                spawns.add(SpawnDef(r[0], 1250f, GROUND_Y, hs, spec.dmg, 5))
+                spawns.add(SpawnDef(r[2], 1690f, GROUND_Y, hs, spec.dmg, 6))
+                spawns.add(SpawnDef(r[1], 2200f, GROUND_Y, hs, spec.dmg, 6))
+            }
+        }
+        bossTriggerX = -1f
+    }
+
     private fun spawnEnemies() {
         enemies.clear()
         boss = null
         for ((i, s) in spawns.withIndex()) {
             if (i in deadAtCheckpoint) continue
             val sy = if (s.kind.ai == Ai.FLYER || s.kind.ai == Ai.CASTER) s.y else safeY(s.x, s.y, s.kind.h)
-            val ehp = s.kind.hp * s.hpMul * ngHpMul()
+            val ehp = s.kind.hp * s.hpMul * ngHpMul() * modHpMul
             val e = Enemy(
                 s.kind, s.x, sy, ehp, ehp, (s.dmg * ngDmgMul()).toInt(),
                 max(1, (s.coins * spec.rarity.coinMul * ngCoinMul()).toInt()), i, s.x, sy
@@ -529,7 +635,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
     fun spawnAdd(kind: EnemyKind, x: Float, y: Float, hpMul: Float, dmg: Int) {
         if (kind.boss) return
         val sx = clampf(x, 40f, levelW - 40f)
-        val ehp = kind.hp * hpMul * ngHpMul()
+        val ehp = kind.hp * hpMul * ngHpMul() * modHpMul
         val e = Enemy(
             kind, sx, safeY(sx, y, kind.h), ehp, ehp, (dmg * ngDmgMul()).toInt(),
             max(1, (kind.coins * spec.rarity.coinMul * ngCoinMul()).toInt()), addIndex, sx, y
@@ -711,6 +817,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
                 msg = "CHECKPOINT"
                 msgTimer = 1.5f
                 msgColor = world.accent
+                Sound.play("checkpoint")
                 hp = min(hpMax, hp + hpMax * 0.35f)
                 deadAtCheckpoint = enemies.filter { !it.alive && it.index < spawns.size }.map { it.index }.toSet()
                 burst(px, py - 20f, 14, world.accent)
@@ -751,7 +858,10 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         }
         val kind = rush[rushIdx]
         val mul = 0.85f + 0.08f * rushIdx
-        val e = Enemy(kind, 1400f, GROUND_Y, kind.hp * mul, kind.hp * mul, kind.dmg + spec.world + rushIdx, kind.coins, addIndex, 1400f, GROUND_Y)
+        val tf = trueFinal && kind === EnemyKind.FINAL
+        val hpv = kind.hp * mul * (if (tf) 1.45f else 1f)
+        val dmv = kind.dmg + spec.world + rushIdx + (if (tf) 5 else 0)
+        val e = Enemy(kind, 1400f, GROUND_Y, hpv, hpv, dmv, kind.coins, addIndex, 1400f, GROUND_Y)
         addIndex++
         e.active = true
         e.dir = -1
@@ -762,8 +872,8 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         bossDead = false
         bossIntroT = 1f
         shake = max(shake, 12f)
-        msg = kind.title()
-        msgTimer = 2.2f
+        msg = bossName(kind)
+        msgTimer = 0.8f
         msgColor = if (kind === EnemyKind.VESPER || kind === EnemyKind.FINAL) 0xFFFF5C7A else 0xFFFFB84D
         addRing(e.x, e.y - kind.h * 0.5f, 24f, 200f, 0.6f, msgColor, 7f)
     }
@@ -777,6 +887,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         var dirIn = 0
         if (inLeft) dirIn -= 1
         if (inRight) dirIn += 1
+        if (padX < -0.3f) dirIn = -1 else if (padX > 0.3f) dirIn = 1
         if (stun <= 0f) {
             val accel = if (icy) 1100f else 2600f
             if (dirIn != 0) {
@@ -788,11 +899,16 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         } else {
             pvx = moveToward(pvx, 0f, 700f * dt)
         }
+        if (sprintSfxCd > 0f) sprintSfxCd -= dt
+        if (inSprint && pOnGround && abs(pvx) > 180f && sprintSfxCd <= 0f) {
+            sprintSfxCd = 0.9f
+            Sound.play("dash")
+        }
 
         if (jumpQueued) {
             jumpQueued = false
             if (pOnGround || coyote > 0f) {
-                pvy = -ch.jump
+                pvy = -ch.jump * modJumpMul
                 pOnGround = false
                 coyote = 0f
                 jumps = 1
@@ -801,7 +917,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
                 Sound.play("jump")
                 if (tutorialStep == 1) tutorialStep = 2
             } else if (hasDoubleJump() && jumps < 2) {
-                pvy = -ch.jump * 0.92f
+                pvy = -ch.jump * 0.92f * modJumpMul
                 jumps = 2
                 pSquash = 1f
                 burst(px, py - 10f, 10, ch.c1)
@@ -1196,8 +1312,8 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
             if (!e.active) {
                 if (e.kind.boss && px > bossTriggerX) {
                     e.active = true
-                    msg = e.kind.title()
-                    msgTimer = 2.0f
+                    msg = bossName(e.kind)
+                    msgTimer = 0.8f
                     msgColor = 0xFFFF5C7A
                     shake = max(shake, 9f)
                     bossIntroT = 1f
@@ -1325,7 +1441,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
                 }
             }
             if (d < 26f) {
-                val gain = max(1, (coin.value * relicCoinMul()).toInt())
+                val gain = max(1, (coin.value * relicCoinMul() * modCoinMul).toInt())
                 coinsRun += gain
                 ctl.save.coins += gain
                 Sound.play("coin")
@@ -1400,7 +1516,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
 
     fun hurt(amount: Int, fromX: Float) {
         if (invuln > 0f || state != GameState.PLAY) return
-        var dmg = amount * ch.dmgTakenMul
+        var dmg = amount * ch.dmgTakenMul * modDmgTakenMul
         if (spec.world in ch.weakWorlds) dmg *= 1.2f
         if (spec.world in ch.favoured) dmg *= 0.92f
         dmg *= relicDefenseMul()
@@ -1561,7 +1677,10 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
             s.keysMask = s.keysMask or (1 shl spec.world)
             s.keys = s.keyCount()
             keysGot = 1
-            if (ctl.grantSwordForWorld(spec.world)) swordGot = Content.swordForWorld(spec.world).id
+            if (ctl.grantSwordForWorld(spec.world)) {
+                swordGot = Content.swordForWorld(spec.world).id
+                Sound.play("key")
+            }
         }
         if (spec.kind == LevelKind.BOSS && spec.num == 10 && spec.id < 60) {
             val rel = Content.worldRelic(spec.world)
@@ -1591,6 +1710,12 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         score = coinsRun + kills * 10 + maxCombo * 25 + timeBonus + noHitBonus
         val prevScore = s.bestScores[spec.id] ?: 0
         if (score > prevScore) s.bestScores[spec.id] = score
+        val prevCombo = s.bestCombos[spec.id] ?: 0
+        if (maxCombo > prevCombo) s.bestCombos[spec.id] = maxCombo
+        if (spec.id == Daily.ID) {
+            s.dailyLog.add(0, ctl.todayKey() + "|" + score + "|" + time.toInt() + "|" + maxCombo)
+            while (s.dailyLog.size > 60) s.dailyLog.removeAt(s.dailyLog.size - 1)
+        }
         if (spec.id == Daily.ID) Daily.onCleared(ctl)
         Daily.addKills(ctl, kills)
         if (spec.id == Content.ENDLESS_ID) {

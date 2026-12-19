@@ -21,7 +21,7 @@ import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.sin
 
-fun c(v: Long): Color = Color(v.toInt())
+fun c(v: Long): Color = Color(Palette.remap(v).toInt())
 
 private fun modf(a: Float, b: Float): Float {
     var r = a % b
@@ -41,6 +41,9 @@ class RenderCache {
     var coinText = ""
     var titleId = -1
     var titleText = ""
+    var bossChunkKey = -1
+    var bossChunkMax = -1f
+    var bossChunkHp = -1f
 }
 
 fun DrawScope.drawGame(e: GameEngine, cache: RenderCache) {
@@ -51,7 +54,7 @@ fun DrawScope.drawGame(e: GameEngine, cache: RenderCache) {
     val sc = size.height / VIEW_H
     val viewW = size.width / sc
     val camX = (e.camFocus - viewW * 0.40f).coerceIn(0f, maxOf(0f, e.levelW - viewW))
-    val shake = e.shake
+    val shake = e.shake * e.ctl.save.shakeScale
     val sx = if (shake > 0f) (sin(e.time * 71f) * 0.6f + sin(e.time * 113f) * 0.4f) * 0.7f * shake else 0f
     val sy = if (shake > 0f) (cos(e.time * 83f) * 0.6f + cos(e.time * 127f) * 0.4f) * 0.6f * shake else 0f
     scale(sc, sc, pivot = Offset.Zero) {
@@ -466,55 +469,10 @@ fun DrawScope.drawHeroScaled(
     }
 }
 
-// Sprite-only heroes: the painterly Canvas bodies are gone, the pixel sheets do the job.
+// 2.3: every hero class is its own pixel sprite (HeroArt.kt), with walk, jump and
+// attack poses; the old recoloured knight sheets are no longer used for the player.
 private fun DrawScope.drawHeroBody(ch: CharSpec, walk: Float, onGround: Boolean, flash: Float, attack: Boolean = false, swing: Float = 1f, vy: Float = 0f, moving: Boolean = true) {
-    val img = SpriteBank.image(SpriteBank.heroRes(ch.id))
-    if (img != null) {
-        val frame = when {
-            attack -> 8 + (swing.coerceIn(0f, 0.999f) * 4f).toInt()
-            !onGround -> if (vy < -20f) 12 else 13
-            moving -> 2 + (((walk * 0.85f) % 6f + 6f) % 6f).toInt()
-            else -> 0
-        }
-        val cell = 64
-        val col = frame % 8
-        val row = frame / 8
-        val side = 56f
-        val left = floor(-side * 0.5f)
-        val top = floor(-side * (58f / 64f))
-        withTransform({
-            scale(heroBodyScaleX(ch.id), heroBodyScaleY(ch.id), pivot = Offset.Zero)
-        }) {
-            if (flash > 0f) {
-                drawImage(
-                    image = img,
-                    srcOffset = IntOffset(col * cell, row * cell),
-                    srcSize = IntSize(cell, cell),
-                    dstOffset = Offset(left, top),
-                    dstSize = Size(side, side),
-                    colorFilter = ColorFilter.tint(Color.White, BlendMode.SrcIn),
-                    filterQuality = FilterQuality.None
-                )
-            } else {
-                drawImage(
-                    image = img,
-                    srcOffset = IntOffset(col * cell, row * cell),
-                    srcSize = IntSize(cell, cell),
-                    dstOffset = Offset(left, top),
-                    dstSize = Size(side, side),
-                    filterQuality = FilterQuality.None
-                )
-            }
-        }
-        return
-    }
-    val c1 = if (flash > 0f) Color.White else c(ch.c1)
-    val c2 = if (flash > 0f) Color.White else c(ch.c2)
-    pxRect(c2, Offset(-12f, -44f), Size(24f, 44f))
-    pxRect(c1, Offset(-8f, -36f), Size(16f, 18f))
-    pxRect(Color(0xFF0A0F14), Offset(-8f, -46f), Size(16f, 8f))
-    pxRect(Color(0xFFFFE27A), Offset(-5f, -44f), Size(3f, 3f))
-    pxRect(Color(0xFFFFE27A), Offset(3f, -44f), Size(3f, 3f))
+    drawHeroPixel(ch, walk, onGround, flash, attack, swing, vy, moving)
 }
 
 fun DrawScope.drawStr(text: String, x: Float, y: Float, size: Float, color: Color, align: Int = 0, bold: Boolean = false) {

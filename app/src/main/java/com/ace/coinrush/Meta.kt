@@ -144,10 +144,35 @@ fun bestiaryTip(k: EnemyKind): String = when (k) {
     else -> "Study its pattern; every enemy leaves an opening."
 }
 
+data class DailyModifier(
+    val id: String,
+    val name: String,
+    val desc: String,
+    val jumpMul: Float = 1f,
+    val coinMul: Float = 1f,
+    val dmgTakenMul: Float = 1f,
+    val hpMul: Float = 1f
+)
+
 object Daily {
     const val ID = 901
+    const val SEED_BASE = 500000L
     const val WEEKLY_TARGET = 60
     const val WEEKLY_REWARD = 300
+
+    // 2.3: the daily is a hand-built stage (one of 7 fixed layouts by date) with a
+    // rotating modifier, no longer a seeded copy of a normal level.
+    val modifiers: List<DailyModifier> = listOf(
+        DailyModifier("lowgrav", "LOW GRAVITY", "Jump 22% higher. Gaps feel shorter.", jumpMul = 1.22f),
+        DailyModifier("gold", "GOLD RUSH", "Coins from kills and chests are doubled.", coinMul = 2f),
+        DailyModifier("glass", "GLASS HEARTS", "You take 50% more damage.", dmgTakenMul = 1.5f),
+        DailyModifier("iron", "IRON FOES", "Enemy health +25%, kill coins +25%.", hpMul = 1.25f, coinMul = 1.25f),
+        DailyModifier("frenzy", "FRENZY", "Foes hit 30% harder, kill coins +50%.", dmgTakenMul = 1.3f, coinMul = 1.5f)
+    )
+
+    fun modFor(name: String): DailyModifier = modifiers.firstOrNull { it.name == name } ?: modifiers[0]
+
+    fun layoutIndex(seed: Long): Int = ((((seed - SEED_BASE) % 7) + 7) % 7).toInt() % 7
 
     private fun dayOf(dateKey: String): Long {
         return try {
@@ -160,14 +185,16 @@ object Daily {
     fun specFor(dateKey: String): LevelSpec {
         val d = dayOf(dateKey)
         val w = (((d % 5) + 5) % 5).toInt()
-        val seed = d * 7919L + 4242L
-        val mini = (((d % 7) + 7) % 7).toInt() == 0
+        val layout = (((d % 7) + 7) % 7).toInt()
+        val mi = (((d / 7) % modifiers.size + modifiers.size) % modifiers.size).toInt()
+        val mod = modifiers[mi]
         return LevelSpec(
-            id = ID, world = w, num = ((d % 10) + 10).toInt() % 10 + 1,
-            title = "Daily Trial", kind = if (mini) LevelKind.MINI else LevelKind.NORMAL,
-            rarity = QuestRarity.EPIC, length = if (mini) 1800f else 2500f + 320f,
-            hpMul = 1.15f + 0.09f * ((d % 30).toInt()), dmg = 14 + (d % 7).toInt(),
-            seed = seed, boss = null
+            id = ID, world = w, num = layout + 1,
+            title = "Daily: " + mod.name, kind = LevelKind.NORMAL,
+            rarity = QuestRarity.EPIC, length = 2600f,
+            hpMul = 1.10f + 0.05f * (((d % 15) + 15) % 15).toInt().toFloat(),
+            dmg = 12 + (((d % 5) + 5) % 5).toInt(),
+            seed = SEED_BASE + d, boss = null, dailyMod = mod.name
         )
     }
 

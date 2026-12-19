@@ -72,9 +72,9 @@ fun TextCutscene(ctl: AppController) {
     Box(Modifier.fillMaxSize().clickable(interactionSource = isrc, indication = null) { advance() }) {
         AmbientBackdrop(Color(0xFF050C0F), Color(0xFF0C2224), accent)
         Row(Modifier.fillMaxWidth().padding(16.dp)) {
-            Text("STORY", color = accent.copy(alpha = 0.8f), fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, modifier = Modifier.weight(1f))
+            Text(tr("STORY"), color = accent.copy(alpha = 0.8f), fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, modifier = Modifier.weight(1f))
             Box(Modifier.background(Color(0x55203034), RoundedCornerShape(8.dp)).clickable { ctl.onScriptDone() }.padding(horizontal = 12.dp, vertical = 5.dp)) {
-                Text("SKIP", color = Color(0xFFB8C6CA), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(tr("SKIP"), color = Color(0xFFB8C6CA), fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
         }
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 28.dp, vertical = 20.dp)) {
@@ -152,12 +152,12 @@ fun AnimCutscene(ctl: AppController) {
         }
         Box(Modifier.align(Alignment.TopEnd).padding(14.dp)) {
             Box(Modifier.background(Color(0x44203034), RoundedCornerShape(8.dp)).clickable { ctl.onAnimDone() }.padding(horizontal = 12.dp, vertical = 6.dp)) {
-                Text("SKIP", color = Color(0xFFB8C6CA), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(tr("SKIP"), color = Color(0xFFB8C6CA), fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
         }
         if (done) {
             Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp)) {
-                NeonButton("CONTINUE", Color(0xFF35E0C8), { ctl.onAnimDone() })
+                NeonButton(tr("CONTINUE"), Color(0xFF35E0C8), { ctl.onAnimDone() })
             }
         }
     }

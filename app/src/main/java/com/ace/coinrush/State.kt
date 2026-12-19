@@ -17,6 +17,8 @@ class AppController(val ctx: Context) {
     }
 
     var save: SaveData = SaveStore.load(ctx)
+    var slot by mutableIntStateOf(SaveStore.activeSlot(ctx))
+    var remapTarget by mutableStateOf("")
     var version by mutableIntStateOf(0)
     var achToast by mutableStateOf("")
     var achToastT by mutableIntStateOf(0)
@@ -49,10 +51,59 @@ class AppController(val ctx: Context) {
     fun todayKey(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
     fun resetSave() {
-        SaveStore.clear(ctx)
+        SaveStore.clearSlot(ctx, slot)
         save = SaveData()
         engine = null
         screen = Screen.MENU
+        syncPrefs()
+        touch()
+    }
+
+    fun syncPrefs() {
+        Lang.setFrom(save)
+        Palette.cb = save.colorBlind
+        Sound.sync(save)
+    }
+
+    fun switchSlot(i: Int) {
+        val target = i.coerceIn(0, 2)
+        if (target == slot) return
+        SaveStore.saveSlot(ctx, slot, save)
+        SaveStore.setActiveSlot(ctx, target)
+        slot = target
+        save = SaveStore.loadSlot(ctx, target)
+        engine = null
+        syncPrefs()
+        touch()
+        screen = Screen.MENU
+    }
+
+    fun exportSlot(): String {
+        SaveStore.saveSlot(ctx, slot, save)
+        return SaveStore.exportSlot(ctx, slot)
+    }
+
+    fun importSlot(): Boolean {
+        val ok = SaveStore.importSlot(ctx, slot)
+        if (ok) {
+            save = SaveStore.loadSlot(ctx, slot)
+            engine = null
+            syncPrefs()
+            touch()
+        }
+        return ok
+    }
+
+    fun applyRemap(target: String, code: Int) {
+        when (target) {
+            "jump" -> save.ctrlJump = code
+            "attack" -> save.ctrlAttack = code
+            "sprint" -> save.ctrlSprint = code
+            "pause" -> save.ctrlPause = code
+            "left" -> save.ctrlLeft = code
+            "right" -> save.ctrlRight = code
+        }
+        remapTarget = ""
         touch()
     }
 
@@ -103,7 +154,7 @@ class AppController(val ctx: Context) {
         }
         if (save.loginCount - save.mythicAt >= 5) save.mythicReady = true
         touch()
-        Sound.sync(save)
+        syncPrefs()
     }
 
     fun remainingMythicLogins(): Int = (5 - (save.loginCount - save.mythicAt)).coerceAtLeast(0)

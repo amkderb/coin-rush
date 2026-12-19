@@ -9,7 +9,7 @@ const val VIEW_H = 540f
 const val GROUND_Y = 470f
 const val TILE = 48f
 
-enum class Screen { MENU, CHAR_SELECT, WORLDS, HUB, INVENTORY, SHOP, TEXT, ANIM, GAME, SETTINGS, LORE, BESTIARY, ACHIEVEMENTS }
+enum class Screen { MENU, CHAR_SELECT, WORLDS, HUB, INVENTORY, SHOP, TEXT, ANIM, GAME, SETTINGS, LORE, BESTIARY, ACHIEVEMENTS, RECORDS }
 
 enum class LevelKind { NORMAL, MINI, BOSS, FINAL }
 
@@ -100,7 +100,8 @@ data class LevelSpec(
     val hpMul: Float,
     val dmg: Int,
     val seed: Long,
-    val boss: String?
+    val boss: String?,
+    val dailyMod: String = ""
 )
 
 data class Quest(
@@ -184,6 +185,20 @@ class SaveData {
     var flagCombo5: Boolean = false
     var ngPlus: Boolean = false
     var ngDifficulty: String = "normal"
+    // 2.3: volume, palette, shake, language, records, controller map
+    var sfxVol: Float = 1f
+    var musicVol: Float = 1f
+    var colorBlind: Boolean = false
+    var shakeScale: Float = 1f
+    var lang: String = "en"
+    val bestCombos: MutableMap<Int, Int> = mutableMapOf()
+    val dailyLog: MutableList<String> = mutableListOf()
+    var ctrlJump: Int = 96
+    var ctrlAttack: Int = 99
+    var ctrlSprint: Int = 97
+    var ctrlPause: Int = 108
+    var ctrlLeft: Int = 21
+    var ctrlRight: Int = 22
 
     fun activeSwordId(): String {
         if (activeSword < 0 && masterSword) return "master"

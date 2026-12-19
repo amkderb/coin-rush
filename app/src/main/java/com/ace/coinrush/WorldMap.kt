@@ -110,8 +110,7 @@ fun WorldMapScreen(ctl: AppController) {
                 if (save.finalCleared) {
                     EndlessCard(ctl, save, tState)
                 }
-                Text(
-                    "tap a world to walk its path - clear all ten to open the boss gate",
+                Text(tr("tap a world to walk its path - clear all ten to open the boss gate"),
                     color = Color(0xFF5C7074), fontSize = 10.sp,
                     modifier = Modifier.padding(start = 4.dp)
                 )
@@ -177,7 +176,7 @@ fun BoxScope.MapBackButton(onClick: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Glyph("left", Color(0xFF35E0C8), 14.dp)
                 Spacer(Modifier.width(5.dp))
-                Text("BACK", color = Color(0xFFF2FBFA), fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+                Text(tr("BACK"), color = Color(0xFFF2FBFA), fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
             }
         }
     }
@@ -189,18 +188,17 @@ fun MapHeader(save: SaveData) {
         Modifier.fillMaxWidth().padding(start = 116.dp, end = 16.dp, top = 7.dp, bottom = 7.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            "WORLD MAP", color = Color(0xFFF2FBFA), fontSize = 19.sp,
+        Text(tr("WORLD MAP"), color = Color(0xFFF2FBFA), fontSize = 19.sp,
             fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif
         )
         Spacer(Modifier.width(16.dp))
         KeySlots(save)
         Spacer(Modifier.weight(1f))
         if (save.ngPlus) {
-            Text("NEW GAME+ " + NgPlus.byId(save.ngDifficulty).label, color = Color(0xFFFF5C7A), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text(tr("NEW GAME+ ") + NgPlus.byId(save.ngDifficulty).label, color = Color(0xFFFF5C7A), fontSize = 11.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(12.dp))
         }
-        Text("Coins " + save.coins, color = Color(0xFFFFE08A), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text(tr("Coins ") + save.coins, color = Color(0xFFFFE08A), fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.width(14.dp))
         Text(
             Content.char(save.character).name,
@@ -227,8 +225,7 @@ fun KeySlots(save: SaveData) {
             Spacer(Modifier.width(4.dp))
         }
         Spacer(Modifier.width(4.dp))
-        Text(
-            "KEYS " + save.keyCount() + "/5",
+        Text(tr("KEYS ") + save.keyCount() + "/5",
             color = Color(0xFFFFB84D), fontSize = 10.sp, fontWeight = FontWeight.Bold
         )
     }
@@ -270,7 +267,7 @@ fun WorldBanner(
             if (!unlocked) drawSeal(size.width, size.height, tState.value, density)
         }
         Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
-            Text("WORLD " + w.roman, color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Text(tr("WORLD ") + w.roman, color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
             Text(
                 w.name, color = Color(0xFFF2FBFA), fontSize = 21.sp,
                 fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif
@@ -291,7 +288,7 @@ fun WorldBanner(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Glyph("lock", Color(0xFFFFB84D), 14.dp)
                     Spacer(Modifier.width(5.dp))
-                    Text("LOCKED - needs Gate Key " + prev.roman, color = Color(0xFFFFE08A), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("LOCKED - needs Gate Key ") + prev.roman, color = Color(0xFFFFE08A), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -312,7 +309,7 @@ fun WorldBanner(
                         "$done", color = Color(0xFFF2FBFA), fontSize = 15.sp,
                         fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif
                     )
-                    Text("/10", color = Color(0xFF9FB2B6), fontSize = 8.sp)
+                    Text(tr("/10"), color = Color(0xFF9FB2B6), fontSize = 8.sp)
                 }
             }
         } else {
@@ -328,7 +325,7 @@ fun WorldBanner(
                     Glyph("lock", Color(0xFFFFB84D), 24.dp)
                 }
                 Spacer(Modifier.height(3.dp))
-                Text("LOCKED", color = Color(0xFFFFB84D), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                Text(tr("LOCKED"), color = Color(0xFFFFB84D), fontSize = 9.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -428,9 +425,9 @@ fun EndlessCard(ctl: AppController, save: SaveData, tState: State<Float>) {
             drawCircle(red.copy(alpha = 0.7f), radius = 5f * u, center = Offset(bw * 0.12f, bh * 0.5f))
         }
         Column(Modifier.align(Alignment.CenterStart).padding(start = 92.dp)) {
-            Text("THE ENDLESS TRIAL", color = red, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
-            Text("depth " + save.endlessDepth + " cleared - every run hits harder", color = Color(0xFFCFE0E4), fontSize = 10.sp)
-            Text("tap to go deeper", color = Color(0xFFFFE08A), fontSize = 10.sp)
+            Text(tr("THE ENDLESS TRIAL"), color = red, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+            Text(tr("depth ") + save.endlessDepth + " cleared - every run hits harder", color = Color(0xFFCFE0E4), fontSize = 10.sp)
+            Text(tr("tap to go deeper"), color = Color(0xFFFFE08A), fontSize = 10.sp)
         }
     }
 }
@@ -482,8 +479,7 @@ fun FinalGateSheet(ctl: AppController, save: SaveData, tState: State<Float>, onC
                 Spacer(Modifier.height(8.dp))
                 Text("$keys of 5 gate keys held", color = Color(0xFFFFE08A), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
-                Text(
-                    "Five world bosses, then VESPER the traitor, then the First Hunter who wore all five crowns.",
+                Text(tr("Five world bosses, then VESPER the traitor, then the First Hunter who wore all five crowns."),
                     color = Color(0xFFCFE0E4), fontSize = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center
                 )
                 Spacer(Modifier.height(4.dp))
@@ -498,12 +494,12 @@ fun FinalGateSheet(ctl: AppController, save: SaveData, tState: State<Float>, onC
                 Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (ready) {
-                        NeonButton("ENTER THE FINAL GATE", gold, {
+                        NeonButton(tr("ENTER THE FINAL GATE"), gold, {
                             onClose()
                             ctl.launchLevel(Content.FINAL_ID)
                         }, fontSize = 13.sp)
                     }
-                    NeonButton("CLOSE", Color(0xFF9FB2B6), onClose, fontSize = 12.sp)
+                    NeonButton(tr("CLOSE"), Color(0xFF9FB2B6), onClose, fontSize = 12.sp)
                 }
             }
         }
