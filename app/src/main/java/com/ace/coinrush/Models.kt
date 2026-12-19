@@ -130,6 +130,14 @@ class SaveData {
     var upgSpd: Int = 0
     var upgRng: Int = 0
     val bestTimes: MutableMap<Int, Float> = mutableMapOf()
+    // Map records. Both are keyed by level id and are safe to be missing in an
+    // old save: they load as empty and the map just shows no stars yet.
+    val attempts: MutableMap<Int, Int> = mutableMapOf()
+    val bestCoins: MutableMap<Int, Int> = mutableMapOf()
+
+    fun attemptsOf(id: Int): Int = attempts[id] ?: 0
+
+    fun starsOf(id: Int): Int = MapContent.stars(attemptsOf(id))
 }
 
 data class RectX(val x: Float, val y: Float, val w: Float, val h: Float)

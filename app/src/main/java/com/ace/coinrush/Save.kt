@@ -55,6 +55,25 @@ object SaveStore {
                 val legacy = d.swords.maxOfOrNull { it.tier } ?: 0
                 if (legacy > 0) d.upgDmg = legacy.coerceIn(0, Content.MAX_UPG)
             }
+            // Map records. An old save has neither object and simply starts empty.
+            val att = j.optJSONObject("attempts")
+            if (att != null) {
+                val keys = att.keys()
+                while (keys.hasNext()) {
+                    val k = keys.next()
+                    val lid = k.toIntOrNull()
+                    if (lid != null && lid > 0) d.attempts[lid] = att.optInt(k, 0).coerceIn(0, 9999)
+                }
+            }
+            val bc = j.optJSONObject("bestCoins")
+            if (bc != null) {
+                val keys = bc.keys()
+                while (keys.hasNext()) {
+                    val k = keys.next()
+                    val lid = k.toIntOrNull()
+                    if (lid != null && lid > 0) d.bestCoins[lid] = bc.optInt(k, 0).coerceAtLeast(0)
+                }
+            }
         } catch (e: Exception) {
             return SaveData()
         }
@@ -102,6 +121,12 @@ object SaveStore {
             j.put("upgDmg", d.upgDmg)
             j.put("upgSpd", d.upgSpd)
             j.put("upgRng", d.upgRng)
+            val att = JSONObject()
+            for (e in d.attempts) att.put(e.key.toString(), e.value)
+            j.put("attempts", att)
+            val bc = JSONObject()
+            for (e in d.bestCoins) bc.put(e.key.toString(), e.value)
+            j.put("bestCoins", bc)
             ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, j.toString()).apply()
         } catch (e: Exception) {
             // ignore write errors
