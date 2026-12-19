@@ -1,0 +1,1045 @@
+package com.ace.coinrush
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import java.util.Random
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+enum class EnemyKind(val w: Float, val h: Float, val hp: Float, val dmg: Int, val speed: Float, val coins: Int, val boss: Boolean) {
+    SLIME(36f, 30f, 26f, 8, 55f, 4, false),
+    BONE(34f, 48f, 44f, 11, 72f, 6, false),
+    WRAITH(36f, 42f, 24f, 8, 40f, 6f, false),
+    WARDEN(70f, 88f, 140f, 12, 65f, 45, true),
+    HOUND(90f, 56f, 180f, 14, 130f, 60, true),
+    COLOSSUS(114f, 130f, 320f, 16, 50f, 120, true)
+}
+
+enum class GameState { PLAY, PAUSED, DEAD, CLEARED }
+
+class Enemy(
+    val kind: EnemyKind,
+    var x: Float,
+    var y: Float,
+    var hp: Float,
+    var maxHp: Float,
+    var dmg: Int,
+    var coins: Int,
+    val index: Int,
+    val homeX: Float,
+    val homeY: Float
+) {
+    var dir: Int = -1
+    var vx: Float = 0f
+    var vy: Float = 0f
+    var onGround: Boolean = false
+    var flash: Float = 0f
+    var state: Int = 0
+    var timer: Float = 1.5f
+    var phase: Int = 0
+    var vuln: Float = 0f
+    var burn: Float = 0f
+    var burnTick: Float = 0f
+    var hitId: Int = -1
+    var alive: Boolean = true
+    var active: Boolean = false
+    var shootCd: Float = 1.4f
+    var hitWall: Boolean = false
+    var slamCount: Int = 1
+    var actionCount: Int = 0
+}
+
+class Coin(var x: Float, var y: Float, var vx: Float, var vy: Float, var value: Int) {
+    var alive: Boolean = true
+    var age: Float = 0f
+}
+
+class Shot(var x: Float, var y: Float, var vx: Float, var vy: Float, var r: Float, var dmg: Int, var life: Float = 4f, var ground: Boolean = false)
+
+class Particle(var x: Float, var y: Float, var vx: Float, var vy: Float, var life: Float, var maxLife: Float, var size: Float, var color: Long, var gravity: Float = 0f)
+
+class SpawnDef(val kind: EnemyKind, val x: Float, val y: Float, val hpMul: Float, val dmg: Int, val coins: Int, val triggerX: Float = -1f)
+
+class GameEngine(val ctl: AppController, val spec: LevelSpec) {
+    var tick by mutableIntStateOf(0)
+    var state by mutableStateOf(GameState.PLAY)
+    val world = Content.world(spec.world)
+    val ch = Content.char(ctl.save.character)
+    val rnd = Random(spec.seed + 99)
+
+    val solids = ArrayList<RectX>()
+    val checkpoints = ArrayList<Float>()
+    val spawns = ArrayList<SpawnDef>()
+    val enemies = ArrayList<Enemy>()
+    val coins = ArrayList<Coin>()
+    val shots = ArrayList<Shot>()
+    val particles = ArrayList<Particle>()
+
+    var levelW = spec.length
+    var exitX = spec.length - 84f
+    var bossTriggerX = -1f
+    var arenaLockX = 0f
+    var camFocus = 150f
+    var time = 0f
+    var kills = 0
+    var coinsRun = 0
+    var boss: Enemy? = null
+    var bossDead = false
+    var bossDeathTimer = 0f
+    var keyGiven = false
+    var completed = false
+    var hitFlash = 0f
+    var shake = 0f
+    var msg = ""
+    var msgTimer = 0f
+    var msgColor = 0xFF35E0C8
+    var questDoneLine = ""
+    var questTitleDone = ""
+    var checkpointX = 130f
+    var checkpointIdx = -1
+    var deadAtCheckpoint: Set<Int> = emptySet()
+    var fallCount = 0
+
+    var px = 130f
+    var py = GROUND_Y
+    var pvx = 0f
+    var pvy = 0f
+    var pOnGround = true
+    var facing = 1
+    var jumps = 0
+    var coyote = 0f
+    var hp = 100f
+    var hpMax = 100f
+    var invuln = 0f
+    var atkTimer = 0f
+    var atkCd = 0f
+    var swingId = 0
+    var swingAge = 1f
+    var walkAnim = 0f
+    var stun = 0f
+
+    var inLeft = false
+    var inRight = false
+    var inSprint = false
+    var inAttack = false
+    var jumpQueued = false
+
+    init {
+        hpMax = (ch.hp + ctl.save.bonusHp).toFloat()
+        hp = hpMax
+        buildLevel()
+        spawnEnemies()
+    }
+
+    fun equipped(): SwordInst? = ctl.save.swords.getOrNull(ctl.save.activeSword) ?: ctl.save.swords.firstOrNull()
+
+    fun equippedSword(): SwordSpec = Content.sword(equipped()?.id ?: "ashen")
+
+    fun swordDamage(): Float {
+        val inst = equipped()
+        val base = if (inst != null) Content.swordDamage(Content.sword(inst.id), inst.tier) else 6f
+        val aff = if (spec.world in ch.favoured) 1.15f else 1f
+        return base * ch.dmg * (1f + ctl.save.bonusDmg) * aff
+    }
+
+    fun bossName(k: EnemyKind): String = when (k) {
+        EnemyKind.WARDEN -> "GATE WARDEN"
+        EnemyKind.HOUND -> "TWIN FANG"
+        EnemyKind.COLOSSUS -> "THE GATE COLOSSUS"
+        else -> ""
+    }
+
+    private fun addGround(x: Float, w: Float) {
+        solids.add(RectX(x, GROUND_Y, w, 70f))
+    }
+
+    private fun addPlat(x: Float, y: Float, w: Float) {
+        solids.add(RectX(x, y, w, 16f))
+    }
+
+    private fun buildLevel() {
+        checkpoints.clear()
+        spawns.clear()
+        when (spec.kind) {
+            LevelKind.NORMAL -> buildNormal()
+            LevelKind.MINI -> buildArena(false)
+            LevelKind.BOSS -> buildArena(true)
+            else -> buildNormal()
+        }
+    }
+
+    private fun snapToGround(x: Float): Float {
+        for (s in solids) {
+            if (abs(s.y - GROUND_Y) < 1f && x >= s.x + 30f && x <= s.x + s.w - 30f) return x
+        }
+        var best = 130f
+        var bestD = 99999f
+        for (s in solids) {
+            if (abs(s.y - GROUND_Y) < 1f) {
+                val c = s.x + s.w * 0.5f
+                val d = abs(c - x)
+                if (d < bestD) {
+                    bestD = d
+                    best = clampf(x, s.x + 30f, s.x + s.w - 30f)
+                }
+            }
+        }
+        return best
+    }
+
+    private fun buildNormal() {
+        addGround(0f, 540f)
+        val segs = ArrayList<Pair<Float, Float>>()
+        segs.add(0f to 540f)
+        var x = 540f
+        val endStart = levelW - 460f
+        var safety = 0
+        while (x < endStart - 140f && safety < 40) {
+            safety++
+            val gap = 62f + rnd.nextFloat() * 30f
+            x += gap
+            val segLen = 300f + rnd.nextFloat() * 260f
+            val end = min(x + segLen, endStart)
+            if (end - x < 130f) break
+            addGround(x, end - x)
+            segs.add(x to end)
+            x = end
+        }
+        if (levelW - x > 10f) {
+            val sx = max(x, endStart)
+            addGround(sx, levelW - sx)
+            segs.add(sx to levelW)
+        }
+        for (i in 1 until segs.size) {
+            val sx = segs[i].first
+            val ex = segs[i].second
+            if (ex - sx > 280f && rnd.nextFloat() < 0.8f) {
+                val pw = 110f + rnd.nextFloat() * 70f
+                val pxx = sx + 50f + rnd.nextFloat() * max(10f, ex - sx - pw - 90f)
+                val pyy = if (spec.num >= 3 && rnd.nextFloat() < 0.35f) 344f else 378f
+                addPlat(pxx, pyy, pw)
+            }
+        }
+        checkpoints.add(snapToGround(levelW * 0.34f))
+        checkpoints.add(snapToGround(levelW * 0.67f))
+        val count = 5 + spec.num / 2
+        for (i in 0 until count) {
+            val k = when {
+                spec.num >= 4 && i % 4 == 3 -> EnemyKind.WRAITH
+                spec.num >= 2 && i % 2 == 1 -> EnemyKind.BONE
+                else -> EnemyKind.SLIME
+            }
+            val seg = segs[min(segs.size - 1, i + 1)]
+            val gx = seg.first + 40f + rnd.nextFloat() * max(10f, seg.second - seg.first - 90f)
+            if (k == EnemyKind.WRAITH) {
+                spawns.add(SpawnDef(k, gx, 300f, spec.hpMul, spec.dmg, 4 + spec.num / 3))
+            } else {
+                spawns.add(SpawnDef(k, gx, GROUND_Y, spec.hpMul, spec.dmg, 3 + rnd.nextInt(3) + spec.num / 3))
+            }
+        }
+        bossTriggerX = -1f
+    }
+
+    private fun buildArena(isBoss: Boolean) {
+        addGround(0f, levelW)
+        checkpoints.add(if (isBoss) 280f else 560f)
+        addPlat(880f, 378f, 150f)
+        addPlat(1180f, 378f, 130f)
+        val bossKind = when (spec.boss) {
+            "warden" -> EnemyKind.WARDEN
+            "hound" -> EnemyKind.HOUND
+            else -> EnemyKind.COLOSSUS
+        }
+        if (!isBoss) {
+            spawns.add(SpawnDef(EnemyKind.SLIME, 340f, GROUND_Y, spec.hpMul, spec.dmg, 5))
+            spawns.add(SpawnDef(EnemyKind.BONE, 460f, GROUND_Y, spec.hpMul, spec.dmg, 6))
+        }
+        val bx = if (isBoss) 1520f else 1420f
+        val mul = if (isBoss) 1.0f else (1f + 0.15f * (spec.num - 8))
+        val dmg = bossKind.dmg + (spec.num - 8) * 2
+        bossTriggerX = if (isBoss) 680f else 700f
+        arenaLockX = if (isBoss) 640f else 680f
+        spawns.add(SpawnDef(bossKind, bx, GROUND_Y, mul, dmg, bossKind.coins, bossTriggerX))
+    }
+
+    private fun spawnEnemies() {
+        enemies.clear()
+        boss = null
+        for ((i, s) in spawns.withIndex()) {
+            if (i in deadAtCheckpoint) continue
+            val e = Enemy(
+                s.kind, s.x, s.y, s.kind.hp * s.hpMul, s.kind.hp * s.hpMul, s.dmg,
+                max(1, (s.coins * spec.rarity.coinMul).toInt()), i, s.x, s.y
+            )
+            e.active = s.triggerX < 0f
+            if (s.kind == EnemyKind.WRAITH) e.dir = 1
+            if (s.kind.boss) {
+                boss = e
+                e.dir = -1
+                e.timer = 1.8f
+            }
+            enemies.add(e)
+        }
+    }
+
+    private fun ang(dy: Float, dx: Float): Float = atan2(dy, dx)
+
+    fun update(dt: Float) {
+        tick++
+        if (state != GameState.PLAY) return
+        time += dt
+        if (invuln > 0f) invuln -= dt
+        if (atkTimer > 0f) atkTimer -= dt
+        if (atkCd > 0f) atkCd -= dt
+        if (stun > 0f) stun -= dt
+        if (hitFlash > 0f) hitFlash = max(0f, hitFlash - dt * 2.6f)
+        if (shake > 0f) shake = max(0f, shake - dt * 32f)
+        if (msgTimer > 0f) {
+            msgTimer -= dt
+            if (msgTimer <= 0f) msg = ""
+        }
+        if (swingAge < 1f) swingAge += dt * 5.2f
+
+        if (bossDeathTimer > 0f) {
+            bossDeathTimer -= dt
+            if (bossDeathTimer <= 0f) {
+                bossDeathTimer = 0f
+                if (!keyGiven) {
+                    keyGiven = true
+                    ctl.playAnimThen("key_w1") { completeLevel() }
+                    return
+                }
+            }
+        }
+
+        updatePlayer(dt)
+        updateEnemies(dt)
+        updateShots(dt)
+        updateCoins(dt)
+        updateParticles(dt)
+        camFocus += (px - camFocus) * min(1f, dt * 7f)
+
+        for (i in checkpoints.indices) {
+            if (i > checkpointIdx && px > checkpoints[i]) {
+                checkpointIdx = i
+                checkpointX = checkpoints[i]
+                msg = "CHECKPOINT"
+                msgTimer = 1.5f
+                msgColor = world.accent
+                hp = min(hpMax, hp + hpMax * 0.35f)
+                deadAtCheckpoint = enemies.filter { !it.alive }.map { it.index }.toSet()
+                burst(px, py - 20f, 14, world.accent)
+            }
+        }
+
+        if (!completed && px > exitX - 24f) {
+            val b = boss
+            val bossBlocks = b != null && !bossDead && spec.kind != LevelKind.NORMAL
+            if (!bossBlocks) completeLevel()
+        }
+
+        val b = boss
+        if (b != null && b.alive && b.active && px < arenaLockX) px = arenaLockX
+    }
+
+    private fun updatePlayer(dt: Float) {
+        val affSpd = if (spec.world in ch.favoured) 1.08f else 1f
+        var moveSpeed = ch.speed * affSpd
+        if (inSprint) moveSpeed *= 1.55f
+        var dirIn = 0
+        if (inLeft) dirIn -= 1
+        if (inRight) dirIn += 1
+        if (stun <= 0f) {
+            if (dirIn != 0) {
+                pvx = moveToward(pvx, dirIn * moveSpeed, 2600f * dt)
+                if (atkTimer <= 0f) facing = dirIn
+            } else {
+                pvx = moveToward(pvx, 0f, 3000f * dt)
+            }
+        } else {
+            pvx = moveToward(pvx, 0f, 700f * dt)
+        }
+
+        if (jumpQueued) {
+            jumpQueued = false
+            if (pOnGround || coyote > 0f) {
+                pvy = -ch.jump
+                pOnGround = false
+                coyote = 0f
+                jumps = 1
+                burst(px, py, 6, 0xFF8FA3A8)
+            } else if (ch.doubleJump && jumps < 2) {
+                pvy = -ch.jump * 0.92f
+                jumps = 2
+                burst(px, py - 10f, 10, ch.c1)
+            }
+        }
+
+        if (inAttack && atkCd <= 0f && stun <= 0f) {
+            atkCd = ch.atkCd
+            atkTimer = 0.24f
+            swingAge = 0f
+            swingId++
+            doSwordHit()
+        }
+
+        pvy += 1500f * dt
+        if (pvy > 1100f) pvy = 1100f
+        val w = 28f
+        val h = 44f
+
+        px += pvx * dt
+        for (sol in solids) {
+            if (aabb(px, py, w, h, sol)) {
+                if (pvx > 0f) px = sol.x - w * 0.5f
+                else if (pvx < 0f) px = sol.x + sol.w + w * 0.5f
+                pvx = 0f
+            }
+        }
+        if (px < 16f) px = 16f
+        if (px > levelW - 16f) px = levelW - 16f
+
+        val wasGround = pOnGround
+        py += pvy * dt
+        pOnGround = false
+        for (sol in solids) {
+            if (aabb(px, py, w, h, sol)) {
+                if (pvy > 0f) {
+                    py = sol.y
+                    pvy = 0f
+                    pOnGround = true
+                } else if (pvy < 0f) {
+                    py = sol.y + sol.h + 44f
+                    pvy = 0f
+                }
+            }
+        }
+        if (pOnGround) {
+            if (!wasGround) burst(px, py, 4, 0xFF6C7E84)
+            coyote = 0.1f
+            jumps = 0
+        } else if (coyote > 0f) {
+            coyote -= dt
+        }
+        if (py > 620f) hurtFall()
+        if (abs(pvx) > 20f && pOnGround) walkAnim += dt * 11f
+    }
+
+    private fun hurtFall() {
+        if (state != GameState.PLAY) return
+        fallCount++
+        hp -= (11f + spec.dmg * 0.5f) * ch.dmgTakenMul
+        hitFlash = 0.45f
+        shake = 12f
+        px = checkpointX
+        py = GROUND_Y - 4f
+        pvx = 0f
+        pvy = 0f
+        invuln = 1.2f
+        burst(px, py - 20f, 12, 0xFFFF5C7A)
+        if (hp <= 0f) {
+            hp = 0f
+            die()
+        }
+    }
+
+    private fun doSwordHit() {
+        val reach = 66f * ch.reachMul + equippedSword().world * 3f
+        val left = if (facing > 0) px + 2f else px - 2f - reach
+        val right = left + reach
+        val top = py - 76f
+        val bottom = py - 2f
+        var hitAny = false
+        val dmgBase = swordDamage()
+        for (e in enemies) {
+            if (!e.alive || !e.active) continue
+            if (e.hitId == swingId) continue
+            val ex1 = e.x - e.kind.w * 0.5f
+            val ex2 = e.x + e.kind.w * 0.5f
+            val ey1 = e.y - e.kind.h
+            val ey2 = e.y
+            if (ex2 > left && ex1 < right && ey2 > top && ey1 < bottom) {
+                e.hitId = swingId
+                var d = dmgBase
+                var crit = false
+                if (ch.crit > 0f && rnd.nextFloat() < ch.crit) {
+                    d *= 2f
+                    crit = true
+                }
+                if (e.vuln > 0f) d *= 2f
+                e.hp -= d
+                e.flash = 0.18f
+                if (ch.burn) {
+                    e.burn = 2.6f
+                    if (e.burnTick <= 0f) e.burnTick = 0.4f
+                }
+                if (!e.kind.boss) {
+                    e.vx = facing * 300f * ch.knockbackMul
+                    if (e.kind == EnemyKind.WRAITH) e.vy = -80f
+                } else {
+                    e.vx += facing * 34f
+                }
+                hitAny = true
+                hitFlash = max(hitFlash, if (crit) 0.2f else 0.08f)
+                shake = max(shake, if (crit) 6f else 3f)
+                burst(e.x, e.y - e.kind.h * 0.5f, if (crit) 12 else 6, if (crit) 0xFFFFE27A else world.accent)
+                if (e.hp <= 0f) killEnemy(e)
+            }
+        }
+        if (hitAny) atkCd += 0.04f
+    }
+
+    private fun killEnemy(e: Enemy) {
+        if (!e.alive) return
+        e.alive = false
+        kills++
+        ctl.save.totalKills++
+        burst(e.x, e.y - e.kind.h * 0.5f, 18, world.accent)
+        shake = max(shake, 5f)
+        val n = 1 + rnd.nextInt(3) + (if (e.kind.boss) 7 else 0)
+        val total = e.coins
+        for (i in 0 until n) {
+            val v = max(1, total / n + (if (i < total % n) 1 else 0))
+            coins.add(Coin(e.x, e.y - e.kind.h * 0.5f, (rnd.nextFloat() - 0.5f) * 190f, -160f - rnd.nextFloat() * 130f, v))
+        }
+        if (ch.lifesteal > 0f) hp = min(hpMax, hp + ch.lifesteal)
+        if (e.kind.boss) {
+            bossDead = true
+            bossDeathTimer = if (e.kind == EnemyKind.COLOSSUS) 1.1f else 0.7f
+            shake = 16f
+            hitFlash = 0.5f
+            burst(e.x, e.y - e.kind.h * 0.5f, 36, 0xFF9FF7EA)
+            if (e.kind != EnemyKind.COLOSSUS) {
+                msg = bossName(e.kind) + " DEFEATED"
+                msgTimer = 2.2f
+                msgColor = 0xFFFFB84D
+            }
+        }
+    }
+
+    private fun solidAt(x: Float, y: Float): Boolean {
+        for (s in solids) {
+            if (x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.h) return true
+        }
+        return false
+    }
+
+    private fun moveEnemy(e: Enemy, dt: Float) {
+        e.vy += 1500f * dt
+        if (e.vy > 1100f) e.vy = 1100f
+        val w = e.kind.w
+        val h = e.kind.h
+        e.hitWall = false
+        e.x += e.vx * dt
+        for (sol in solids) {
+            if (aabb(e.x, e.y, w, h, sol)) {
+                if (e.vx > 0f) e.x = sol.x - w * 0.5f
+                else if (e.vx < 0f) e.x = sol.x + sol.w + w * 0.5f
+                e.vx = 0f
+                e.hitWall = true
+            }
+        }
+        if (e.kind.boss) {
+            if (e.x < arenaLockX + w * 0.5f) e.x = arenaLockX + w * 0.5f
+            if (e.x > levelW - w * 0.5f) e.x = levelW - w * 0.5f
+        }
+        e.y += e.vy * dt
+        e.onGround = false
+        for (sol in solids) {
+            if (aabb(e.x, e.y, w, h, sol)) {
+                if (e.vy > 0f) {
+                    e.y = sol.y
+                    e.vy = 0f
+                    e.onGround = true
+                } else if (e.vy < 0f) {
+                    e.y = sol.y + sol.h + h
+                    e.vy = 0f
+                }
+            }
+        }
+        if (e.kind != EnemyKind.WRAITH && e.y > 640f) e.alive = false
+    }
+
+    private fun updateEnemies(dt: Float) {
+        for (e in enemies) {
+            if (!e.alive) continue
+            if (!e.active) {
+                if (e.kind.boss && px > bossTriggerX) {
+                    e.active = true
+                    msg = bossName(e.kind)
+                    msgTimer = 2.0f
+                    msgColor = 0xFFFF5C7A
+                    shake = max(shake, 9f)
+                } else {
+                    continue
+                }
+            }
+            if (e.flash > 0f) e.flash -= dt
+            if (e.vuln > 0f) e.vuln -= dt
+            if (e.burn > 0f) {
+                e.burn -= dt
+                e.burnTick -= dt
+                if (e.burnTick <= 0f) {
+                    e.burnTick = 0.45f
+                    e.hp -= 3.5f + spec.world
+                    burst(e.x, e.y - e.kind.h * 0.6f, 3, 0xFFFF8A3D)
+                    if (e.hp <= 0f) {
+                        killEnemy(e)
+                        continue
+                    }
+                }
+            }
+            when (e.kind) {
+                EnemyKind.SLIME -> updateSlime(e, dt)
+                EnemyKind.BONE -> updateBone(e, dt)
+                EnemyKind.WRAITH -> updateWraith(e, dt)
+                EnemyKind.WARDEN -> updateWarden(e, dt)
+                EnemyKind.HOUND -> updateHound(e, dt)
+                EnemyKind.COLOSSUS -> updateColossus(e, dt)
+            }
+            if (e.alive) {
+                val cy = e.y - e.kind.h * 0.5f
+                if (abs(px - e.x) < (e.kind.w * 0.7f + 28f) * 0.5f && abs((py - 22f) - cy) < (e.kind.h * 0.8f + 44f) * 0.5f) {
+                    hurt(e.dmg, e.x)
+                }
+            }
+        }
+    }
+
+    private fun updateSlime(e: Enemy, dt: Float) {
+        if (e.onGround) {
+            if (e.hitWall) e.dir = -e.dir
+            if (!solidAt(e.x + e.dir * (e.kind.w * 0.5f + 6f), e.y + 6f)) e.dir = -e.dir
+            e.vx = e.dir * e.kind.speed
+            e.timer -= dt
+            if (e.timer <= 0f) {
+                e.timer = 1.4f
+                e.vy = -300f
+                e.onGround = false
+            }
+        }
+        moveEnemy(e, dt)
+    }
+
+    private fun updateBone(e: Enemy, dt: Float) {
+        if (e.onGround) {
+            if (abs(px - e.x) < 260f) e.dir = if (px > e.x) 1 else -1
+            if (e.hitWall) e.dir = -e.dir
+            if (!solidAt(e.x + e.dir * (e.kind.w * 0.5f + 6f), e.y + 6f)) e.dir = -e.dir
+            e.vx = e.dir * e.kind.speed
+        }
+        moveEnemy(e, dt)
+    }
+
+    private fun updateWraith(e: Enemy, dt: Float) {
+        e.timer += dt
+        e.x = e.homeX + sin(e.timer * 1.3f + e.index) * 55f
+        e.y = e.homeY + sin(e.timer * 2.1f + e.index) * 18f
+        e.vx = 0f
+        e.vy = 0f
+        e.shootCd -= dt
+        if (e.shootCd <= 0f && abs(px - e.x) < 560f) {
+            e.shootCd = 2.4f
+            val a = ang((py - 26f) - e.y, px - e.x)
+            val sp = 190f + spec.num * 6f
+            shots.add(Shot(e.x, e.y - 10f, cos(a) * sp, sin(a) * sp, 9f, max(4, spec.dmg - 2)))
+            burst(e.x, e.y - 10f, 4, 0xFF9FF7EA)
+        }
+    }
+
+    private fun updateWarden(e: Enemy, dt: Float) {
+        if (e.state == 0) {
+            e.dir = if (px > e.x) 1 else -1
+            e.vx = e.dir * (if (e.vuln > 0f) 20f else e.kind.speed)
+            e.timer -= dt
+            if (e.onGround && e.timer <= 0f) {
+                e.actionCount++
+                if (abs(px - e.x) < 210f) {
+                    e.state = 1
+                    e.timer = 0.55f
+                    e.vx = 0f
+                } else {
+                    e.state = 2
+                    e.timer = 0.85f
+                }
+            }
+        } else if (e.state == 1) {
+            e.vx = 0f
+            e.timer -= dt
+            if (e.timer <= 0f) {
+                shots.add(Shot(e.x - 30f, GROUND_Y - 16f, -260f, 0f, 16f, e.dmg, 2.2f, true))
+                shots.add(Shot(e.x + 30f, GROUND_Y - 16f, 260f, 0f, 16f, e.dmg, 2.2f, true))
+                shake = max(shake, 12f)
+                burst(e.x, GROUND_Y, 22, 0xFF59F2DE)
+                e.vuln = 1.5f
+                e.state = 4
+                e.timer = 1.3f
+            }
+        } else if (e.state == 2) {
+            e.vx = e.dir * 310f
+            e.timer -= dt
+            if (e.timer <= 0f || e.hitWall) {
+                e.state = 4
+                e.timer = 0.9f
+                e.vx = 0f
+            }
+        } else {
+            e.vx = moveToward(e.vx, 0f, 1200f * dt)
+            e.timer -= dt
+            if (e.timer <= 0f) {
+                e.state = 0
+                e.timer = 2.0f
+            }
+        }
+        moveEnemy(e, dt)
+    }
+
+    private fun updateHound(e: Enemy, dt: Float) {
+        if (e.state == 0) {
+            e.dir = if (px > e.x) 1 else -1
+            e.vx = e.dir * e.kind.speed * (if (e.vuln > 0f) 0.3f else 1f)
+            e.timer -= dt
+            if (e.timer <= 0f && e.onGround && abs(px - e.x) < 520f) {
+                e.state = 1
+                e.timer = 0.32f
+                e.vx = 0f
+            }
+        } else if (e.state == 1) {
+            e.vx = 0f
+            e.timer -= dt
+            if (e.timer <= 0f) {
+                e.state = 2
+                e.dir = if (px > e.x) 1 else -1
+                val dx = clampf((px - e.x) * 1.1f, -260f, 260f)
+                e.vx = dx * 1.15f
+                e.vy = -520f
+                e.onGround = false
+            }
+        } else if (e.state == 2) {
+            if (e.onGround) {
+                e.state = 4
+                e.timer = 0.7f
+                e.vx = 0f
+                shake = max(shake, 5f)
+                burst(e.x, GROUND_Y, 8, world.accent)
+            }
+        } else {
+            e.vx = moveToward(e.vx, 0f, 1500f * dt)
+            e.timer -= dt
+            if (e.timer <= 0f) {
+                e.state = 0
+                e.timer = 1.5f
+            }
+        }
+        moveEnemy(e, dt)
+    }
+
+    private fun updateColossus(e: Enemy, dt: Float) {
+        val enraged = e.hp < e.maxHp * 0.5f
+        if (enraged && e.phase == 0) {
+            e.phase = 1
+            msg = "THE COLOSSUS RAGES"
+            msgTimer = 1.8f
+            msgColor = 0xFFFF5C7A
+            shake = max(shake, 12f)
+            burst(e.x, e.y - e.kind.h * 0.5f, 26, 0xFFFF5C7A)
+        }
+        val spd = e.kind.speed * (if (enraged) 1.5f else 1f)
+        if (e.state == 0) {
+            e.dir = if (px > e.x) 1 else -1
+            e.vx = e.dir * spd
+            e.timer -= dt
+            if (e.timer <= 0f && e.onGround) {
+                val gap = abs(px - e.x)
+                e.actionCount++
+                if (gap > 300f) {
+                    e.state = 2
+                    e.timer = 0.75f
+                } else if (e.actionCount % 2 == 0) {
+                    e.state = 3
+                    e.timer = 0.45f
+                    e.vx = 0f
+                } else {
+                    e.state = 1
+                    e.timer = 0.5f
+                    e.vx = 0f
+                    e.slamCount = if (enraged) 2 else 1
+                }
+            }
+        } else if (e.state == 1) {
+            e.vx = 0f
+            e.timer -= dt
+            if (e.timer <= 0f) {
+                e.vy = -470f
+                e.vx = clampf((px - e.x) * 0.5f, -120f, 120f)
+                e.onGround = false
+                e.state = 5
+            }
+        } else if (e.state == 5) {
+            if (e.onGround) {
+                shots.add(Shot(e.x - 40f, GROUND_Y - 16f, -280f, 0f, 18f, e.dmg, 2.4f, true))
+                shots.add(Shot(e.x + 40f, GROUND_Y - 16f, 280f, 0f, 18f, e.dmg, 2.4f, true))
+                shake = max(shake, 15f)
+                burst(e.x, GROUND_Y, 30, 0xFFFFB84D)
+                e.slamCount--
+                if (e.slamCount > 0) {
+                    e.state = 1
+                    e.timer = 0.35f
+                    e.vx = 0f
+                } else {
+                    e.vuln = if (enraged) 1.7f else 2.1f
+                    e.state = 4
+                    e.timer = 1.2f
+                    e.vx = 0f
+                }
+            }
+        } else if (e.state == 2) {
+            e.vx = e.dir * (if (enraged) 330f else 250f)
+            e.timer -= dt
+            if (e.timer <= 0f || e.hitWall) {
+                e.state = 4
+                e.timer = 0.9f
+                e.vx = 0f
+            }
+        } else if (e.state == 3) {
+            e.vx = 0f
+            e.timer -= dt
+            if (e.timer <= 0f) {
+                val n = if (enraged) 5 else 3
+                val baseA = ang((py - 24f) - (e.y - 74f), px - e.x)
+                for (i in 0 until n) {
+                    val a = baseA + (i - (n - 1) / 2f) * 0.22f
+                    shots.add(Shot(e.x, e.y - 74f, cos(a) * 210f, sin(a) * 210f, 11f, max(5, e.dmg - 3)))
+                }
+                burst(e.x, e.y - 74f, 12, 0xFFFF5C7A)
+                e.state = 4
+                e.timer = 0.85f
+            }
+        } else {
+            e.vx = moveToward(e.vx, 0f, 1400f * dt)
+            e.timer -= dt
+            if (e.timer <= 0f) {
+                e.state = 0
+                e.timer = if (enraged) 1.1f else 1.8f
+            }
+        }
+        moveEnemy(e, dt)
+    }
+
+    private fun updateShots(dt: Float) {
+        var i = 0
+        while (i < shots.size) {
+            val s = shots[i]
+            s.life -= dt
+            s.x += s.vx * dt
+            if (!s.ground) s.y += s.vy * dt
+            var dead = s.life <= 0f || s.x < -40f || s.x > levelW + 40f
+            if (!dead && !s.ground) {
+                for (sol in solids) {
+                    if (s.x > sol.x && s.x < sol.x + sol.w && s.y > sol.y && s.y < sol.y + sol.h) {
+                        dead = true
+                        break
+                    }
+                }
+            }
+            if (!dead && abs(s.x - px) < s.r + 14f && abs(s.y - (py - 22f)) < s.r + 22f) {
+                hurt(s.dmg, s.x)
+                dead = true
+            }
+            if (dead) shots.removeAt(i) else i++
+        }
+    }
+
+    private fun updateCoins(dt: Float) {
+        var i = 0
+        while (i < coins.size) {
+            val c = coins[i]
+            c.age += dt
+            val dx = px - c.x
+            val dy = (py - 24f) - c.y
+            val d = sqrt(dx * dx + dy * dy)
+            if (d < 150f && c.age > 0.25f) {
+                val pull = 620f * dt
+                c.vx = moveToward(c.vx, dx / max(d, 1f) * 430f, pull)
+                c.vy = moveToward(c.vy, dy / max(d, 1f) * 430f, pull)
+                c.x += c.vx * dt
+                c.y += c.vy * dt
+            } else {
+                c.vy += 1100f * dt
+                c.x += c.vx * dt
+                c.y += c.vy * dt
+                if (c.y > GROUND_Y - 8f) {
+                    c.y = GROUND_Y - 8f
+                    c.vy = -c.vy * 0.35f
+                    c.vx *= 0.7f
+                }
+            }
+            if (d < 26f) {
+                coinsRun += c.value
+                ctl.save.coins += c.value
+                burst(c.x, c.y, 3, 0xFFFFD54A)
+                coins.removeAt(i)
+                continue
+            }
+            if (c.age > 16f || c.y > 720f) {
+                coins.removeAt(i)
+                continue
+            }
+            i++
+        }
+    }
+
+    private fun updateParticles(dt: Float) {
+        var i = 0
+        while (i < particles.size) {
+            val p = particles[i]
+            p.life -= dt
+            p.vy += p.gravity * dt
+            p.x += p.vx * dt
+            p.y += p.vy * dt
+            if (p.life <= 0f) particles.removeAt(i) else i++
+        }
+    }
+
+    fun burst(x: Float, y: Float, n: Int, color: Long) {
+        for (i in 0 until n) {
+            val a = rnd.nextFloat() * 6.283f
+            val sp = 60f + rnd.nextFloat() * 230f
+            val life = 0.25f + rnd.nextFloat() * 0.35f
+            particles.add(Particle(x, y, cos(a) * sp, sin(a) * sp, life, life, 2f + rnd.nextFloat() * 3f, color))
+        }
+        while (particles.size > 260) particles.removeAt(0)
+    }
+
+    fun hurt(amount: Int, fromX: Float) {
+        if (invuln > 0f || state != GameState.PLAY) return
+        var dmg = amount * ch.dmgTakenMul
+        if (spec.world in ch.weakWorlds) dmg *= 1.2f
+        if (spec.world in ch.favoured) dmg *= 0.92f
+        hp -= dmg
+        invuln = 0.95f
+        stun = 0.16f
+        hitFlash = 0.4f
+        shake = max(shake, 9f)
+        pvx = if (px < fromX) -300f else 300f
+        pvy = -240f
+        burst(px, py - 24f, 10, 0xFFFF5C7A)
+        if (hp <= 0f) {
+            hp = 0f
+            die()
+        }
+    }
+
+    private fun die() {
+        state = GameState.DEAD
+        shake = 14f
+        burst(px, py - 24f, 26, 0xFFFF5C7A)
+    }
+
+    fun respawn() {
+        hp = hpMax
+        px = checkpointX
+        py = GROUND_Y - 4f
+        pvx = 0f
+        pvy = 0f
+        pOnGround = false
+        invuln = 1.4f
+        stun = 0f
+        shots.clear()
+        coins.clear()
+        bossDead = false
+        bossDeathTimer = 0f
+        keyGiven = false
+        spawnEnemies()
+        state = GameState.PLAY
+        jumpQueued = false
+        atkTimer = 0f
+        atkCd = 0f
+    }
+
+    fun restartLevel() {
+        deadAtCheckpoint = emptySet()
+        checkpointIdx = -1
+        checkpointX = 130f
+        time = 0f
+        kills = 0
+        coinsRun = 0
+        bossDead = false
+        bossDeathTimer = 0f
+        keyGiven = false
+        completed = false
+        questDoneLine = ""
+        questTitleDone = ""
+        shots.clear()
+        coins.clear()
+        particles.clear()
+        spawnEnemies()
+        hp = hpMax
+        px = 130f
+        py = GROUND_Y - 4f
+        pvx = 0f
+        pvy = 0f
+        facing = 1
+        invuln = 0.6f
+        stun = 0f
+        state = GameState.PLAY
+        jumpQueued = false
+        atkTimer = 0f
+        atkCd = 0f
+    }
+
+    fun completeLevel() {
+        if (completed) return
+        completed = true
+        val s = ctl.save
+        s.completed.add(spec.id)
+        if (spec.id == s.unlockedLevel && spec.id < 50) s.unlockedLevel = spec.id + 1
+        if (spec.kind == LevelKind.BOSS && (s.keysMask and (1 shl spec.world)) == 0) {
+            s.keysMask = s.keysMask or (1 shl spec.world)
+            s.keys += 1
+        }
+        val prev = s.bestTimes[spec.id]
+        if (prev == null || time < prev) s.bestTimes[spec.id] = time
+        if (s.activeQuest.isNotEmpty()) {
+            val q = Content.questById(s.activeQuest)
+            if (q != null) {
+                var done = false
+                if (q.id == "mythic") {
+                    s.questProgress += kills
+                    done = s.mythicReady && s.questProgress >= q.killTarget
+                } else if (q.levelId == spec.id && q.id !in s.doneQuests) {
+                    if (q.clearTarget) {
+                        done = true
+                    } else {
+                        s.questProgress += kills
+                        done = s.questProgress >= q.killTarget
+                    }
+                }
+                if (done) {
+                    s.doneQuests.add(q.id)
+                    s.coins += q.rewardCoins
+                    s.bonusHp += q.rewardHp
+                    s.bonusDmg += q.rewardDmg
+                    if (q.relic != null) s.relics.add(q.relic)
+                    if (q.id == "mythic") {
+                        s.mythicReady = false
+                        s.mythicAt = s.loginCount
+                    }
+                    s.activeQuest = ""
+                    s.questProgress = 0
+                    questDoneLine = q.rewardLine
+                    questTitleDone = q.title
+                }
+            }
+        }
+        ctl.touch()
+        state = GameState.CLEARED
+    }
+}
