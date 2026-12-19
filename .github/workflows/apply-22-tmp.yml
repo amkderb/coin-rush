@@ -1,0 +1,21 @@
+name: Apply 2.2
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply the 2.2 files
+        run: |
+          curl -fsSL -o /tmp/c22.zip "[[file-download-link-2JPZ]]"
+          ls -la /tmp/c22.zip
+          unzip -o /tmp/c22.zip -d .
+          git rm .github/workflows/apply-22-tmp.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Coin Rush 2.2: element damage, per-sword tiers, sound and music, settings, tutorial, lore, bestiary, combo score, relic feedback, status effects, breakables and secret rooms, daily and achievements, NG+ and endless rewards"
+          git push origin HEAD:main
