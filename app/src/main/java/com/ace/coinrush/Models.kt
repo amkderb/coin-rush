@@ -1,0 +1,149 @@
+package com.ace.coinrush
+
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sqrt
+
+const val WORLD_W = 960f
+const val VIEW_H = 540f
+const val GROUND_Y = 470f
+const val TILE = 48f
+
+enum class Screen { MENU, CHAR_SELECT, WORLDS, HUB, INVENTORY, TEXT, ANIM, GAME }
+
+enum class LevelKind { NORMAL, MINI, BOSS, FINAL }
+
+enum class QuestRarity(val label: String, val color: Long, val coinMul: Float) {
+    COMMON("Common", 0xFF9AA7B0, 1.0f),
+    UNCOMMON("Uncommon", 0xFF57E389, 1.2f),
+    RARE("Rare", 0xFF4FA8FF, 1.5f),
+    EPIC("Epic", 0xFFB07CFF, 1.8f),
+    LEGENDARY("Legendary", 0xFFFFB84D, 2.6f),
+    MYTHIC("Mythic", 0xFFFF5C7A, 3.6f)
+}
+
+data class Line(val who: String, val text: String, val color: Long = 0xFF35E0C8, val right: Boolean = false)
+
+data class CharSpec(
+    val id: String,
+    val name: String,
+    val role: String,
+    val hp: Int,
+    val speed: Float,
+    val jump: Float,
+    val dmg: Float,
+    val atkCd: Float,
+    val passive: String,
+    val weakness: String,
+    val c1: Long,
+    val c2: Long,
+    val favoured: List<Int>,
+    val weakWorlds: List<Int>,
+    val dmgTakenMul: Float = 1f,
+    val reachMul: Float = 1f,
+    val lifesteal: Float = 0f,
+    val burn: Boolean = false,
+    val crit: Float = 0f,
+    val doubleJump: Boolean = false,
+    val knockbackMul: Float = 1f
+)
+
+data class WorldSpec(
+    val id: Int,
+    val roman: String,
+    val name: String,
+    val tagline: String,
+    val bg1: Long,
+    val bg2: Long,
+    val accent: Long,
+    val stone: Long,
+    val stoneTop: Long,
+    val glow: Long
+)
+
+data class SwordSpec(
+    val id: String,
+    val name: String,
+    val world: Int,
+    val base: Float,
+    val desc: String,
+    val color: Long,
+    val cost: List<Int>
+)
+
+data class LevelSpec(
+    val id: Int,
+    val world: Int,
+    val num: Int,
+    val title: String,
+    val kind: LevelKind,
+    val rarity: QuestRarity,
+    val length: Float,
+    val hpMul: Float,
+    val dmg: Int,
+    val seed: Long,
+    val boss: String?
+)
+
+data class Quest(
+    val id: String,
+    val rarity: QuestRarity,
+    val levelId: Int,
+    val title: String,
+    val desc: String,
+    val killTarget: Int,
+    val clearTarget: Boolean,
+    val rewardCoins: Int,
+    val rewardHp: Int,
+    val rewardDmg: Float,
+    val relic: String?,
+    val rewardLine: String
+)
+
+data class SwordInst(var id: String, var tier: Int)
+
+class SaveData {
+    var character: String = "shadow"
+    var charChosen: Boolean = false
+    var unlockedLevel: Int = 1
+    val completed: MutableSet<Int> = mutableSetOf()
+    var coins: Int = 0
+    var keys: Int = 0
+    var keysMask: Int = 0
+    val swords: MutableList<SwordInst> = mutableListOf(SwordInst("ashen", 0))
+    var activeSword: Int = 0
+    var discardedOld: Boolean = false
+    var loginCount: Int = 0
+    var lastLogin: String = ""
+    var mythicAt: Int = 0
+    var mythicReady: Boolean = false
+    var activeQuest: String = ""
+    var questProgress: Int = 0
+    val doneQuests: MutableSet<String> = mutableSetOf()
+    val relics: MutableList<String> = mutableListOf()
+    var bonusHp: Int = 0
+    var bonusDmg: Float = 0f
+    var seenIntro: Boolean = false
+    var totalKills: Int = 0
+    val bestTimes: MutableMap<Int, Float> = mutableMapOf()
+}
+
+data class RectX(val x: Float, val y: Float, val w: Float, val h: Float)
+
+fun clampf(v: Float, a: Float, b: Float): Float = max(a, min(b, v))
+
+fun moveToward(cur: Float, target: Float, step: Float): Float {
+    if (cur < target) return min(cur + step, target)
+    if (cur > target) return max(cur - step, target)
+    return target
+}
+
+fun dist(ax: Float, ay: Float, bx: Float, by: Float): Float {
+    val dx = ax - bx
+    val dy = ay - by
+    return sqrt(dx * dx + dy * dy)
+}
+
+fun aabb(cx: Float, by: Float, w: Float, h: Float, s: RectX): Boolean {
+    return cx + w * 0.5f > s.x && cx - w * 0.5f < s.x + s.w && by > s.y && by - h < s.y + s.h
+}
