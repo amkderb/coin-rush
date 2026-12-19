@@ -66,6 +66,7 @@ fun App(ctl: AppController) {
             Screen.WORLDS -> WorldSelectScreen(ctl)
             Screen.HUB -> HubScreen(ctl)
             Screen.INVENTORY -> InventoryScreen(ctl)
+            Screen.SHOP -> ShopScreen(ctl)
             Screen.TEXT -> TextCutscene(ctl)
             Screen.ANIM -> AnimCutscene(ctl)
             Screen.GAME -> GameScreen(ctl)
