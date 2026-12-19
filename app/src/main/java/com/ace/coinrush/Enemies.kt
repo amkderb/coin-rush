@@ -4,14 +4,13 @@ import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.max
-import kotlin.math.min
 import kotlin.math.sin
 
 enum class Ai { HOPPER, WALKER, FLYER, ARCHER, CHARGER, CASTER, BRUTE, TWIN, HYDRA, GOLEM, BOSS, VESPER, FINAL }
 
 enum class Atk { SLAM, WAVE, VOLLEY, SUMMON, PILLARS, BLIZZARD, SPIKES, TELEPORT }
 
-enum class EnemyKind(
+class EnemyKind(
     val ai: Ai,
     val w: Float,
     val h: Float,
@@ -24,39 +23,6 @@ enum class EnemyKind(
     val eye: Long,
     val boss: Boolean = false
 ) {
-    SLIME(Ai.HOPPER, 36f, 30f, 27f, 8, 55f, 4, 0xFF1E3D40, 0xFF59F2DE, 0xFFFFF7C0),
-    BONE(Ai.WALKER, 34f, 48f, 44f, 11, 78f, 6, 0xFFE9F2F4, 0xFF59F2DE, 0xFFFF7A3C),
-    WRAITH(Ai.FLYER, 36f, 42f, 24f, 8, 40f, 6, 0xFF14282B, 0xFF59F2DE, 0xFFB8FFF2),
-    WARDEN(Ai.BRUTE, 70f, 88f, 140f, 12, 65f, 45, 0xFF3A4A52, 0xFF59F2DE, 0xFFFF5C7A, true),
-    HOUND(Ai.TWIN, 90f, 56f, 180f, 14, 130f, 60, 0xFF342B44, 0xFF59F2DE, 0xFFFF7A3C, true),
-    COLOSSUS(Ai.BOSS, 114f, 130f, 320f, 16, 50f, 120, 0xFF1E3D40, 0xFF59F2DE, 0xFFFFB84D, true),
-    VINE(Ai.WALKER, 40f, 44f, 34f, 10, 68f, 5, 0xFF1D3D2B, 0xFF57E389, 0xFFC8FF9B),
-    BOG(Ai.FLYER, 38f, 44f, 30f, 9, 46f, 6, 0xFF12281B, 0xFF57E389, 0xFFD9FFE0),
-    BEAST(Ai.CHARGER, 74f, 56f, 70f, 13, 120f, 8, 0xFF2C4A32, 0xFF7CF5A8, 0xFFFFD27A),
-    ROOT_WARDEN(Ai.BRUTE, 78f, 94f, 210f, 14, 62f, 55, 0xFF2B4A2E, 0xFF7CF5A8, 0xFFE8FFC2, true),
-    MARSH_HYDRA(Ai.HYDRA, 96f, 96f, 240f, 15, 44f, 65, 0xFF24402C, 0xFF57E389, 0xFFFFE27A, true),
-    DROWNED_OVERLORD(Ai.BOSS, 122f, 140f, 460f, 18, 52f, 150, 0xFF123026, 0xFF7CF5A8, 0xFF9BFFD0, true),
-    IMP(Ai.HOPPER, 34f, 38f, 30f, 10, 96f, 5, 0xFF43221A, 0xFFFF7A3C, 0xFFFFE27A),
-    MAGMA_HOUND(Ai.CHARGER, 72f, 52f, 68f, 13, 138f, 8, 0xFF3A1A12, 0xFFFF7A3C, 0xFFFFB067),
-    ASH_ARCHER(Ai.ARCHER, 34f, 46f, 40f, 9, 58f, 7, 0xFF2A2028, 0xFFFFB067, 0xFFFFE27A),
-    EMBER_GOLEM(Ai.GOLEM, 96f, 112f, 250f, 15, 48f, 60, 0xFF42211A, 0xFFFF7A3C, 0xFFFFD27A, true),
-    TWIN_ASH(Ai.TWIN, 92f, 58f, 230f, 15, 145f, 65, 0xFF2E1712, 0xFFFFB067, 0xFFFF8A3D, true),
-    MAGMA_TYRANT(Ai.BOSS, 126f, 146f, 520f, 19, 54f, 170, 0xFF3A120A, 0xFFFF7A3C, 0xFFFFD27A, true),
-    FROST(Ai.FLYER, 38f, 44f, 32f, 11, 48f, 6, 0xFF15283C, 0xFF7AD7FF, 0xFFEAF7FF),
-    ICE_GOLEM(Ai.WALKER, 66f, 80f, 115f, 13, 50f, 8, 0xFF23415F, 0xFFB5ECFF, 0xFF7AD7FF),
-    SNOW_STALKER(Ai.CHARGER, 70f, 50f, 66f, 12, 152f, 8, 0xFF1B3350, 0xFFB5ECFF, 0xFF9BDFFF),
-    GLACIAL_SENTINEL(Ai.BRUTE, 80f, 96f, 230f, 14, 60f, 55, 0xFF22405C, 0xFFB5ECFF, 0xFFD9F4FF, true),
-    FROZEN_TWIN(Ai.TWIN, 92f, 58f, 240f, 15, 148f, 65, 0xFF1B3350, 0xFFB5ECFF, 0xFF9BDFFF, true),
-    WINTER_SOVEREIGN(Ai.BOSS, 124f, 144f, 540f, 19, 52f, 175, 0xFF0F2B4A, 0xFFB5ECFF, 0xFFEAF7FF, true),
-    SHADOW_KNIGHT(Ai.WALKER, 46f, 56f, 82f, 14, 92f, 9, 0xFF2C2147, 0xFFB07CFF, 0xFFFF5C7A),
-    VOID_CASTER(Ai.CASTER, 38f, 50f, 48f, 12, 52f, 8, 0xFF1A142C, 0xFFB07CFF, 0xFFD1B3FF),
-    NIGHT_HOUND(Ai.CHARGER, 78f, 54f, 76f, 14, 160f, 9, 0xFF181026, 0xFFB07CFF, 0xFFFF6A7A),
-    SHADOW_CHAMPION(Ai.TWIN, 96f, 60f, 250f, 16, 152f, 70, 0xFF241A3C, 0xFFD1B3FF, 0xFFFF5C7A, true),
-    CITADEL_KEEPER(Ai.GOLEM, 100f, 116f, 270f, 16, 50f, 65, 0xFF1E1634, 0xFFB07CFF, 0xFFD1B3FF, true),
-    SHADOW_WARLORD(Ai.BOSS, 128f, 148f, 580f, 20, 56f, 190, 0xFF1E1038, 0xFFB07CFF, 0xFFFF5C7A, true),
-    VESPER(Ai.VESPER, 100f, 122f, 620f, 21, 120f, 240, 0xFF0A1318, 0xFFFF4D5E, 0xFFFF8A9A, true),
-    FINAL(Ai.FINAL, 140f, 156f, 900f, 22, 58f, 400, 0xFF140C22, 0xFFFF5C7A, 0xFFFFF0A8, true);
-
     fun title(): String = when (this) {
         WARDEN -> "GATE WARDEN"
         HOUND -> "TWIN FANG"
@@ -78,16 +44,50 @@ enum class EnemyKind(
         else -> ""
     }
 
-    fun isWorldBoss(): Boolean = this == COLOSSUS || this == DROWNED_OVERLORD || this == MAGMA_TYRANT ||
-        this == WINTER_SOVEREIGN || this == SHADOW_WARLORD
+    fun isWorldBoss(): Boolean = this === COLOSSUS || this === DROWNED_OVERLORD || this === MAGMA_TYRANT ||
+        this === WINTER_SOVEREIGN || this === SHADOW_WARLORD
 
     fun worldOf(): Int = when (this) {
-        SLIME, BONE, WRAITH, WARDEN, HOUND, COLOSSUS -> 0
         VINE, BOG, BEAST, ROOT_WARDEN, MARSH_HYDRA, DROWNED_OVERLORD -> 1
         IMP, MAGMA_HOUND, ASH_ARCHER, EMBER_GOLEM, TWIN_ASH, MAGMA_TYRANT -> 2
         FROST, ICE_GOLEM, SNOW_STALKER, GLACIAL_SENTINEL, FROZEN_TWIN, WINTER_SOVEREIGN -> 3
-        SHADOW_KNIGHT, VOID_CASTER, NIGHT_HOUND, SHADOW_CHAMPION, CITADEL_KEEPER, SHADOW_WARLORD -> 4
-        else -> 4
+        VESPER, FINAL, SHADOW_KNIGHT, VOID_CASTER, NIGHT_HOUND, SHADOW_CHAMPION, CITADEL_KEEPER, SHADOW_WARLORD -> 4
+        else -> 0
+    }
+
+    companion object {
+        val SLIME = EnemyKind(Ai.HOPPER, 36f, 30f, 27f, 8, 55f, 4, 0xFF1E3D40, 0xFF59F2DE, 0xFFFFF7C0)
+        val BONE = EnemyKind(Ai.WALKER, 34f, 48f, 44f, 11, 78f, 6, 0xFFE9F2F4, 0xFF59F2DE, 0xFFFF7A3C)
+        val WRAITH = EnemyKind(Ai.FLYER, 36f, 42f, 24f, 8, 40f, 6, 0xFF14282B, 0xFF59F2DE, 0xFFB8FFF2)
+        val WARDEN = EnemyKind(Ai.BRUTE, 70f, 88f, 140f, 12, 65f, 45, 0xFF3A4A52, 0xFF59F2DE, 0xFFFF5C7A, true)
+        val HOUND = EnemyKind(Ai.TWIN, 90f, 56f, 180f, 14, 130f, 60, 0xFF342B44, 0xFF59F2DE, 0xFFFF7A3C, true)
+        val COLOSSUS = EnemyKind(Ai.BOSS, 114f, 130f, 320f, 16, 50f, 120, 0xFF1E3D40, 0xFF59F2DE, 0xFFFFB84D, true)
+        val VINE = EnemyKind(Ai.WALKER, 40f, 44f, 34f, 10, 68f, 5, 0xFF1D3D2B, 0xFF57E389, 0xFFC8FF9B)
+        val BOG = EnemyKind(Ai.FLYER, 38f, 44f, 30f, 9, 46f, 6, 0xFF12281B, 0xFF57E389, 0xFFD9FFE0)
+        val BEAST = EnemyKind(Ai.CHARGER, 74f, 56f, 70f, 13, 120f, 8, 0xFF2C4A32, 0xFF7CF5A8, 0xFFFFD27A)
+        val ROOT_WARDEN = EnemyKind(Ai.BRUTE, 78f, 94f, 210f, 14, 62f, 55, 0xFF2B4A2E, 0xFF7CF5A8, 0xFFE8FFC2, true)
+        val MARSH_HYDRA = EnemyKind(Ai.HYDRA, 96f, 96f, 240f, 15, 44f, 65, 0xFF24402C, 0xFF57E389, 0xFFFFE27A, true)
+        val DROWNED_OVERLORD = EnemyKind(Ai.BOSS, 122f, 140f, 460f, 18, 52f, 150, 0xFF123026, 0xFF7CF5A8, 0xFF9BFFD0, true)
+        val IMP = EnemyKind(Ai.HOPPER, 34f, 38f, 30f, 10, 96f, 5, 0xFF43221A, 0xFFFF7A3C, 0xFFFFE27A)
+        val MAGMA_HOUND = EnemyKind(Ai.CHARGER, 72f, 52f, 68f, 13, 138f, 8, 0xFF3A1A12, 0xFFFF7A3C, 0xFFFFB067)
+        val ASH_ARCHER = EnemyKind(Ai.ARCHER, 34f, 46f, 40f, 9, 58f, 7, 0xFF2A2028, 0xFFFFB067, 0xFFFFE27A)
+        val EMBER_GOLEM = EnemyKind(Ai.GOLEM, 96f, 112f, 250f, 15, 48f, 60, 0xFF42211A, 0xFFFF7A3C, 0xFFFFD27A, true)
+        val TWIN_ASH = EnemyKind(Ai.TWIN, 92f, 58f, 230f, 15, 145f, 65, 0xFF2E1712, 0xFFFFB067, 0xFFFF8A3D, true)
+        val MAGMA_TYRANT = EnemyKind(Ai.BOSS, 126f, 146f, 520f, 19, 54f, 170, 0xFF3A120A, 0xFFFF7A3C, 0xFFFFD27A, true)
+        val FROST = EnemyKind(Ai.FLYER, 38f, 44f, 32f, 11, 48f, 6, 0xFF15283C, 0xFF7AD7FF, 0xFFEAF7FF)
+        val ICE_GOLEM = EnemyKind(Ai.WALKER, 66f, 80f, 115f, 13, 50f, 8, 0xFF23415F, 0xFFB5ECFF, 0xFF7AD7FF)
+        val SNOW_STALKER = EnemyKind(Ai.CHARGER, 70f, 50f, 66f, 12, 152f, 8, 0xFF1B3350, 0xFFB5ECFF, 0xFF9BDFFF)
+        val GLACIAL_SENTINEL = EnemyKind(Ai.BRUTE, 80f, 96f, 230f, 14, 60f, 55, 0xFF22405C, 0xFFB5ECFF, 0xFFD9F4FF, true)
+        val FROZEN_TWIN = EnemyKind(Ai.TWIN, 92f, 58f, 240f, 15, 148f, 65, 0xFF1B3350, 0xFFB5ECFF, 0xFF9BDFFF, true)
+        val WINTER_SOVEREIGN = EnemyKind(Ai.BOSS, 124f, 144f, 540f, 19, 52f, 175, 0xFF0F2B4A, 0xFFB5ECFF, 0xFFEAF7FF, true)
+        val SHADOW_KNIGHT = EnemyKind(Ai.WALKER, 46f, 56f, 82f, 14, 92f, 9, 0xFF2C2147, 0xFFB07CFF, 0xFFFF5C7A)
+        val VOID_CASTER = EnemyKind(Ai.CASTER, 38f, 50f, 48f, 12, 52f, 8, 0xFF1A142C, 0xFFB07CFF, 0xFFD1B3FF)
+        val NIGHT_HOUND = EnemyKind(Ai.CHARGER, 78f, 54f, 76f, 14, 160f, 9, 0xFF181026, 0xFFB07CFF, 0xFFFF6A7A)
+        val SHADOW_CHAMPION = EnemyKind(Ai.TWIN, 96f, 60f, 250f, 16, 152f, 70, 0xFF241A3C, 0xFFD1B3FF, 0xFFFF5C7A, true)
+        val CITADEL_KEEPER = EnemyKind(Ai.GOLEM, 100f, 116f, 270f, 16, 50f, 65, 0xFF1E1634, 0xFFB07CFF, 0xFFD1B3FF, true)
+        val SHADOW_WARLORD = EnemyKind(Ai.BOSS, 128f, 148f, 580f, 20, 56f, 190, 0xFF1E1038, 0xFFB07CFF, 0xFFFF5C7A, true)
+        val VESPER = EnemyKind(Ai.VESPER, 100f, 122f, 620f, 21, 120f, 240, 0xFF0A1318, 0xFFFF4D5E, 0xFFFF8A9A, true)
+        val FINAL = EnemyKind(Ai.FINAL, 140f, 156f, 900f, 22, 58f, 400, 0xFF140C22, 0xFFFF5C7A, 0xFFFFF0A8, true)
     }
 }
 
@@ -460,7 +460,7 @@ private fun bossExec(eng: GameEngine, e: Enemy, atk: Atk) {
             eng.burst(e.x, GROUND_Y, 26, k.accent)
         }
         Atk.VOLLEY -> {
-            val n = if (k == EnemyKind.FINAL) 7 else 5
+            val n = if (k === EnemyKind.FINAL) 7 else 5
             val baseA = ang((eng.py - 24f) - (e.y - e.kind.h * 0.55f), eng.px - e.x)
             for (i in 0 until n) {
                 val a = baseA + (i - (n - 1) / 2f) * 0.2f
@@ -514,12 +514,12 @@ private fun bossExec(eng: GameEngine, e: Enemy, atk: Atk) {
     }
 }
 
-private fun bossWindup(k: EnemyKind, atk: Atk): Float = when (atk) {
+private fun bossWindup(atk: Atk): Float = when (atk) {
     Atk.PILLARS -> 0.7f
     Atk.BLIZZARD -> 0.75f
     Atk.SPIKES -> 0.5f
     Atk.TELEPORT -> 0.35f
-    else -> 0.55f
+    Atk.SLAM, Atk.WAVE, Atk.VOLLEY, Atk.SUMMON -> 0.55f
 }
 
 private fun aiPatternBoss(eng: GameEngine, e: Enemy, dt: Float) {
@@ -534,7 +534,7 @@ private fun aiPatternBoss(eng: GameEngine, e: Enemy, dt: Float) {
             e.actionCount++
             e.vx = 0f
             e.state = 10 + atk.ordinal
-            e.timer = bossWindup(k, atk)
+            e.timer = bossWindup(atk)
             eng.bossTelegraph(e, atk)
         }
     } else if (e.state in 10..40) {
@@ -569,7 +569,7 @@ private fun aiPatternBoss(eng: GameEngine, e: Enemy, dt: Float) {
         e.timer -= dt
         if (e.timer <= 0f) {
             e.state = 0
-            e.timer = if (k == EnemyKind.VESPER) 0.55f else 0.9f
+            e.timer = if (k === EnemyKind.VESPER) 0.55f else 0.9f
         }
     }
     eng.moveEnemy(e, dt)
