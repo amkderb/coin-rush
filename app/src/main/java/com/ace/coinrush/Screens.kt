@@ -165,7 +165,8 @@ fun MenuScreen(ctl: AppController) {
                 if (!save.charChosen) ctl.go(Screen.CHAR_SELECT) else ctl.go(Screen.WORLDS)
             }, Modifier.width(220.dp), fontSize = 20.sp)
             NeonButton("QUEST HUB", Color(0xFFB07CFF), { ctl.go(Screen.HUB) }, Modifier.width(200.dp))
-            NeonButton("INVENTORY", Color(0xFFFFB84D), { ctl.go(Screen.INVENTORY) }, Modifier.width(200.dp))
+            NeonButton("SHOP", Color(0xFFFFB84D), { ctl.go(Screen.SHOP) }, Modifier.width(200.dp))
+            NeonButton("INVENTORY", Color(0xFF9FB2B6), { ctl.go(Screen.INVENTORY) }, Modifier.width(200.dp))
             Text("v0.1 · Phase 1", color = Color(0xFF5C7074), fontSize = 10.sp)
         }
     }
