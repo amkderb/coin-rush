@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -52,10 +51,6 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-// The world map: a vertical scroll of five painted worlds, each banner drifting
-// in parallax as it passes, the five gate keys above it, the final gate below.
-// Tapping a world zooms its banner into that world's path.
-
 @Composable
 fun WorldMapScreen(ctl: AppController) {
     val save = ctl.save
@@ -87,8 +82,7 @@ fun WorldMapScreen(ctl: AppController) {
         ) {
             MapHeader(save)
             Column(
-                Modifier.weight(1f).fillMaxWidth().verticalScroll(ctl.mapScroll)
-                    .padding(horizontal = 16.dp),
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(ctl.mapScroll).padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Spacer(Modifier.height(2.dp))
@@ -106,15 +100,14 @@ fun WorldMapScreen(ctl: AppController) {
                         }
                     }
                 }
-                FinalGateCard(save, tState) {
-                    toast = if (Integer.bitCount(save.keysMask and 0x1F) >= 5) {
-                        "all five keys are in, the final level is still being forged"
-                    } else {
-                        "the final gate needs all five gate keys"
-                    }
+                FinalGateCard(ctl, save, tState) {
+                    toast = if (Content.finalUnlocked(save)) "the final gate opens on its own" else "the final gate needs all five gate keys, you hold " + save.keyCount()
+                }
+                if (save.finalCleared) {
+                    EndlessCard(ctl, save, tState)
                 }
                 Text(
-                    "tap a world to walk its path · clear all ten to open the boss gate",
+                    "tap a world to walk its path - clear all ten to open the boss gate",
                     color = Color(0xFF5C7074), fontSize = 10.sp,
                     modifier = Modifier.padding(start = 4.dp, bottom = 12.dp)
                 )
@@ -186,7 +179,7 @@ fun KeySlots(save: SaveData) {
         }
         Spacer(Modifier.width(4.dp))
         Text(
-            "KEYS " + Integer.bitCount(save.keysMask and 0x1F) + "/5",
+            "KEYS " + save.keyCount() + "/5",
             color = Color(0xFFFFB84D), fontSize = 10.sp, fontWeight = FontWeight.Bold
         )
     }
@@ -204,10 +197,10 @@ fun WorldBanner(
     val done = MapContent.levelsDone(save, w.id)
     val trials = MapContent.worldTrials(save, w.id)
     val accent = c(w.accent)
-    val held = Integer.bitCount(save.keysMask and 0x1F)
+    val held = save.keyCount()
     val prev = Content.world((w.id - 1).coerceAtLeast(0))
     val lockLine = if (unlocked) null else
-        "sealed · needs Gate Key " + prev.roman + " (clear World " + prev.roman + "), you hold " + held + " of 5"
+        "sealed - needs Gate Key " + prev.roman + ", you hold " + held + " of 5"
 
     Box(
         Modifier
@@ -265,17 +258,15 @@ fun WorldBanner(
 
 @Composable
 fun TinyBar(frac: Float, color: Color) {
-    Box(
-        Modifier.width(52.dp).height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFF1B2A2E))
-    ) {
+    Box(Modifier.width(52.dp).height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFF1B2A2E))) {
         Box(Modifier.fillMaxWidth(frac.coerceIn(0f, 1f)).fillMaxHeight().background(color))
     }
 }
 
 @Composable
-fun FinalGateCard(save: SaveData, tState: State<Float>, onTap: () -> Unit) {
-    val keys = Integer.bitCount(save.keysMask and 0x1F)
-    val ready = keys >= 5
+fun FinalGateCard(ctl: AppController, save: SaveData, tState: State<Float>, onTap: () -> Unit) {
+    val keys = save.keyCount()
+    val ready = Content.finalUnlocked(save)
     val gold = Color(0xFFFFB84D)
     Box(
         Modifier
@@ -284,7 +275,9 @@ fun FinalGateCard(save: SaveData, tState: State<Float>, onTap: () -> Unit) {
             .clip(RoundedCornerShape(18.dp))
             .background(Color(0xFF080C10))
             .border(1.4.dp, if (ready) gold.copy(alpha = 0.75f) else Color(0x33405A60), RoundedCornerShape(18.dp))
-            .clickable { onTap() }
+            .clickable {
+                if (ready) ctl.launchLevel(Content.FINAL_ID) else onTap()
+            }
     ) {
         Canvas(Modifier.fillMaxSize()) {
             val u = density
@@ -307,18 +300,61 @@ fun FinalGateCard(save: SaveData, tState: State<Float>, onTap: () -> Unit) {
         }
         Column(Modifier.align(Alignment.TopStart).padding(14.dp)) {
             Text(
-                "THE FINAL LEVEL",
+                if (save.finalCleared) "THE FINAL GATE - CLEARED" else "THE FINAL LEVEL",
                 color = if (ready) gold else Color(0xFF9FB2B6),
                 fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif
             )
             Text(
-                if (ready) "all five keys are in · the gate is ready" else "$keys of 5 gate keys held",
+                if (ready) "five bosses, then VESPER, then the first hunter" else "$keys of 5 gate keys held",
                 color = Color(0xFFCFE0E4), fontSize = 10.sp
             )
             Text(
-                if (ready) "the final level itself is being forged" else "one key from each world boss opens it",
+                when {
+                    save.finalCleared -> "the story is done - endless trial unlocked"
+                    ready -> "tap to enter - bring every blade"
+                    else -> "one key from each world boss opens it"
+                },
                 color = if (ready) Color(0xFFFFE08A) else Color(0xFF6F8388), fontSize = 10.sp
             )
+        }
+    }
+}
+
+@Composable
+fun EndlessCard(ctl: AppController, save: SaveData, tState: State<Float>) {
+    val red = Color(0xFFFF5C7A)
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(120.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(Color(0xFF0B070C))
+            .border(1.4.dp, red.copy(alpha = 0.65f), RoundedCornerShape(18.dp))
+            .clickable { ctl.launchEndless() }
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val u = density
+            val bw = size.width
+            val bh = size.height
+            drawRect(
+                Brush.horizontalGradient(listOf(Color(0xFF1A0810), Color(0xFF07050A), Color(0xFF1A0810))),
+                topLeft = Offset.Zero, size = Size(bw, bh)
+            )
+            var i = 0
+            while (i < 9) {
+                val px = (i * 137f + tState.value * 40f) % bw
+                val py = bh * 0.2f + ((i * 53f) % (bh * 0.7f))
+                drawCircle(red.copy(alpha = 0.35f), radius = 2f * u, center = Offset(px, py))
+                i++
+            }
+            drawCircle(red.copy(alpha = 0.14f), radius = 54f * u, center = Offset(bw * 0.12f, bh * 0.5f))
+            drawCircle(red, radius = 14f * u, center = Offset(bw * 0.12f, bh * 0.5f), style = androidx.compose.ui.graphics.drawscope.Stroke(2f * u))
+            drawCircle(red.copy(alpha = 0.7f), radius = 5f * u, center = Offset(bw * 0.12f, bh * 0.5f))
+        }
+        Column(Modifier.align(Alignment.CenterStart).padding(start = 92.dp)) {
+            Text("THE ENDLESS TRIAL", color = red, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+            Text("depth " + save.endlessDepth + " cleared - every run hits harder", color = Color(0xFFCFE0E4), fontSize = 10.sp)
+            Text("tap to go deeper", color = Color(0xFFFFE08A), fontSize = 10.sp)
         }
     }
 }

@@ -66,9 +66,18 @@ object MapContent {
         else -> listOf(EnemyKind.SLIME, EnemyKind.BONE, EnemyKind.WRAITH)
     }
 
+    // Preview icons use the five base silhouettes, so every world's card shows its
+    // enemies instead of a blank row.
+    private fun iconKind(k: EnemyKind): EnemyKind = when {
+        k.boss -> if (k.h >= 120f) EnemyKind.COLOSSUS else if (k.h >= 90f) EnemyKind.WARDEN else EnemyKind.HOUND
+        k.ai == Ai.FLYER || k.ai == Ai.CASTER -> EnemyKind.WRAITH
+        k.ai == Ai.HOPPER -> EnemyKind.SLIME
+        else -> EnemyKind.BONE
+    }
+
     fun enemyKinds(spec: LevelSpec): List<EnemyKind> {
         val r = roster(spec.world)
-        return when (spec.kind) {
+        val raw = when (spec.kind) {
             LevelKind.BOSS, LevelKind.FINAL -> listOf(bossOf(spec))
             LevelKind.MINI -> listOf(r[0], r[1], bossOf(spec))
             else -> {
@@ -79,6 +88,7 @@ object MapContent {
                 out
             }
         }
+        return raw.map { iconKind(it) }
     }
 
     fun stars(attempts: Int): Int = when {
