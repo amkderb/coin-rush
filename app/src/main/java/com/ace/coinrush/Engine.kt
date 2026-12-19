@@ -49,6 +49,24 @@ class Enemy(
     var introT: Float = 0f
     var stuckT: Float = 0f
     var throwCd: Float = 3.5f
+    var stunT: Float = 0f
+    var rootT: Float = 0f
+    var chillT: Float = 0f
+    var enraged: Boolean = false
+}
+
+class Breakable(
+    val x: Float,
+    val y: Float,
+    val w: Float,
+    val h: Float,
+    val maxHp: Float,
+    val chest: Boolean = false,
+    val secret: Boolean = false
+) {
+    var hp: Float = maxHp
+    var alive: Boolean = true
+    var flash: Float = 0f
 }
 
 class Coin(var x: Float, var y: Float, var vx: Float, var vy: Float, var value: Int) {
@@ -121,6 +139,17 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
     val coinFlies = ArrayList<CoinFly>()
     val rings = ArrayList<RingFx>()
     val corpses = ArrayList<Corpse>()
+    val breakables = ArrayList<Breakable>()
+    var maxCombo = 0
+    var combo = 0
+    var comboT = 0f
+    var score = 0
+    var hitCount = 0
+    var relicProc = ""
+    var relicProcT = 0f
+    var hitStop = 0f
+    var tutorialStep = 0
+    var endlessBonus = 0
     var pSquash = 0f
     var pFlash = 0f
     var hpPulse = 0f
@@ -201,15 +230,19 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         return Content.sword(equipped()?.id ?: "ashen")
     }
 
+    fun swordId(): String = if (usingMaster()) "master" else (equipped()?.id ?: "ashen")
+
     fun swordDamage(): Float {
+        val sid = swordId()
         var base = if (usingMaster()) {
-            (if (ctl.save.masterEnchanted) 52f else 34f) * Content.edgeMul(ctl.save)
+            (if (ctl.save.masterEnchanted) 52f else 34f) * Swords.edgeMul(ctl.save, "master")
         } else {
-            Content.swordDamage(equippedSword(), ctl.save)
+            equippedSword().base * Swords.edgeMul(ctl.save, sid)
         }
         if (!usingMaster() && ctl.save.masterSword && ctl.save.masterEnchanted) base *= 1.1f
         val aff = if (spec.world in ch.favoured) 1.15f else 1f
-        return base * ch.dmg * (1f + ctl.save.bonusDmg) * aff * relicDamageMul()
+        val ng = if (ctl.save.ngPlus) 1.25f else 1f
+        return base * ch.dmg * (1f + ctl.save.bonusDmg) * aff * relicDamageMul() * ng
     }
 
     private fun relicDamageMul(): Float = if (relic?.id == "ember") 1.2f else 1f
@@ -222,7 +255,12 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
 
     private fun hasDoubleJump(): Boolean = ch.doubleJump || relic?.id == "gale"
 
-    fun attackCooldown(): Float = ch.atkCd * Content.drawMul(ctl.save) * relicCooldownMul()
+    fun attackCooldown(): Float = ch.atkCd * Swords.drawMul(ctl.save, swordId()) * relicCooldownMul()
+
+    private fun ngTier(): NgTier? = if (ctl.save.ngPlus) NgPlus.byId(ctl.save.ngDifficulty) else null
+    private fun ngHpMul(): Float = ngTier()?.hpMul ?: 1f
+    private fun ngDmgMul(): Float = ngTier()?.dmgMul ?: 1f
+    private fun ngCoinMul(): Float = ngTier()?.coinMul ?: 1f
 
     fun bossName(k: EnemyKind): String = k.title()
 
@@ -238,6 +276,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         checkpoints.clear()
         spawns.clear()
         hazards.clear()
+        breakables.clear()
         when (spec.kind) {
             LevelKind.NORMAL -> buildNormal()
             LevelKind.MINI -> buildArena(false)
@@ -348,7 +387,45 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
                 spawns.add(SpawnDef(k, gx, GROUND_Y, spec.hpMul, spec.dmg, 3 + rnd.nextInt(3) + spec.num / 3))
             }
         }
+        buildExtras(segs)
         bossTriggerX = -1f
+    }
+
+    // Breakable blocks on the trail, plus two hidden rooms above the path with a chest in each.
+    private fun buildExtras(segs: List<Pair<Float, Float>>) {
+        if (segs.isEmpty()) return
+        var blocks = 0
+        var i = 1
+        while (i < segs.size && blocks < 3) {
+            val a = segs[i].first
+            val b = segs[i].second
+            if (b - a > 220f) {
+                val bx = a + (b - a) * (0.35f + 0.3f * (blocks % 2))
+                breakables.add(Breakable(bx, GROUND_Y - 42f, 36f, 42f, 2f, false, false))
+                blocks++
+            }
+            i++
+        }
+        var rooms = 0
+        var j = 1
+        while (j < segs.size && rooms < 2) {
+            val a = segs[j].first
+            val b = segs[j].second
+            if (b - a > 280f) {
+                val cx = (a + b) * 0.5f
+                var hasStep = false
+                for (sol in solids) {
+                    if (abs(sol.y - 378f) < 2f && sol.x < cx + 50f && sol.x + sol.w > cx - 50f) hasStep = true
+                }
+                if (!hasStep) addPlat(cx - 70f, 378f, 140f)
+                addPlat(cx - 80f, 290f, 160f)
+                breakables.add(Breakable(cx - 18f, 290f - 34f, 36f, 34f, 2f, true, rooms == 1))
+                rooms++
+                j += 2
+            } else {
+                j++
+            }
+        }
     }
 
     private fun buildArena(isBoss: Boolean) {
@@ -432,9 +509,10 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         for ((i, s) in spawns.withIndex()) {
             if (i in deadAtCheckpoint) continue
             val sy = if (s.kind.ai == Ai.FLYER || s.kind.ai == Ai.CASTER) s.y else safeY(s.x, s.y, s.kind.h)
+            val ehp = s.kind.hp * s.hpMul * ngHpMul()
             val e = Enemy(
-                s.kind, s.x, sy, s.kind.hp * s.hpMul, s.kind.hp * s.hpMul, s.dmg,
-                max(1, (s.coins * spec.rarity.coinMul).toInt()), i, s.x, sy
+                s.kind, s.x, sy, ehp, ehp, (s.dmg * ngDmgMul()).toInt(),
+                max(1, (s.coins * spec.rarity.coinMul * ngCoinMul()).toInt()), i, s.x, sy
             )
             e.active = s.triggerX < 0f
             if (s.kind.ai == Ai.FLYER) e.dir = 1
@@ -451,9 +529,10 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
     fun spawnAdd(kind: EnemyKind, x: Float, y: Float, hpMul: Float, dmg: Int) {
         if (kind.boss) return
         val sx = clampf(x, 40f, levelW - 40f)
+        val ehp = kind.hp * hpMul * ngHpMul()
         val e = Enemy(
-            kind, sx, safeY(sx, y, kind.h), kind.hp * hpMul, kind.hp * hpMul, dmg,
-            max(1, (kind.coins * spec.rarity.coinMul).toInt()), addIndex, sx, y
+            kind, sx, safeY(sx, y, kind.h), ehp, ehp, (dmg * ngDmgMul()).toInt(),
+            max(1, (kind.coins * spec.rarity.coinMul * ngCoinMul()).toInt()), addIndex, sx, y
         )
         addIndex++
         e.active = true
@@ -559,7 +638,16 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
     fun update(dt: Float) {
         tick++
         if (state != GameState.PLAY) return
+        if (hitStop > 0f) {
+            hitStop = max(0f, hitStop - dt)
+            return
+        }
         time += dt
+        if (comboT > 0f) {
+            comboT -= dt
+            if (comboT <= 0f) combo = 0
+        }
+        if (relicProcT > 0f) relicProcT = max(0f, relicProcT - dt)
         if (invuln > 0f) invuln -= dt
         if (atkTimer > 0f) atkTimer -= dt
         if (atkCd > 0f) atkCd -= dt
@@ -599,6 +687,12 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
             }
         }
 
+        var bfi = 0
+        while (bfi < breakables.size) {
+            val bb = breakables[bfi]
+            if (bb.flash > 0f) bb.flash = max(0f, bb.flash - dt)
+            bfi++
+        }
         updatePlayer(dt)
         updateEnemies(dt)
         updateThrown(dt)
@@ -700,20 +794,27 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
                 jumps = 1
                 pSquash = 1f
                 burst(px, py, 6, 0xFF8FA3A8)
+                Sound.play("jump")
+                if (tutorialStep == 1) tutorialStep = 2
             } else if (hasDoubleJump() && jumps < 2) {
                 pvy = -ch.jump * 0.92f
                 jumps = 2
                 pSquash = 1f
                 burst(px, py - 10f, 10, ch.c1)
                 addRing(px, py - 18f, 8f, 38f, 0.26f, ch.c1, 3f)
+                Sound.play("jump")
+                if (relic?.id == "gale" && !ch.doubleJump) procRelic("SKY STEP")
             }
         }
+        if (tutorialStep == 0 && (inLeft || inRight)) tutorialStep = 1
 
         if (inAttack && atkCd <= 0f && stun <= 0f) {
             atkCd = attackCooldown()
             atkTimer = 0.24f
             swingAge = 0f
             swingId++
+            Sound.play("slash")
+            if (tutorialStep == 2) tutorialStep = 3
             doSwordHit()
         }
 
@@ -790,7 +891,8 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
     }
 
     private fun doSwordHit() {
-        val reach = (66f * ch.reachMul + equippedSword().world * 2f) * Content.reachMul(ctl.save) *
+        val sid = swordId()
+        val reach = (66f * ch.reachMul + equippedSword().world * 2f) * Swords.reachMul(ctl.save, sid) *
             (if (usingMaster()) 1.18f else 1f)
         val left = if (facing > 0) px + 2f else px - 2f - reach
         val right = left + reach
@@ -798,6 +900,9 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         val bottom = py - 2f
         var hitAny = false
         val dmgBase = swordDamage()
+        val elem = Swords.elemOf(sid)
+        val critChance = (ch.crit + Swords.critBonus(ctl.save, sid)).coerceAtMost(0.75f)
+        val knockMul = ch.knockbackMul * (1f + Swords.knockBonus(ctl.save, sid))
         for (e in enemies) {
             if (!e.alive || !e.active) continue
             if (e.hitId == swingId) continue
@@ -809,10 +914,14 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
                 e.hitId = swingId
                 var d = dmgBase
                 var crit = false
-                if (ch.crit > 0f && rnd.nextFloat() < ch.crit) {
+                if (critChance > 0f && rnd.nextFloat() < critChance) {
                     d *= 2f
                     crit = true
                 }
+                val weakHit = elem != Elem.NONE && e.kind.weak == elem
+                val immuneHit = elem != Elem.NONE && e.kind.elem == elem
+                if (weakHit) d *= 2f
+                if (immuneHit) d *= 0.45f
                 if (e.vuln > 0f) d *= 2f
                 e.hp -= d
                 e.flash = 0.18f
@@ -824,18 +933,40 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
                         if (crit) 0xFFFFE27A else 0xFFFFFFFF, crit, if (crit) 0.8f else 0.58f, if (crit) 0.8f else 0.58f
                     )
                 )
-                while (floatTexts.size > 24) floatTexts.removeAt(0)
+                if (weakHit) floatTexts.add(FloatText(e.x, e.y - e.kind.h - 28f, "WEAK", elem.tint, true, 0.75f, 0.75f))
+                if (immuneHit) floatTexts.add(FloatText(e.x, e.y - e.kind.h - 28f, "IMMUNE", 0xFF8FA3A8, false, 0.7f, 0.7f))
+                while (floatTexts.size > 28) floatTexts.removeAt(0)
+                if (!immuneHit) {
+                    when (elem) {
+                        Elem.FIRE -> {
+                            e.burn = 2.8f
+                            if (e.burnTick <= 0f) e.burnTick = 0.4f
+                        }
+                        Elem.WATER -> e.chillT = max(e.chillT, 2.6f)
+                        Elem.NATURE -> e.rootT = max(e.rootT, if (e.kind.boss) 0.7f else 1.6f)
+                        Elem.LIGHTNING -> {
+                            e.stunT = max(e.stunT, if (e.kind.boss) 0.45f else 1.1f)
+                            chainShock(e, dmgBase * 0.5f)
+                        }
+                        else -> {
+                        }
+                    }
+                }
                 if (ch.burn) {
                     e.burn = 2.6f
                     if (e.burnTick <= 0f) e.burnTick = 0.4f
                 }
                 if (!e.kind.boss) {
-                    e.vx = facing * 300f * ch.knockbackMul
+                    e.vx = facing * 300f * knockMul
                     if (e.kind.ai == Ai.FLYER) e.vy = -80f
                 } else {
-                    e.vx += facing * 34f
+                    e.vx += facing * 34f * (1f + Swords.knockBonus(ctl.save, sid) * 0.5f)
                 }
                 hitAny = true
+                combo++
+                comboT = 2.2f
+                if (combo > maxCombo) maxCombo = combo
+                Sound.play(if (crit || weakHit) "crit" else "hit")
                 hitFlash = max(hitFlash, if (crit) 0.2f else 0.08f)
                 shake = max(shake, if (crit) 6f else 3f)
                 burst(e.x, e.y - e.kind.h * 0.5f, if (crit) 12 else 6, if (crit) 0xFFFFE27A else world.accent)
@@ -843,7 +974,69 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
                 if (e.hp <= 0f) killEnemy(e)
             }
         }
+        // breakable blocks and chests
+        var bi = 0
+        while (bi < breakables.size) {
+            val b = breakables[bi]
+            bi++
+            if (!b.alive) continue
+            if (b.x + b.w < left || b.x > right || b.y + b.h < top || b.y > bottom) continue
+            b.hp -= dmgBase * 0.6f
+            b.flash = 0.18f
+            Sound.play("hit")
+            burst(b.x + b.w * 0.5f, b.y + b.h * 0.5f, 5, world.accent)
+            if (b.hp <= 0f) breakOpen(b)
+            hitAny = true
+        }
         if (hitAny) atkCd += 0.04f
+    }
+
+    private fun chainShock(src: Enemy, dmg: Float) {
+        var best: Enemy? = null
+        var bestD = 130f
+        for (o in enemies) {
+            if (o === src || !o.alive || !o.active) continue
+            val dd = abs(o.x - src.x) + abs(o.y - src.y) * 0.4f
+            if (dd < bestD) {
+                bestD = dd
+                best = o
+            }
+        }
+        val t = best ?: return
+        t.hp -= dmg
+        t.flash = 0.15f
+        t.stunT = max(t.stunT, 0.5f)
+        addRing((src.x + t.x) * 0.5f, (src.y + t.y) * 0.5f, 8f, 60f, 0.2f, Elem.LIGHTNING.tint, 3f)
+        if (t.hp <= 0f) killEnemy(t)
+    }
+
+    private fun breakOpen(b: Breakable) {
+        b.alive = false
+        burst(b.x + b.w * 0.5f, b.y + b.h * 0.5f, 16, world.accent)
+        addRing(b.x + b.w * 0.5f, b.y + b.h * 0.5f, 8f, 54f, 0.3f, world.accent, 3.5f)
+        shake = max(shake, 4f)
+        Sound.play("break")
+        val base = if (b.secret) 45 else if (b.chest) 22 else 10
+        val n = if (b.chest) 5 else 3
+        for (i in 0 until n) {
+            coins.add(Coin(b.x + b.w * 0.5f, b.y + b.h * 0.5f, (rnd.nextFloat() - 0.5f) * 190f, -160f - rnd.nextFloat() * 130f, max(1, base / n + (if (i < base % n) 1 else 0))))
+        }
+        if (b.chest) {
+            msg = if (b.secret) "SECRET CHEST" else "HIDDEN CACHE"
+            msgTimer = 1.8f
+            msgColor = 0xFFFFB84D
+            Sound.play("chest")
+            if (b.secret) {
+                val unowned = Relics.list.filter { r -> ctl.save.relics.none { it == r.name } }
+                if (unowned.isNotEmpty() && rnd.nextFloat() < 0.4f) {
+                    val pick = unowned[rnd.nextInt(unowned.size)]
+                    if (ctl.grantRelic(pick.name)) {
+                        msg = "RELIC: " + pick.name.uppercase()
+                        msgTimer = 2.4f
+                    }
+                }
+            }
+        }
     }
 
     private fun killEnemy(e: Enemy) {
@@ -865,12 +1058,21 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
             val v = max(1, total / n + (if (i < total % n) 1 else 0))
             coins.add(Coin(e.x, e.y - e.kind.h * 0.5f, (rnd.nextFloat() - 0.5f) * 190f, -160f - rnd.nextFloat() * 130f, v))
         }
-        if (ch.lifesteal > 0f) hp = min(hpMax, hp + ch.lifesteal)
-        if (relic?.id == "vamp") hp = min(hpMax, hp + 2f)
+        val leech = ch.lifesteal + Swords.leechBonus(ctl.save, swordId())
+        if (leech > 0f && hp < hpMax) {
+            hp = min(hpMax, hp + leech)
+            if (hp < hpMax - 0.01f && relic?.id == "vamp" && relicProcT <= 0f) procRelic("BLOOD FEAST")
+        }
+        if (relic?.id == "vamp") {
+            if (hp < hpMax) hp = min(hpMax, hp + 2f)
+            if (relicProcT <= 0f) procRelic("BLOOD FEAST")
+        }
         if (e.kind.boss) {
             bossDead = true
             shake = 16f
             hitFlash = 0.5f
+            hitStop = max(hitStop, if (e.kind.h >= 100f) 0.45f else 0.3f)
+            Sound.play("death")
             burst(e.x, e.y - e.kind.h * 0.5f, 36, 0xFF9FF7EA)
             msg = e.kind.title() + " DEFEATED"
             msgTimer = 2.2f
@@ -948,11 +1150,30 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
                     msgColor = 0xFFFF5C7A
                     shake = max(shake, 9f)
                     bossIntroT = 1f
+                    Sound.play("boss_roar")
                     addRing(e.x, e.y - e.kind.h * 0.5f, 20f, 180f, 0.6f, 0xFFFF5C7A, 7f)
                     addRing(e.x, e.y - e.kind.h * 0.5f, 10f, 120f, 0.75f, world.accent, 4f)
                 } else {
                     continue
                 }
+            }
+            if (!ctl.save.seenEnemies.contains(e.kind.name)) {
+                ctl.save.seenEnemies.add(e.kind.name)
+                ctl.touch()
+            }
+            if (e.stunT > 0f) e.stunT = max(0f, e.stunT - dt)
+            if (e.rootT > 0f) e.rootT = max(0f, e.rootT - dt)
+            if (e.chillT > 0f) e.chillT = max(0f, e.chillT - dt)
+            if (e.kind.boss && !e.enraged && e.alive && e.hp <= e.maxHp * 0.5f) {
+                e.enraged = true
+                e.phase = max(e.phase, 1)
+                e.dmg = (e.dmg * 1.2f).toInt()
+                msg = e.kind.title() + " - ENRAGED"
+                msgTimer = 2.0f
+                msgColor = 0xFFFF5C7A
+                shake = max(shake, 9f)
+                Sound.play("phase")
+                addRing(e.x, e.y - e.kind.h * 0.5f, 16f, 150f, 0.5f, 0xFFFF5C7A, 5f)
             }
             if (e.flash > 0f) e.flash -= dt
             if (e.hitT > 0f) e.hitT = max(0f, e.hitT - dt)
@@ -1050,6 +1271,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
                 val gain = max(1, (coin.value * relicCoinMul()).toInt())
                 coinsRun += gain
                 ctl.save.coins += gain
+                Sound.play("coin")
                 burst(coin.x, coin.y, 3, 0xFFFFD54A)
                 coinFlies.add(CoinFly(coin.x, coin.y, 0f))
                 while (coinFlies.size > 16) coinFlies.removeAt(0)
@@ -1132,6 +1354,12 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         shake = max(shake, 9f)
         pFlash = 1f
         hpPulse = 1f
+        hitCount++
+        combo = 0
+        comboT = 0f
+        Sound.play("hurt")
+        if (ctl.save.vibrate) Sound.vibrate(55)
+        if (relic?.id == "colossus" && relicProcT <= 0f) procRelic("STONE SKIN")
         pvx = if (px < fromX) -300f else 300f
         pvy = -240f
         burst(px, py - 24f, 10, 0xFFFF5C7A)
@@ -1142,6 +1370,12 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         }
     }
 
+    fun procRelic(name: String) {
+        relicProc = name
+        relicProcT = 1.5f
+        Sound.play("proc")
+    }
+
     private fun tryRelicRevive(): Boolean {
         if (relic?.id != "system" || reviveUsed) return false
         reviveUsed = true
@@ -1149,6 +1383,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         invuln = 2.2f
         stun = 0f
         pvy = -220f
+        procRelic("SECOND CHANCE")
         msg = "SYSTEM CORE - REVIVED"
         msgTimer = 2.4f
         msgColor = 0xFFFF5C7A
@@ -1160,6 +1395,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
 
     private fun die() {
         state = GameState.DEAD
+        Sound.play("death")
         shake = 14f
         burst(px, py - 24f, 26, 0xFFFF5C7A)
     }
@@ -1217,6 +1453,17 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         time = 0f
         kills = 0
         coinsRun = 0
+        combo = 0
+        comboT = 0f
+        maxCombo = 0
+        hitCount = 0
+        score = 0
+        endlessBonus = 0
+        hitStop = 0f
+        for (b in breakables) {
+            b.alive = true
+            b.hp = b.maxHp
+        }
         bossDead = false
         bossDeathTimer = 0f
         awaitingRush = false
@@ -1280,6 +1527,22 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         }
         val prev = s.bestTimes[spec.id]
         if (prev == null || time < prev) s.bestTimes[spec.id] = time
+        if (spec.kind == LevelKind.BOSS && hitCount == 0 && spec.id < 60) s.flagHitlessBoss = true
+        if (maxCombo >= 5) s.flagCombo5 = true
+        val timeBonus = max(0, 240 - time.toInt()) * 2
+        val noHitBonus = if (hitCount == 0 && spec.kind != LevelKind.NORMAL) 200 else 0
+        score = coinsRun + kills * 10 + maxCombo * 25 + timeBonus + noHitBonus
+        val prevScore = s.bestScores[spec.id] ?: 0
+        if (score > prevScore) s.bestScores[spec.id] = score
+        if (spec.id == Daily.ID) Daily.onCleared(ctl)
+        Daily.addKills(ctl, kills)
+        if (spec.id == Content.ENDLESS_ID) {
+            if (s.endlessDepth > 0 && s.endlessDepth % 3 == 0) {
+                endlessBonus = 100 * s.endlessDepth + 100
+                s.coins += endlessBonus
+            }
+        }
+        Sound.play("victory")
         if (s.activeQuest.isNotEmpty()) {
             val q = Content.questById(s.activeQuest)
             if (q != null) {
@@ -1305,6 +1568,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
                 }
             }
         }
+        ctl.checkAchievements(this)
         ctl.touch()
         state = GameState.CLEARED
     }

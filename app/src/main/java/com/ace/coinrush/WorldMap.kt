@@ -196,6 +196,10 @@ fun MapHeader(save: SaveData) {
         Spacer(Modifier.width(16.dp))
         KeySlots(save)
         Spacer(Modifier.weight(1f))
+        if (save.ngPlus) {
+            Text("NEW GAME+ " + NgPlus.byId(save.ngDifficulty).label, color = Color(0xFFFF5C7A), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.width(12.dp))
+        }
         Text("Coins " + save.coins, color = Color(0xFFFFE08A), fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.width(14.dp))
         Text(

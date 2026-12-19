@@ -4,7 +4,7 @@ object Content {
 
     const val VESPER = "VESPER"
     const val SYSTEM = "THE SYSTEM"
-    const val GAME_VERSION = "2.0"
+    const val GAME_VERSION = "2.2"
     const val FINAL_ID = 60
     const val ENDLESS_ID = 900
 
@@ -454,6 +454,10 @@ object Content {
             val boss = spec.boss ?: ""
             lines.add(Line(VESPER, "The " + w.name + " keeps its key in the hands of " + bossLine(boss) + ".", 0xFFFFB84D))
             lines.add(Line(VESPER, "Break it and the key is yours. Fail and stay here.", 0xFFFFB84D))
+            val bk = MapContent.bossOf(spec)
+            if (bk.weak != Elem.NONE) {
+                lines.add(Line(SYSTEM, "WEAK: " + bk.weak.label + "   IMMUNE: " + bk.elem.label, bk.weak.tint))
+            }
         } else if (spec.num == 8 || spec.num == 9) {
             lines.add(Line(VESPER, "Something old guards " + spec.title + ". It hits harder than it speaks.", 0xFFFFB84D))
         } else if (spec.num == 5) {

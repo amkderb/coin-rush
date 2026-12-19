@@ -113,7 +113,11 @@ fun ShopScreen(ctl: AppController) {
                 NeonButton("INVENTORY", Color(0xFF9FB2B6), { ctl.go(Screen.INVENTORY) }, fontSize = 12.sp)
                 if (ready) {
                     NeonButton("MERGE THE FIVE", Color(0xFFFFE08A), {
-                        if (ctl.mergeMasterSword()) ctl.go(Screen.INVENTORY)
+                        if (ctl.mergeMasterSword()) {
+                            Sound.play("merge")
+                            ctl.notifyToast("MASTER SWORD FORGED")
+                            ctl.go(Screen.INVENTORY)
+                        }
                     }, fontSize = 12.sp)
                 }
                 Spacer(Modifier.weight(1f))

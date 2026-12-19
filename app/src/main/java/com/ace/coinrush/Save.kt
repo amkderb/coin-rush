@@ -148,6 +148,35 @@ object SaveStore {
             d.masterEnchanted = j.optBoolean("masterEnchanted", false)
             d.endlessDepth = j.optInt("endlessDepth", 0).coerceAtLeast(0)
             d.lastLevel = j.optInt("lastLevel", 0).coerceAtLeast(0)
+            d.soundOn = j.optBoolean("soundOn", true)
+            d.musicOn = j.optBoolean("musicOn", true)
+            d.leftHanded = j.optBoolean("leftHanded", false)
+            d.btnScale = j.optDouble("btnScale", 1.0).toFloat().coerceIn(0.8f, 1.3f)
+            d.vibrate = j.optBoolean("vibrate", true)
+            d.reduceFlash = j.optBoolean("reduceFlash", false)
+            d.tutorialDone = j.optBoolean("tutorialDone", false)
+            val bs = j.optJSONObject("bestScores")
+            if (bs != null) {
+                val keys = bs.keys()
+                while (keys.hasNext()) {
+                    val k = keys.next()
+                    val lid = k.toIntOrNull()
+                    if (lid != null) d.bestScores[lid] = bs.optInt(k, 0).coerceAtLeast(0)
+                }
+            }
+            d.seenEnemies.addAll(strSet(j, "seenEnemies"))
+            d.unlockedAch.addAll(strSet(j, "unlockedAch"))
+            d.dailyDate = j.optString("dailyDate", "")
+            d.dailyStreak = j.optInt("dailyStreak", 0).coerceAtLeast(0)
+            d.dailyLastClear = j.optString("dailyLastClear", "")
+            d.weeklyKey = j.optString("weeklyKey", "")
+            d.weeklyKills = j.optInt("weeklyKills", 0).coerceAtLeast(0)
+            d.weeklyClaimed = j.optBoolean("weeklyClaimed", false)
+            d.flagHitlessBoss = j.optBoolean("flagHitlessBoss", false)
+            d.flagCombo5 = j.optBoolean("flagCombo5", false)
+            d.ngPlus = j.optBoolean("ngPlus", false)
+            val ngd = j.optString("ngDifficulty", "normal")
+            d.ngDifficulty = if (NgPlus.isValid(ngd)) ngd else "normal"
         } catch (e: Exception) {
             return SaveData()
         }
@@ -225,9 +254,43 @@ object SaveStore {
             j.put("masterEnchanted", d.masterEnchanted)
             j.put("endlessDepth", d.endlessDepth)
             j.put("lastLevel", d.lastLevel)
+            j.put("soundOn", d.soundOn)
+            j.put("musicOn", d.musicOn)
+            j.put("leftHanded", d.leftHanded)
+            j.put("btnScale", d.btnScale.toDouble())
+            j.put("vibrate", d.vibrate)
+            j.put("reduceFlash", d.reduceFlash)
+            j.put("tutorialDone", d.tutorialDone)
+            val bsOut = JSONObject()
+            for (e in d.bestScores) bsOut.put(e.key.toString(), e.value)
+            j.put("bestScores", bsOut)
+            val se = JSONArray()
+            for (v in d.seenEnemies) se.put(v)
+            j.put("seenEnemies", se)
+            val ua = JSONArray()
+            for (v in d.unlockedAch) ua.put(v)
+            j.put("unlockedAch", ua)
+            j.put("dailyDate", d.dailyDate)
+            j.put("dailyStreak", d.dailyStreak)
+            j.put("dailyLastClear", d.dailyLastClear)
+            j.put("weeklyKey", d.weeklyKey)
+            j.put("weeklyKills", d.weeklyKills)
+            j.put("weeklyClaimed", d.weeklyClaimed)
+            j.put("flagHitlessBoss", d.flagHitlessBoss)
+            j.put("flagCombo5", d.flagCombo5)
+            j.put("ngPlus", d.ngPlus)
+            j.put("ngDifficulty", d.ngDifficulty)
             ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, j.toString()).apply()
         } catch (e: Exception) {
             // ignore write errors
+        }
+    }
+
+    fun clear(ctx: Context) {
+        try {
+            ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY).apply()
+        } catch (e: Exception) {
+            // ignore
         }
     }
 }

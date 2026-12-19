@@ -91,6 +91,15 @@ class EnemyKind(
         val SHADOW_WARLORD = EnemyKind(Ai.BOSS, 128f, 148f, 580f, 20, 56f, 190, 0xFF1E1038, 0xFFB07CFF, 0xFFFF5C7A, true, Elem.LIGHTNING, Elem.GROUND)
         val VESPER = EnemyKind(Ai.VESPER, 100f, 122f, 620f, 21, 120f, 240, 0xFF0A1318, 0xFFFF4D5E, 0xFFFF8A9A, true, Elem.WATER, Elem.LIGHTNING)
         val FINAL = EnemyKind(Ai.FINAL, 140f, 156f, 900f, 22, 58f, 400, 0xFF140C22, 0xFFFF5C7A, 0xFFFFF0A8, true, Elem.NONE, Elem.NONE)
+
+        val all: List<EnemyKind> = listOf(
+            SLIME, BONE, WRAITH, WARDEN, HOUND, COLOSSUS,
+            VINE, BOG, BEAST, ROOT_WARDEN, MARSH_HYDRA, DROWNED_OVERLORD,
+            IMP, MAGMA_HOUND, ASH_ARCHER, EMBER_GOLEM, TWIN_ASH, MAGMA_TYRANT,
+            FROST, ICE_GOLEM, SNOW_STALKER, GLACIAL_SENTINEL, FROZEN_TWIN, WINTER_SOVEREIGN,
+            SHADOW_KNIGHT, VOID_CASTER, NIGHT_HOUND, SHADOW_CHAMPION, CITADEL_KEEPER, SHADOW_WARLORD,
+            VESPER, FINAL
+        )
     }
 }
 
@@ -125,19 +134,25 @@ fun bossPause(kind: EnemyKind): Float = when (kind) {
 private fun ang(dy: Float, dx: Float): Float = atan2(dy, dx)
 
 fun stepEnemy(eng: GameEngine, e: Enemy, dt: Float) {
+    if (e.stunT > 0f || e.rootT > 0f) {
+        e.vx = 0f
+        if (e.kind.ai != Ai.FLYER && e.kind.ai != Ai.CASTER) eng.moveEnemy(e, dt)
+        return
+    }
+    val d = if (e.chillT > 0f) dt * 0.45f else dt
     when (e.kind.ai) {
-        Ai.HOPPER -> aiHopper(eng, e, dt)
-        Ai.WALKER -> aiWalker(eng, e, dt)
-        Ai.FLYER -> aiFlyer(eng, e, dt)
-        Ai.ARCHER -> aiArcher(eng, e, dt)
-        Ai.CHARGER -> aiCharger(eng, e, dt)
-        Ai.CASTER -> aiCaster(eng, e, dt)
-        Ai.BRUTE -> aiBrute(eng, e, dt)
-        Ai.TWIN -> aiTwin(eng, e, dt)
-        Ai.HYDRA -> aiHydra(eng, e, dt)
-        Ai.GOLEM -> aiGolem(eng, e, dt)
-        Ai.BOSS, Ai.VESPER -> aiPatternBoss(eng, e, dt)
-        Ai.FINAL -> aiFinalBoss(eng, e, dt)
+        Ai.HOPPER -> aiHopper(eng, e, d)
+        Ai.WALKER -> aiWalker(eng, e, d)
+        Ai.FLYER -> aiFlyer(eng, e, d)
+        Ai.ARCHER -> aiArcher(eng, e, d)
+        Ai.CHARGER -> aiCharger(eng, e, d)
+        Ai.CASTER -> aiCaster(eng, e, d)
+        Ai.BRUTE -> aiBrute(eng, e, d)
+        Ai.TWIN -> aiTwin(eng, e, d)
+        Ai.HYDRA -> aiHydra(eng, e, d)
+        Ai.GOLEM -> aiGolem(eng, e, d)
+        Ai.BOSS, Ai.VESPER -> aiPatternBoss(eng, e, d)
+        Ai.FINAL -> aiFinalBoss(eng, e, d)
     }
 }
 

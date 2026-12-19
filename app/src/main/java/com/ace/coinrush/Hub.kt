@@ -220,6 +220,7 @@ fun HubScreen(ctl: AppController) {
     val claimQ = Content.questById(save.claimQuest)
     val offer = if (gone) null else Content.offerQuest(save)
     val accent = if (gone) Color(0xFFFF5C7A) else Color(0xFF35E0C8)
+    var ngSheet by remember { mutableStateOf(false) }
     var claimBurst by remember { mutableIntStateOf(0) }
     var claimLine by remember { mutableStateOf("") }
     var claimCol by remember { mutableStateOf(0xFFB07CFF) }
@@ -347,6 +348,36 @@ fun HubScreen(ctl: AppController) {
                             }
                             Spacer(Modifier.height(6.dp))
                         }
+                        // Daily challenge and weekly hunt
+                        Daily.ensureWeek(save, ctl.todayKey())
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            val dailyDone = Daily.doneToday(save, ctl.todayKey())
+                            NeonButton(if (dailyDone) "DAILY DONE" else "DAILY CHALLENGE", Color(0xFF57E389), { ctl.launchDaily() }, fontSize = 11.sp)
+                            Text(
+                                "Streak " + save.dailyStreak + "  -  reward " + Daily.rewardForStreak(save.dailyStreak + (if (dailyDone) 0 else 1)) + " coins",
+                                color = Color(0xFF9FB2B6), fontSize = 10.sp
+                            )
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                "WEEKLY HUNT: " + save.weeklyKills + "/" + Daily.WEEKLY_TARGET + " foes" +
+                                    (if (save.weeklyClaimed) "  -  cleared, +" + Daily.WEEKLY_REWARD + " coins claimed" else "  -  finish for " + Daily.WEEKLY_REWARD + " coins"),
+                                color = if (save.weeklyClaimed) Color(0xFF57E389) else Color(0xFFFFE08A), fontSize = 10.sp, fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (save.finalCleared && !save.ngPlus) {
+                                NeonButton("START NEW GAME+", Color(0xFFFF5C7A), { ngSheet = true }, fontSize = 11.sp)
+                            } else if (save.ngPlus) {
+                                Text("NEW GAME+ ACTIVE - " + NgPlus.byId(save.ngDifficulty).label, color = Color(0xFFFF5C7A), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
+                            NeonButton("STORY LOG", Color(0xFF35E0C8), { ctl.go(Screen.LORE) }, fontSize = 11.sp)
+                            NeonButton("BESTIARY", Color(0xFFFF7A3C), { ctl.go(Screen.BESTIARY) }, fontSize = 11.sp)
+                            NeonButton("AWARDS", Color(0xFFFFE08A), { ctl.go(Screen.ACHIEVEMENTS) }, fontSize = 11.sp)
+                        }
+                        Spacer(Modifier.height(4.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Glyph("key", if (save.keyCount() > 0) Color(0xFFFFB84D) else Color(0xFF44565B), 18.dp)
                             Spacer(Modifier.width(6.dp))
@@ -364,6 +395,7 @@ fun HubScreen(ctl: AppController) {
                 }
             }
         }
+        if (ngSheet) NgPlusSheet(ctl) { ngSheet = false }
         if (claimLine.isNotEmpty()) {
             ClaimBurstOverlay(claimBurst, claimLine, c(claimCol)) { claimLine = "" }
         }

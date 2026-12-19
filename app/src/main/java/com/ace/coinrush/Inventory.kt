@@ -142,6 +142,15 @@ fun InventoryScreen(ctl: AppController) {
                 NeonButton("HUB", Color(0xFFB07CFF), { ctl.go(Screen.HUB) }, fontSize = 11.sp)
                 NeonButton("MENU", Color(0xFF9FB2B6), { ctl.go(Screen.MENU) }, fontSize = 11.sp)
                 NeonButton("SHOP", Color(0xFFFFB84D), { ctl.go(Screen.SHOP) }, fontSize = 11.sp)
+                if (Swords.masterReady(save)) {
+                    NeonButton("MERGE THE FIVE", Color(0xFFFFE08A), {
+                        if (ctl.mergeMasterSword()) {
+                            Sound.play("merge")
+                            ctl.notifyToast("MASTER SWORD FORGED")
+                            ctl.touch()
+                        }
+                    }, fontSize = 11.sp)
+                }
                 Spacer(Modifier.weight(1f))
                 val eqRel = Relics.bySaveName(save.equippedRelic)
                 Text(
@@ -167,9 +176,9 @@ private fun equippedSwordOf(save: SaveData): SwordSpec {
 fun HeroPreviewCard(save: SaveData, ch: CharSpec, sw: SwordSpec) {
     val eqRel = Relics.bySaveName(save.equippedRelic)
     val swDmg = if (sw.id == "master") {
-        (if (save.masterEnchanted) 52f else 34f) * Content.edgeMul(save)
+        (if (save.masterEnchanted) 52f else 34f) * Swords.edgeMul(save, "master")
     } else {
-        Content.swordDamage(sw, save) * if (save.masterSword && save.masterEnchanted) 1.1f else 1f
+        sw.base * Swords.edgeMul(save, sw.id) * if (save.masterSword && save.masterEnchanted) 1.1f else 1f
     }
     val hpShown = ((ch.hp + save.bonusHp).toFloat() * (if (eqRel?.id == "forest") 1.25f else 1f)).toInt()
     val trans = rememberPulse()
@@ -207,11 +216,11 @@ fun HeroPreviewCard(save: SaveData, ch: CharSpec, sw: SwordSpec) {
                 }
             }
             Spacer(Modifier.height(6.dp))
-            Text("SHOP TIERS (3 TRACKS)", color = Color(0xFF7E9296), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            Text("BLADE TRACKS", color = Color(0xFF7E9296), fontSize = 9.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(2.dp))
-            TierStars("DMG", save.upgDmg, Color(0xFF5C9DFF))
-            TierStars("SPD", save.upgSpd, Color(0xFF35E0C8))
-            TierStars("RNG", save.upgRng, Color(0xFFB07CFF))
+            for (tid in Swords.tracksOf(sw.id)) {
+                SwordTrackRow(trackLabel(tid), Swords.tierOf(save, sw.id, tid), Swords.track(tid)?.color ?: 0xFF8FA3A8)
+            }
             Spacer(Modifier.height(6.dp))
             Box(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xCC0A1418))
@@ -261,15 +270,41 @@ fun TierStars(label: String, tier: Int, color: Color) {
     }
 }
 
+fun trackLabel(id: String): String = when (id) {
+    "edge" -> "DMG"
+    "draw" -> "SPD"
+    "reach" -> "RNG"
+    "crit" -> "CRIT"
+    "leech" -> "LIFE"
+    else -> "KNOCK"
+}
+
+@Composable
+fun SwordTrackRow(label: String, tier: Int, color: Long) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 1.dp)) {
+        Text(label, color = Color(0xFF9FB2B6), fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.width(38.dp))
+        Canvas(Modifier.weight(1f).height(8.dp)) {
+            val step = size.width / 5f
+            var i = 0
+            while (i < 5) {
+                drawRect(if (i < tier) c(color) else Color(0xFF223034), Offset(i * step + 1f, 1f), Size(step - 2f, size.height - 2f))
+                i++
+            }
+        }
+        Spacer(Modifier.width(3.dp))
+        Text(tier.toString() + "/5", color = if (tier >= 5) Color(0xFFFFE08A) else Color(0xFF8FA3A8), fontSize = 8.sp, maxLines = 1)
+    }
+}
+
 @Composable
 fun InvSwordCard(ctl: AppController, id: String, index: Int, active: Boolean, canDiscard: Boolean, onDiscard: () -> Unit) {
     val save = ctl.save
     val sw = Content.sword(id)
     val col = c(sw.color)
     val dmg = if (id == "master") {
-        (if (save.masterEnchanted) 52f else 34f) * Content.edgeMul(save)
+        (if (save.masterEnchanted) 52f else 34f) * Swords.edgeMul(save, "master")
     } else {
-        Content.swordDamage(sw, save) * if (save.masterSword && save.masterEnchanted) 1.1f else 1f
+        sw.base * Swords.edgeMul(save, id) * if (save.masterSword && save.masterEnchanted) 1.1f else 1f
     }
     val pulse = rememberPulse()
     Box(
@@ -279,38 +314,42 @@ fun InvSwordCard(ctl: AppController, id: String, index: Int, active: Boolean, ca
             .border(if (active) 2.dp else 1.dp, if (active) col.copy(alpha = 0.7f + 0.3f * pulse) else Color(0x44506A70), RoundedCornerShape(14.dp))
             .padding(8.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            SwordArt(id, col, Modifier.size(42.dp))
-            Spacer(Modifier.width(7.dp))
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(sw.name, color = col, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
-                    if (active) {
-                        Spacer(Modifier.width(5.dp))
-                        Box(
-                            Modifier.clip(RoundedCornerShape(5.dp)).background(Color(0x2E57E389)).padding(horizontal = 4.dp, vertical = 1.dp)
-                        ) {
-                            Text("EQUIPPED", color = Color(0xFF57E389), fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Column(Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SwordArt(id, col, Modifier.size(40.dp))
+                Spacer(Modifier.width(7.dp))
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(sw.name, color = col, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+                        if (active) {
+                            Spacer(Modifier.width(5.dp))
+                            Box(
+                                Modifier.clip(RoundedCornerShape(5.dp)).background(Color(0x2E57E389)).padding(horizontal = 4.dp, vertical = 1.dp)
+                            ) {
+                                Text("EQUIPPED", color = Color(0xFF57E389), fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            }
                         }
                     }
+                    Text(sw.desc, color = Color(0xFF8FA3A8), fontSize = 9.sp, lineHeight = 11.sp)
+                    Text("Hit " + fmt1(dmg) + "  -  " + Swords.elemOf(id).label, color = Color(0xFFCFE0E4), fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 }
-                Text(sw.desc, color = Color(0xFF8FA3A8), fontSize = 9.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                Text("Hit " + fmt1(dmg) + " - upgrades apply", color = Color(0xFFCFE0E4), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                Spacer(Modifier.height(2.dp))
-                TierStars("DMG", save.upgDmg, Color(0xFF5C9DFF))
-                TierStars("SPD", save.upgSpd, Color(0xFF35E0C8))
-                TierStars("RNG", save.upgRng, Color(0xFFB07CFF))
             }
-            Spacer(Modifier.width(4.dp))
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (!active) {
-                    NeonButton("EQUIP", Color(0xFF35E0C8), {
-                        ctl.save.activeSword = index
-                        ctl.touch()
-                    }, fontSize = 9.sp)
-                }
-                if (canDiscard) {
-                    NeonButton("THROW AWAY", Color(0xFFFF5C7A), onDiscard, fontSize = 8.sp)
+            Spacer(Modifier.height(3.dp))
+            for (tid in Swords.tracksOf(id)) {
+                SwordTrackRow(trackLabel(tid), Swords.tierOf(save, id, tid), Swords.track(tid)?.color ?: 0xFF8FA3A8)
+            }
+            if (!active || canDiscard) {
+                Spacer(Modifier.height(5.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    if (!active) {
+                        NeonButton("EQUIP", Color(0xFF35E0C8), {
+                            ctl.save.activeSword = index
+                            ctl.touch()
+                        }, fontSize = 9.sp, modifier = Modifier.weight(1f))
+                    }
+                    if (canDiscard) {
+                        NeonButton("THROW AWAY", Color(0xFFFF5C7A), onDiscard, fontSize = 8.sp, modifier = Modifier.weight(1f))
+                    }
                 }
             }
         }
@@ -485,7 +524,7 @@ private fun DrawScope.drawSwordEmblem(id: String, col: Color, cx: Float, cy: Flo
     }
 }
 
-private fun DrawScope.drawRelicEmblem(id: String, col: Color, cx: Float, cy: Float, r: Float) {
+fun DrawScope.drawRelicEmblem(id: String, col: Color, cx: Float, cy: Float, r: Float) {
     drawCircle(col.copy(alpha = 0.15f), radius = r, center = Offset(cx, cy))
     drawCircle(col.copy(alpha = 0.35f), radius = r, center = Offset(cx, cy), style = Stroke(1.6f))
     val rr = r * 0.62f

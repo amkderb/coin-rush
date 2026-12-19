@@ -20,8 +20,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -48,6 +50,8 @@ fun GameScreen(ctl: AppController) {
         return
     }
     LaunchedEffect(eng) {
+        Sound.sync(ctl.save)
+        Sound.startMusic(eng.spec.world)
         var last = 0L
         while (isActive) {
             withFrameNanos { now ->
@@ -60,14 +64,17 @@ fun GameScreen(ctl: AppController) {
             }
         }
     }
+    DisposableEffect(eng) {
+        onDispose { Sound.stopMusic() }
+    }
     var showQuest by remember { mutableStateOf(false) }
     val fxCache = remember(eng) { RenderCache() }
+    val btnS = ctl.save.btnScale
+    val bandH = (72f * maxOf(1f, btnS)).dp
     Box(Modifier.fillMaxSize().background(Color(0xFF05090C))) {
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 Canvas(Modifier.fillMaxSize()) {
-                    val frameTick = eng.tick
-                    val frameState = eng.state
                     drawGame(eng, fxCache)
                     drawEnemyBars(eng)
                     drawHudBig(eng, fxCache)
@@ -87,8 +94,11 @@ fun GameScreen(ctl: AppController) {
                         }
                     }
                 }
+                if (eng.spec.id == 1 && !ctl.save.tutorialDone && eng.state == GameState.PLAY) {
+                    TutorialHint(ctl, eng, Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp))
+                }
             }
-            GameControls(eng, CONTROLS_BAND_HEIGHT)
+            GameControls(eng, bandH)
         }
         if (showQuest) {
             QuestPopup(ctl, eng) { showQuest = false }
@@ -103,6 +113,37 @@ fun GameScreen(ctl: AppController) {
 }
 
 @Composable
+fun TutorialHint(ctl: AppController, eng: GameEngine, modifier: Modifier = Modifier) {
+    val step = eng.tutorialStep
+    val title = when (step) {
+        0 -> "MOVE"
+        1 -> "JUMP"
+        2 -> "ATTACK"
+        else -> "ELEMENTS & THE FORGE"
+    }
+    val body = when (step) {
+        0 -> "Hold LEFT / RIGHT to run through the Ashen Gate."
+        1 -> "Tap JUMP to leap gaps. Hold toward a ledge to land on it."
+        2 -> "Hold ATTACK to swing your blade. Every sword has its own element."
+        else -> "Each blade carries an element: WEAK hits deal x2, IMMUNE hits deal x0.45. Spend coins in THE FORGE to upgrade each sword. Special chests hide off the trail."
+    }
+    Panel(modifier.width(if (step == 3) 420.dp else 300.dp)) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("TUTORIAL  " + (step + 1).coerceAtMost(4) + "/4  -  " + title, color = Color(0xFF35E0C8), fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+            Spacer(Modifier.height(4.dp))
+            Text(body, color = Color(0xFFE8F4F3), fontSize = 11.sp, textAlign = TextAlign.Center, lineHeight = 15.sp)
+            if (step >= 3) {
+                Spacer(Modifier.height(8.dp))
+                NeonButton("GOT IT", Color(0xFF35E0C8), {
+                    ctl.save.tutorialDone = true
+                    ctl.touch()
+                }, fontSize = 12.sp)
+            }
+        }
+    }
+}
+
+@Composable
 fun StarButton(onClick: () -> Unit) {
     val isrc = remember { MutableInteractionSource() }
     Box(
@@ -110,7 +151,7 @@ fun StarButton(onClick: () -> Unit) {
             .size(48.dp)
             .background(Color(0x55203034), CircleShape)
             .border(1.5.dp, Color(0x66FFE27A), CircleShape)
-            .clickable(interactionSource = isrc, indication = null) { onClick() },
+            .clickable(interactionSource = isrc, indication = null) { Sound.play("click"); onClick() },
         contentAlignment = Alignment.Center
     ) {
         Glyph("star", Color(0xBBFFE27A), 24.dp)
@@ -125,7 +166,7 @@ fun SmallIconButton(glyph: String, color: Color, onClick: () -> Unit) {
             .size(40.dp)
             .background(Color(0x88101A1E), CircleShape)
             .border(1.dp, color.copy(alpha = 0.5f), CircleShape)
-            .clickable(interactionSource = isrc, indication = null) { onClick() },
+            .clickable(interactionSource = isrc, indication = null) { Sound.play("click"); onClick() },
         contentAlignment = Alignment.Center
     ) {
         Glyph(glyph, color, 18.dp)
@@ -134,6 +175,27 @@ fun SmallIconButton(glyph: String, color: Color, onClick: () -> Unit) {
 
 @Composable
 fun GameControls(eng: GameEngine, bandHeight: Dp) {
+    val s = eng.ctl.save.btnScale.coerceIn(0.8f, 1.2f)
+    val lefty = eng.ctl.save.leftHanded
+    val moveRow: @Composable () -> Unit = {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy((12 * s).dp),
+            verticalAlignment = Alignment.Bottom
+        ) {
+            ControlButton("left", (58 * s).dp, Color(0xFF9FB2B6), { eng.inLeft = true }, { eng.inLeft = false })
+            ControlButton("right", (58 * s).dp, Color(0xFF9FB2B6), { eng.inRight = true }, { eng.inRight = false })
+        }
+    }
+    val actRow: @Composable () -> Unit = {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy((10 * s).dp),
+            verticalAlignment = Alignment.Bottom
+        ) {
+            ControlButton("sprint", (48 * s).dp, c(eng.world.accent), { eng.inSprint = true }, { eng.inSprint = false })
+            ControlButton("jump", (58 * s).dp, Color(0xFF9FB2B6), { eng.jumpQueued = true }, {})
+            ControlButton("attack", (64 * s).dp, c(Content.char(eng.ctl.save.character).c1), { eng.inAttack = true }, { eng.inAttack = false }, filled = true)
+        }
+    }
     Box(
         Modifier
             .fillMaxWidth()
@@ -141,22 +203,12 @@ fun GameControls(eng: GameEngine, bandHeight: Dp) {
             .background(Brush.verticalGradient(listOf(Color(0xD9050A0C), Color(0xF7050A0C))))
     ) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(c(eng.world.accent).copy(alpha = 0.6f)))
-        Row(
-            modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 5.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.Bottom
-        ) {
-            ControlButton("left", 58.dp, Color(0xFF9FB2B6), { eng.inLeft = true }, { eng.inLeft = false })
-            ControlButton("right", 58.dp, Color(0xFF9FB2B6), { eng.inRight = true }, { eng.inRight = false })
-        }
-        Row(
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 5.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.Bottom
-        ) {
-            ControlButton("sprint", 48.dp, c(eng.world.accent), { eng.inSprint = true }, { eng.inSprint = false })
-            ControlButton("jump", 58.dp, Color(0xFF9FB2B6), { eng.jumpQueued = true }, {})
-            ControlButton("attack", 64.dp, c(Content.char(eng.ctl.save.character).c1), { eng.inAttack = true }, { eng.inAttack = false }, filled = true)
+        if (!lefty) {
+            Box(Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 5.dp)) { moveRow() }
+            Box(Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 5.dp)) { actRow() }
+        } else {
+            Box(Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 5.dp)) { moveRow() }
+            Box(Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 5.dp)) { actRow() }
         }
     }
 }
@@ -221,53 +273,88 @@ fun Scrim(content: @Composable () -> Unit) {
 }
 
 @Composable
-fun PauseOverlay(ctl: AppController, eng: GameEngine) {
+fun ConfirmAsk(title: String, body: String, confirmLabel: String, color: Color, onYes: () -> Unit, onNo: () -> Unit) {
     Scrim {
-        Panel(Modifier.width(380.dp)) {
+        Panel(Modifier.width(320.dp)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("PAUSED", color = Color(0xFF35E0C8), fontSize = 24.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    "Sword: " + eng.equippedSword().name + "   -   Keys " + ctl.save.keyCount() + "/5",
-                    color = Color(0xFFFFE08A), fontSize = 11.sp
-                )
+                Text(title, color = color, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(6.dp))
+                Text(body, color = Color(0xFFCFE0E4), fontSize = 11.sp, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(10.dp))
-                if (ctl.save.swords.size > 1 || ctl.save.masterSword) {
-                    Text("SWITCH SWORD", color = Color(0xFF7E9296), fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(4.dp))
-                    SwordSwapRow(ctl)
-                    Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    NeonButton("CANCEL", Color(0xFF9FB2B6), onNo, fontSize = 12.sp)
+                    NeonButton(confirmLabel, color, onYes, fontSize = 12.sp)
                 }
-                NeonButton("RESUME", Color(0xFF35E0C8), { eng.state = GameState.PLAY }, Modifier.fillMaxWidth())
-                Spacer(Modifier.height(8.dp))
-                NeonButton("RESTART LEVEL", Color(0xFFFFB84D), { eng.restartLevel() }, Modifier.fillMaxWidth())
-                Spacer(Modifier.height(8.dp))
-                NeonButton("QUIT TO WORLD MAP", Color(0xFFFF5C7A), {
-                    ctl.touch()
-                    ctl.leaveLevel()
-                    ctl.openMap()
-                }, Modifier.fillMaxWidth())
             }
         }
     }
 }
 
 @Composable
-fun SwordSwapRow(ctl: AppController) {
-    val save = ctl.save
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        for (i in save.swords.indices) {
-            val sw = Content.sword(save.swords[i].id)
-            SwordChip(sw.name, i == save.activeSword) {
-                save.activeSword = i
-                ctl.touch()
+fun PauseOverlay(ctl: AppController, eng: GameEngine) {
+    var confirm by remember { mutableStateOf("") }
+    if (confirm == "restart") {
+        ConfirmAsk("RESTART LEVEL?", "All progress in this run is lost, including coins picked up on the way.", "RESTART", Color(0xFFFFB84D), {
+            confirm = ""
+            eng.restartLevel()
+        }, { confirm = "" })
+        return
+    }
+    if (confirm == "quit") {
+        ConfirmAsk("QUIT TO WORLD MAP?", "This run ends now. Coins you picked up stay in your pouch.", "QUIT", Color(0xFFFF5C7A), {
+            confirm = ""
+            ctl.touch()
+            ctl.leaveLevel()
+            ctl.openMap()
+        }, { confirm = "" })
+        return
+    }
+    Scrim {
+        Panel(Modifier.width(420.dp).padding(vertical = 2.dp)) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("PAUSED", color = Color(0xFF35E0C8), fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+                Text(
+                    "Sword: " + eng.equippedSword().name + "   -   Keys " + ctl.save.keyCount() + "/5   -   Coins " + ctl.save.coins,
+                    color = Color(0xFFFFE08A), fontSize = 10.sp
+                )
+                if (ctl.save.swords.size > 1 || ctl.save.masterSword) {
+                    Spacer(Modifier.height(5.dp))
+                    Text("SWITCH SWORD", color = Color(0xFF7E9296), fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(3.dp))
+                    SwordSwapGrid(ctl)
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    NeonButton("RESUME", Color(0xFF35E0C8), { eng.state = GameState.PLAY }, Modifier.weight(1f), fontSize = 12.sp)
+                    NeonButton("RESTART", Color(0xFFFFB84D), { confirm = "restart" }, Modifier.weight(1f), fontSize = 12.sp)
+                    NeonButton("QUIT", Color(0xFFFF5C7A), { confirm = "quit" }, Modifier.weight(1f), fontSize = 12.sp)
+                }
             }
         }
-        if (save.masterSword) {
-            SwordChip(if (save.masterEnchanted) "Master+" else "Master", save.activeSword < 0) {
-                save.activeSword = -1
-                ctl.touch()
+    }
+}
+
+@Composable
+fun SwordSwapGrid(ctl: AppController) {
+    val save = ctl.save
+    val names = ArrayList<Pair<String, Int>>()
+    for (i in save.swords.indices) names.add(Content.sword(save.swords[i].id).name to i)
+    if (save.masterSword) names.add((if (save.masterEnchanted) "Master+" else "Master") to -1)
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        var i = 0
+        while (i < names.size) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                for (k in 0 until 3) {
+                    if (i + k < names.size) {
+                        val (nm, idx) = names[i + k]
+                        SwordChip(nm, idx == save.activeSword) {
+                            save.activeSword = idx
+                            ctl.touch()
+                        }
+                    }
+                }
             }
+            i += 3
         }
     }
 }
@@ -277,17 +364,34 @@ fun SwordChip(name: String, active: Boolean, onClick: () -> Unit) {
     val isrc = remember { MutableInteractionSource() }
     Box(
         Modifier
-            .background(if (active) Color(0xEE35E0C8) else Color(0x66101A1E), RoundedCornerShape(8.dp))
-            .border(1.dp, if (active) Color(0xFF9FF7EA) else Color(0x55405A60), RoundedCornerShape(8.dp))
-            .clickable(interactionSource = isrc, indication = null) { onClick() }
+            .background(if (active) Color(0xEE35E0C8) else Color(0x66101A1E), RoundedCornerShape(4.dp))
+            .border(1.dp, if (active) Color(0xFF9FF7EA) else Color(0x55405A60), RoundedCornerShape(4.dp))
+            .clickable(interactionSource = isrc, indication = null) { Sound.play("click"); onClick() }
             .padding(horizontal = 8.dp, vertical = 5.dp)
     ) {
-        Text(name, color = if (active) Color(0xFF04120F) else Color(0xFFCFE0E4), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Text(name, color = if (active) Color(0xFF04120F) else Color(0xFFCFE0E4), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
 @Composable
 fun DeadOverlay(ctl: AppController, eng: GameEngine) {
+    var confirm by remember { mutableStateOf("") }
+    if (confirm == "restart") {
+        ConfirmAsk("RESTART LEVEL?", "Start again from the first room of this stage.", "RESTART", Color(0xFFFFB84D), {
+            confirm = ""
+            eng.restartLevel()
+        }, { confirm = "" })
+        return
+    }
+    if (confirm == "quit") {
+        ConfirmAsk("QUIT TO WORLD MAP?", "Leave this stage and keep what you collected.", "QUIT", Color(0xFFFF5C7A), {
+            confirm = ""
+            ctl.touch()
+            ctl.leaveLevel()
+            ctl.openMap()
+        }, { confirm = "" })
+        return
+    }
     Scrim {
         Panel(Modifier.width(340.dp)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -297,13 +401,9 @@ fun DeadOverlay(ctl: AppController, eng: GameEngine) {
                 Spacer(Modifier.height(14.dp))
                 NeonButton("RETRY FROM CHECKPOINT", Color(0xFF35E0C8), { eng.respawn() }, Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
-                NeonButton("RESTART LEVEL", Color(0xFFFFB84D), { eng.restartLevel() }, Modifier.fillMaxWidth())
+                NeonButton("RESTART LEVEL", Color(0xFFFFB84D), { confirm = "restart" }, Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
-                NeonButton("QUIT TO WORLD MAP", Color(0xFFFF5C7A), {
-                    ctl.touch()
-                    ctl.leaveLevel()
-                    ctl.openMap()
-                }, Modifier.fillMaxWidth())
+                NeonButton("QUIT TO WORLD MAP", Color(0xFFFF5C7A), { confirm = "quit" }, Modifier.fillMaxWidth())
             }
         }
     }
@@ -312,6 +412,12 @@ fun DeadOverlay(ctl: AppController, eng: GameEngine) {
 @Composable
 fun ClearedOverlay(ctl: AppController, eng: GameEngine) {
     val save = ctl.save
+    val isFinal = eng.spec.id == Content.FINAL_ID
+    val isEndless = eng.spec.id == Content.ENDLESS_ID
+    val isDaily = eng.spec.id == Daily.ID
+    val nextId = eng.spec.id + 1
+    val canNext = !isFinal && !isEndless && !isDaily && eng.spec.id < 50 && nextId <= save.unlockedLevel
+    val bestScore = save.bestScores[eng.spec.id] ?: eng.score
     LaunchedEffect(eng) {
         val prev = save.bestCoins[eng.spec.id] ?: 0
         if (eng.coinsRun > prev) {
@@ -319,26 +425,34 @@ fun ClearedOverlay(ctl: AppController, eng: GameEngine) {
             ctl.touch()
         }
     }
-    val isFinal = eng.spec.id == Content.FINAL_ID
-    val isEndless = eng.spec.id == Content.ENDLESS_ID
-    val nextId = eng.spec.id + 1
-    val canNext = !isFinal && !isEndless && eng.spec.id < 50 && nextId <= save.unlockedLevel
     Scrim {
         Panel(Modifier.width(440.dp)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    if (isFinal) "THE STORY ENDS" else if (isEndless) "ENDLESS TRIAL CLEARED" else "STAGE CLEAR",
-                    color = Color(0xFFFFE08A), fontSize = 26.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif
+                    if (isFinal) "THE STORY ENDS" else if (isEndless) "ENDLESS TRIAL CLEARED" else if (isDaily) "DAILY CHALLENGE CLEARED" else "STAGE CLEAR",
+                    color = Color(0xFFFFE08A), fontSize = 24.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif
                 )
-                Text(MapContent.stageLabel(eng.spec) + " - " + eng.spec.title, color = Color(0xFFCFE0E4), fontSize = 13.sp)
-                Spacer(Modifier.height(8.dp))
+                Text(MapContent.stageLabel(eng.spec) + " - " + eng.spec.title, color = Color(0xFFCFE0E4), fontSize = 12.sp)
+                Spacer(Modifier.height(6.dp))
                 val secs = eng.time.toInt()
                 val mm = secs / 60
                 val ss = secs % 60
                 Text(
                     "Coins +" + eng.coinsRun + "   -   Foes " + eng.kills + "   -   Time " + mm + ":" + (if (ss < 10) "0" else "") + ss,
-                    color = Color(0xFFFFE08A), fontSize = 13.sp, fontWeight = FontWeight.Bold
+                    color = Color(0xFFFFE08A), fontSize = 12.sp, fontWeight = FontWeight.Bold
                 )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "STYLE x" + eng.maxCombo + "   -   SCORE " + eng.score + "   -   BEST " + bestScore,
+                    color = Color(0xFF9FF7EA), fontSize = 12.sp, fontWeight = FontWeight.Bold
+                )
+                if (isEndless) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "DEPTH " + save.endlessDepth + "   -   RANK " + endlessRank(save.endlessDepth) + (if (eng.endlessBonus > 0) "   -   MILESTONE +" + eng.endlessBonus + " COINS" else ""),
+                        color = Color(0xFFFFB84D), fontSize = 11.sp, fontWeight = FontWeight.Bold
+                    )
+                }
                 if (eng.keysGot > 0) {
                     Spacer(Modifier.height(6.dp))
                     Text(
@@ -362,12 +476,12 @@ fun ClearedOverlay(ctl: AppController, eng: GameEngine) {
                     )
                 }
                 if (eng.questTitleDone.isNotEmpty()) {
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(6.dp))
                     Text("QUEST COMPLETE", color = Color(0xFF57E389), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     Text(eng.questTitleDone, color = Color(0xFF57E389), fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                     Text(eng.questDoneLine, color = Color(0xFF9FB2B6), fontSize = 10.sp, textAlign = TextAlign.Center)
                 }
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(10.dp))
                 if (save.betrayalPending) {
                     Text("VESPER has turned. He will not answer again.", color = Color(0xFFFF5C7A), fontSize = 11.sp, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(6.dp))

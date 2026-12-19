@@ -111,6 +111,27 @@ fun DrawScope.drawHudBig(e: GameEngine, cache: RenderCache) {
             k++
         }
 
+        // equipped relic icon on the HUD
+        val eqRel = e.relic
+        if (eqRel != null) {
+            drawRelicEmblem(eqRel.id, c(eqRel.color), hudW - 44f, 86f, 16f)
+        }
+        if (e.relicProcT > 0f && e.relicProc.isNotEmpty()) {
+            val a = (e.relicProcT / 1.5f).coerceIn(0f, 1f)
+            val yy = 148f - (1f - a) * 10f
+            val tw = pixelTextWidth(e.relicProc, 15f) + 14f
+            pxFrame(50f, yy - 17f, tw, 21f, c(eqRel?.color ?: 0xFFFFE27A).copy(alpha = a * 0.8f), Color(0xCC0A1418).copy(alpha = a * 0.8f), 2f)
+            drawStr(e.relicProc, 56f, yy, 15f, Color(0xFFFFE27A).copy(alpha = a), 0, true)
+        }
+
+        // combo counter
+        if (e.combo >= 2 && e.comboT > 0f) {
+            val a = (e.comboT / 2.2f).coerceIn(0f, 1f)
+            val txt = "COMBO x" + e.combo
+            drawStr(txt, 16f, 132f, 18f, Color(0xFFFFE27A).copy(alpha = 0.55f + 0.45f * a), 0, true)
+            drawStr("STYLE +" + (e.combo * 25), 16f, 150f, 11f, Color(0xFF9FF7EA).copy(alpha = a), 0, false)
+        }
+
         val b = e.boss
         if (b != null && b.alive && b.active) {
             val enter = clampf((1f - e.bossIntroT) * 2.2f, 0f, 1f)
@@ -119,6 +140,10 @@ fun DrawScope.drawHudBig(e: GameEngine, cache: RenderCache) {
             val by = 110f
             val ba = 0.35f + 0.65f * enter
             drawStr(e.bossName(b.kind), hudW * 0.5f, by, 19f, Color(0xFFFFE6EA).copy(alpha = ba), 1, true)
+            if (b.kind.weak != Elem.NONE || b.kind.elem != Elem.NONE) {
+                val line = "WEAK: " + b.kind.weak.label + "   IMMUNE: " + b.kind.elem.label
+                drawStr(line, hudW * 0.5f, by - 14f, 10f, c(b.kind.weak.tint).copy(alpha = ba), 1, false)
+            }
             pxFrame(bx - 3f, by + 8f, bw + 6f, 20f, Color(0xCC3A4A50).copy(alpha = ba), Color(0xE60A1418).copy(alpha = ba), 2f)
             val bseg = 26
             val blit = ((b.hp / b.maxHp).coerceIn(0f, 1f) * bseg).toInt()

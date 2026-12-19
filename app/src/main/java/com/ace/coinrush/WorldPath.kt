@@ -245,6 +245,11 @@ private fun PathScroll(
                         val label = if (l.kind == LevelKind.BOSS) "WORLD BOSS" else "MINI BOSS"
                         drawStr(label, p.x, p.y + r + 26f * u, 9f * u, if (isOpen) col else Color(0xFF6F8388), 1, true)
                     }
+                    val bt = save.bestTimes[l.id]
+                    if (bt != null) {
+                        val ty = if (l.kind == LevelKind.MINI || l.kind == LevelKind.BOSS) p.y + r + 39f * u else p.y + r + 23f * u
+                        drawStr(fmtTime(bt), p.x, ty, 8f * u, Color(0xFFCFE0E4), 1, false)
+                    }
                 }
 
                 drawBossGate(gate.x, gate.y, allDone, t, Color(0xFFFFB84D), u)
@@ -367,9 +372,18 @@ private fun NodePreview(ctl: AppController, save: SaveData, w: WorldSpec, spec: 
                         "Clear the level before it on the trail first.",
                         color = Color(0xFFCFE0E4), fontSize = 11.sp, textAlign = TextAlign.Center
                     )
-                    else -> SpringPlay(true, col) {
-                        ctl.launchLevel(spec.id)
-                        onClose()
+                    else -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        SpringPlay(true, col) {
+                            ctl.launchLevel(spec.id)
+                            onClose()
+                        }
+                        if (done && spec.kind == LevelKind.BOSS) {
+                            Spacer(Modifier.height(6.dp))
+                            NeonButton("REFIGHT BOSS", Color(0xFFFFB84D), {
+                                ctl.launchLevel(spec.id)
+                                onClose()
+                            }, fontSize = 12.sp)
+                        }
                     }
                 }
                 Spacer(Modifier.height(10.dp))

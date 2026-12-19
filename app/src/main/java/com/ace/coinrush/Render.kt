@@ -58,8 +58,14 @@ fun DrawScope.drawGame(e: GameEngine, cache: RenderCache) {
         }
         drawCoinFlies(e, camX)
         if (e.hitFlash > 0f) {
-            val a = (e.hitFlash * 110f).toInt().coerceIn(0, 130)
+            val mul = if (e.ctl.save.reduceFlash) 0.22f else 1f
+            val a = (e.hitFlash * 110f * mul).toInt().coerceIn(0, 130)
             drawRect(Color(255, 255, 255, a), topLeft = Offset.Zero, size = Size(viewW, VIEW_H))
+        }
+        if (e.pFlash > 0f) {
+            val mul = if (e.ctl.save.reduceFlash) 0.3f else 1f
+            val a = (e.pFlash * 70f * mul).toInt().coerceIn(0, 80)
+            drawRect(Color(255, 40, 60, a), topLeft = Offset.Zero, size = Size(viewW, VIEW_H))
         }
     }
 }
@@ -78,6 +84,7 @@ private fun DrawScope.drawWorld(e: GameEngine, camX: Float, viewW: Float) {
         i++
     }
     drawHazards(e, left, right)
+    drawBreakables(e, left, right)
     drawThrown(e, w, left, right)
     drawCheckpoints(e, left, right)
     drawExit(e, left, right)
@@ -94,6 +101,40 @@ private fun DrawScope.drawWorld(e: GameEngine, camX: Float, viewW: Float) {
     drawParticles(e)
     drawRings(e)
     drawFloatTexts(e)
+}
+
+private fun DrawScope.drawBreakables(e: GameEngine, left: Float, right: Float) {
+    val w = e.world
+    val stone = c(w.stone)
+    val stoneTop = c(w.stoneTop)
+    val accent = c(w.accent)
+    for (b in e.breakables) {
+        if (!b.alive) continue
+        if (b.x + b.w < left || b.x > right) continue
+        val x = floor(b.x)
+        val y = floor(b.y)
+        if (b.chest) {
+            val gold = if (b.secret) Color(0xFFFFE08A) else Color(0xFFFFB84D)
+            val edge = if (b.flash > 0f) Color.White else gold
+            pxRect(Color(0xAA000000), Offset(x + 3f, y + 4f), Size(b.w, b.h))
+            pxRect(stone, Offset(x, y), Size(b.w, b.h))
+            pxFrame(x, y, b.w, b.h, edge, Color(0xFF2A1B0E), 3f)
+            pxRect(gold, Offset(x + 2f, y + b.h * 0.42f), Size(b.w - 4f, b.h * 0.18f))
+            pxRect(Color(0xFF0B0F10), Offset(x + b.w * 0.44f, y + b.h * 0.34f), Size(b.w * 0.12f, b.h * 0.34f))
+            pxRect(edge, Offset(x + 2f, y + 2f), Size(b.w - 4f, 2f))
+            if (b.secret) pxRect(Color.White.copy(alpha = 0.8f), Offset(x + b.w * 0.2f, y + b.h * 0.12f), Size(4f, 4f))
+        } else {
+            val edge = if (b.flash > 0f) Color.White else stoneTop
+            pxRect(Color(0x88000000), Offset(x + 3f, y + 4f), Size(b.w, b.h))
+            pxRect(stone, Offset(x, y), Size(b.w, b.h))
+            pxFrame(x, y, b.w, b.h, edge, stone, 2f)
+            pxRect(stoneTop, Offset(x, y), Size(b.w, 3f))
+            pxRect(accent.copy(alpha = 0.65f), Offset(x + 6f, y + 12f), Size(10f, 2f))
+            pxRect(accent.copy(alpha = 0.65f), Offset(x + 14f, y + 12f), Size(2f, 12f))
+            pxRect(accent.copy(alpha = 0.65f), Offset(x + 22f, y + 24f), Size(8f, 2f))
+            pxRect(accent.copy(alpha = 0.65f), Offset(x + 8f, y + 27f), Size(2f, 8f))
+        }
+    }
 }
 
 private fun DrawScope.drawThrown(e: GameEngine, w: WorldSpec, left: Float, right: Float) {
@@ -345,7 +386,7 @@ private fun DrawScope.drawPlayer(e: GameEngine) {
         val u = e.swingAge.coerceIn(0f, 1f)
         val a0 = -128f
         val a1 = 52f
-        val reach = (66f * ch.reachMul + sw.world * 2f) * Content.reachMul(e.ctl.save)
+        val reach = (66f * ch.reachMul + sw.world * 2f) * Swords.reachMul(e.ctl.save, e.swordId())
         var ang: Float
         var trailStart: Float
         var trailAlpha: Float

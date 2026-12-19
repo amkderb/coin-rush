@@ -9,7 +9,7 @@ const val VIEW_H = 540f
 const val GROUND_Y = 470f
 const val TILE = 48f
 
-enum class Screen { MENU, CHAR_SELECT, WORLDS, HUB, INVENTORY, SHOP, TEXT, ANIM, GAME }
+enum class Screen { MENU, CHAR_SELECT, WORLDS, HUB, INVENTORY, SHOP, TEXT, ANIM, GAME, SETTINGS, LORE, BESTIARY, ACHIEVEMENTS }
 
 enum class LevelKind { NORMAL, MINI, BOSS, FINAL }
 
@@ -163,6 +163,27 @@ class SaveData {
     var masterEnchanted: Boolean = false
     var endlessDepth: Int = 0
     var lastLevel: Int = 0
+    // 2.2 settings, progress records and meta screens
+    var soundOn: Boolean = true
+    var musicOn: Boolean = true
+    var leftHanded: Boolean = false
+    var btnScale: Float = 1f
+    var vibrate: Boolean = true
+    var reduceFlash: Boolean = false
+    var tutorialDone: Boolean = false
+    val bestScores: MutableMap<Int, Int> = mutableMapOf()
+    val seenEnemies: MutableSet<String> = mutableSetOf()
+    val unlockedAch: MutableSet<String> = mutableSetOf()
+    var dailyDate: String = ""
+    var dailyStreak: Int = 0
+    var dailyLastClear: String = ""
+    var weeklyKey: String = ""
+    var weeklyKills: Int = 0
+    var weeklyClaimed: Boolean = false
+    var flagHitlessBoss: Boolean = false
+    var flagCombo5: Boolean = false
+    var ngPlus: Boolean = false
+    var ngDifficulty: String = "normal"
 
     fun activeSwordId(): String {
         if (activeSword < 0 && masterSword) return "master"

@@ -171,20 +171,38 @@ fun MenuScreen(ctl: AppController) {
             ) {
                 NeonButton(if (save.charChosen) "PLAY" else "START", Color(0xFF35E0C8), {
                     if (!save.charChosen) ctl.go(Screen.CHAR_SELECT) else ctl.go(Screen.WORLDS)
-                }, Modifier.fillMaxWidth(0.86f), fontSize = 20.sp)
-                Spacer(Modifier.height(10.dp))
-                NeonButton("QUEST HUB", Color(0xFFB07CFF), { ctl.go(Screen.HUB) }, Modifier.fillMaxWidth(0.78f))
-                Spacer(Modifier.height(10.dp))
-                NeonButton("SHOP", Color(0xFFFFB84D), { ctl.go(Screen.SHOP) }, Modifier.fillMaxWidth(0.78f))
-                Spacer(Modifier.height(10.dp))
-                NeonButton("INVENTORY", Color(0xFF9FB2B6), { ctl.go(Screen.INVENTORY) }, Modifier.fillMaxWidth(0.78f))
-                Spacer(Modifier.height(10.dp))
-                NeonButton("HERO", Color(0xFF8B7CFF), {
-                    ctl.charFrom = Screen.MENU
-                    ctl.go(Screen.CHAR_SELECT)
-                }, Modifier.fillMaxWidth(0.78f))
+                }, Modifier.fillMaxWidth(0.90f), fontSize = 18.sp)
                 Spacer(Modifier.height(6.dp))
-                Text("v" + Content.GAME_VERSION, color = Color(0xFF5C7074), fontSize = 10.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth(0.92f)) {
+                    NeonButton("QUEST HUB", Color(0xFFB07CFF), { ctl.go(Screen.HUB) }, Modifier.weight(1f), fontSize = 11.sp)
+                    NeonButton("SHOP", Color(0xFFFFB84D), { ctl.go(Screen.SHOP) }, Modifier.weight(1f), fontSize = 11.sp)
+                }
+                Spacer(Modifier.height(5.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth(0.92f)) {
+                    NeonButton("INVENTORY", Color(0xFF9FB2B6), { ctl.go(Screen.INVENTORY) }, Modifier.weight(1f), fontSize = 11.sp)
+                    NeonButton("HERO", Color(0xFF8B7CFF), {
+                        ctl.charFrom = Screen.MENU
+                        ctl.go(Screen.CHAR_SELECT)
+                    }, Modifier.weight(1f), fontSize = 11.sp)
+                }
+                Spacer(Modifier.height(5.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth(0.92f)) {
+                    NeonButton(if (Daily.doneToday(save, ctl.todayKey())) "DAILY DONE" else "DAILY", Color(0xFF57E389), {
+                        ctl.launchDaily()
+                    }, Modifier.weight(1f), fontSize = 10.sp)
+                    NeonButton("SETTINGS", Color(0xFF9FB2B6), { ctl.go(Screen.SETTINGS) }, Modifier.weight(1f), fontSize = 10.sp)
+                }
+                Spacer(Modifier.height(5.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth(0.92f)) {
+                    NeonButton("LORE", Color(0xFF35E0C8), { ctl.go(Screen.LORE) }, Modifier.weight(1f), fontSize = 9.sp)
+                    NeonButton("BESTIARY", Color(0xFFFF7A3C), { ctl.go(Screen.BESTIARY) }, Modifier.weight(1f), fontSize = 9.sp)
+                    NeonButton("AWARDS", Color(0xFFFFE08A), { ctl.go(Screen.ACHIEVEMENTS) }, Modifier.weight(1f), fontSize = 9.sp)
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Daily streak " + save.dailyStreak + (if (save.ngPlus) "  -  NEW GAME+" else "") + "  -  v" + Content.GAME_VERSION,
+                    color = Color(0xFF5C7074), fontSize = 9.sp
+                )
             }
         }
     }

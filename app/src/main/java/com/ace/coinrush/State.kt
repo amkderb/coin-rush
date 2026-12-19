@@ -13,10 +13,13 @@ import java.util.Locale
 class AppController(val ctx: Context) {
     init {
         SpriteBank.init(ctx)
+        Sound.init(ctx)
     }
 
-    val save: SaveData = SaveStore.load(ctx)
+    var save: SaveData = SaveStore.load(ctx)
     var version by mutableIntStateOf(0)
+    var achToast by mutableStateOf("")
+    var achToastT by mutableIntStateOf(0)
     var screen by mutableStateOf(Screen.MENU)
     var levelId by mutableIntStateOf(1)
     var script: List<Line> = emptyList()
@@ -45,6 +48,49 @@ class AppController(val ctx: Context) {
 
     fun todayKey(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
+    fun resetSave() {
+        SaveStore.clear(ctx)
+        save = SaveData()
+        engine = null
+        screen = Screen.MENU
+        touch()
+    }
+
+    fun activateNgPlus(): Boolean {
+        if (!save.finalCleared || save.ngPlus) return false
+        save.ngPlus = true
+        touch()
+        return true
+    }
+
+    fun checkAchievements(eng: GameEngine? = null) {
+        if (eng != null) {
+            if (eng.maxCombo >= 5) save.flagCombo5 = true
+            if (eng.hitCount == 0 && eng.spec.kind == LevelKind.BOSS && eng.spec.id < 60) save.flagHitlessBoss = true
+        }
+        val fresh = Achievements.newlyUnlocked(save)
+        if (fresh.isEmpty()) return
+        for (a in fresh) save.unlockedAch.add(a.id)
+        achToast = fresh.joinToString("  ·  ") { a.name }
+        achToastT++
+        touch()
+    }
+
+    fun notifyToast(text: String) {
+        achToast = text
+        achToastT++
+    }
+
+    fun launchDaily() {
+        val spec = Daily.specFor(todayKey())
+        save.attempts[spec.id] = (save.attempts[spec.id] ?: 0) + 1
+        save.lastLevel = spec.id
+        touch()
+        engine = GameEngine(this, spec)
+        script = emptyList()
+        screen = Screen.GAME
+    }
+
     fun onLaunch() {
         val today = todayKey()
         if (save.lastLogin != today) {
@@ -57,6 +103,7 @@ class AppController(val ctx: Context) {
         }
         if (save.loginCount - save.mythicAt >= 5) save.mythicReady = true
         touch()
+        Sound.sync(save)
     }
 
     fun remainingMythicLogins(): Int = (5 - (save.loginCount - save.mythicAt)).coerceAtLeast(0)
@@ -196,6 +243,7 @@ class AppController(val ctx: Context) {
         save.masterSword = true
         save.activeSword = -1
         touch()
+        checkAchievements()
         return true
     }
 

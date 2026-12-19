@@ -104,6 +104,11 @@ fun AppContent(ctl: AppController) {
             Screen.TEXT -> TextCutscene(ctl)
             Screen.ANIM -> AnimCutscene(ctl)
             Screen.GAME -> GameScreen(ctl)
+            Screen.SETTINGS -> SettingsScreen(ctl)
+            Screen.LORE -> LoreScreen(ctl)
+            Screen.BESTIARY -> BestiaryScreen(ctl)
+            Screen.ACHIEVEMENTS -> AchievementsScreen(ctl)
         }
+        ToastHost(ctl)
     }
 }

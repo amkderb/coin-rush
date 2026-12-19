@@ -72,7 +72,7 @@ fun NeonButton(
             .graphicsLayer { scaleX = sc; scaleY = sc }
             .background(if (enabled) Color(0xF20A1418) else Color(0xF20A1013), PX_CORNER)
             .border(3.dp, if (enabled) color.copy(alpha = if (pressed) 1f else 0.8f) else Color(0xFF3A464A), PX_CORNER)
-            .clickable(interactionSource = isrc, indication = null, enabled = enabled) { onClick() }
+            .clickable(interactionSource = isrc, indication = null, enabled = enabled) { Sound.play("click"); onClick() }
             .padding(horizontal = 16.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center
     ) {
