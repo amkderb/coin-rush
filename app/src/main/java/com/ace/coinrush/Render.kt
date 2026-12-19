@@ -44,6 +44,10 @@ class RenderCache {
 }
 
 fun DrawScope.drawGame(e: GameEngine, cache: RenderCache) {
+    // Defensive: read the per-tick snapshot state here too, so this draw scope invalidates
+    // on every simulation tick no matter which caller invokes it.
+    val frameTick = e.tick
+    if (frameTick < 0) return
     val sc = size.height / VIEW_H
     val viewW = size.width / sc
     val camX = (e.camFocus - viewW * 0.40f).coerceIn(0f, maxOf(0f, e.levelW - viewW))
