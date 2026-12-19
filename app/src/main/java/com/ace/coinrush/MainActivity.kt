@@ -10,14 +10,19 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -44,10 +49,41 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onResume() {
+        super.onResume()
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+    }
 }
 
 @Composable
 fun App(ctl: AppController) {
+    val cfg = LocalConfiguration.current
+    val w = cfg.screenWidthDp
+    val h = cfg.screenHeightDp
+    if (h > w) {
+        // Window stayed portrait (rotation locked or ignored by the system):
+        // present the game rotated and full-bleed instead of a letterboxed strip.
+        Box(
+            Modifier.fillMaxSize().background(Color(0xFF05090C)),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                Modifier
+                    .requiredWidth(h.dp)
+                    .requiredHeight(w.dp)
+                    .graphicsLayer { rotationZ = 90f }
+            ) {
+                AppContent(ctl)
+            }
+        }
+    } else {
+        AppContent(ctl)
+    }
+}
+
+@Composable
+fun AppContent(ctl: AppController) {
     val scr = ctl.screen
     val anim = remember { Animatable(1f) }
     LaunchedEffect(scr) {

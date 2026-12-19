@@ -27,12 +27,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.isActive
+
+val CONTROLS_BAND_HEIGHT = 72.dp
 
 @Composable
 fun GameScreen(ctl: AppController) {
@@ -41,41 +46,53 @@ fun GameScreen(ctl: AppController) {
         LaunchedEffect(Unit) { ctl.go(Screen.WORLDS) }
         return
     }
+    // Frame loop: keyed only on the engine, never on pause state, so it keeps
+    // running across pause/resume and always advances with the real frame delta.
     LaunchedEffect(eng) {
         var last = 0L
-        while (true) {
+        while (isActive) {
             withFrameNanos { now ->
-                if (last != 0L) {
-                    val dt = ((now - last) / 1_000_000_000f).coerceAtMost(0.045f)
+                val prev = last
+                last = now
+                if (prev != 0L) {
+                    val dt = ((now - prev) / 1_000_000_000f).coerceIn(0f, 0.05f)
                     eng.update(dt)
                 }
-                last = now
             }
         }
     }
     var showQuest by remember { mutableStateOf(false) }
     val fxCache = remember(eng) { RenderCache() }
     Box(Modifier.fillMaxSize().background(Color(0xFF05090C))) {
-        Canvas(Modifier.fillMaxSize()) {
-            val viewW = size.width / (size.height / VIEW_H)
-            drawGame(eng, fxCache)
-            drawHud(eng, viewW, fxCache)
-        }
-        Box(Modifier.align(Alignment.TopCenter).padding(top = 6.dp)) {
-            StarButton { showQuest = !showQuest }
-        }
-        Box(Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 12.dp)) {
-            SmallIconButton("pause", Color(0xFFB8C6CA)) {
-                if (eng.state == GameState.PLAY) {
-                    eng.inLeft = false
-                    eng.inRight = false
-                    eng.inSprint = false
-                    eng.inAttack = false
-                    eng.state = GameState.PAUSED
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxWidth().weight(1f)) {
+                Canvas(Modifier.fillMaxSize()) {
+                    // Snapshot state read inside the draw scope: every simulation tick
+                    // and every pause/resume state change invalidates and redraws the canvas.
+                    val frameTick = eng.tick
+                    val frameState = eng.state
+                    drawGame(eng, fxCache)
+                    drawEnemyBars(eng)
+                    drawHudBig(eng, fxCache)
+                }
+                Box(Modifier.align(Alignment.TopCenter).padding(top = 6.dp)) {
+                    StarButton { showQuest = !showQuest }
+                }
+                Box(Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 12.dp)) {
+                    SmallIconButton("pause", Color(0xFFB8C6CA)) {
+                        if (eng.state == GameState.PLAY) {
+                            eng.inLeft = false
+                            eng.inRight = false
+                            eng.inSprint = false
+                            eng.inAttack = false
+                            eng.jumpQueued = false
+                            eng.state = GameState.PAUSED
+                        }
+                    }
                 }
             }
+            GameControls(eng, CONTROLS_BAND_HEIGHT)
         }
-        GameControls(eng)
         if (showQuest) {
             QuestPopup(ctl, eng) { showQuest = false }
         }
@@ -119,23 +136,30 @@ fun SmallIconButton(glyph: String, color: Color, onClick: () -> Unit) {
 }
 
 @Composable
-fun GameControls(eng: GameEngine) {
-    Box(Modifier.fillMaxSize()) {
+fun GameControls(eng: GameEngine, bandHeight: Dp) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(bandHeight)
+            .background(Brush.verticalGradient(listOf(Color(0xD9050A0C), Color(0xF7050A0C))))
+    ) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x8835E0C8)))
         Row(
-            modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 5.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Bottom
         ) {
-            ControlButton("left", 66.dp, Color(0xFF9FB2B6), { eng.inLeft = true }, { eng.inLeft = false })
-            ControlButton("right", 66.dp, Color(0xFF9FB2B6), { eng.inRight = true }, { eng.inRight = false })
+            ControlButton("left", 58.dp, Color(0xFF9FB2B6), { eng.inLeft = true }, { eng.inLeft = false })
+            ControlButton("right", 58.dp, Color(0xFF9FB2B6), { eng.inRight = true }, { eng.inRight = false })
         }
         Row(
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 14.dp),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 5.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.Bottom
         ) {
-            ControlButton("sprint", 56.dp, c(eng.world.accent), { eng.inSprint = true }, { eng.inSprint = false })
-            ControlButton("jump", 64.dp, Color(0xFF9FB2B6), { eng.jumpQueued = true }, {})
-            ControlButton("attack", 74.dp, c(eng.ch.c1), { eng.inAttack = true }, { eng.inAttack = false }, filled = true)
+            ControlButton("sprint", 48.dp, c(eng.world.accent), { eng.inSprint = true }, { eng.inSprint = false })
+            ControlButton("jump", 58.dp, Color(0xFF9FB2B6), { eng.jumpQueued = true }, {})
+            ControlButton("attack", 64.dp, c(eng.ch.c1), { eng.inAttack = true }, { eng.inAttack = false }, filled = true)
         }
     }
 }
