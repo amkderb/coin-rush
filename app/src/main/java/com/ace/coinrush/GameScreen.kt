@@ -54,12 +54,12 @@ fun GameScreen(ctl: AppController) {
         }
     }
     var showQuest by remember { mutableStateOf(false) }
+    val fxCache = remember(eng) { RenderCache() }
     Box(Modifier.fillMaxSize().background(Color(0xFF05090C))) {
         Canvas(Modifier.fillMaxSize()) {
-            val t = eng.tick
             val viewW = size.width / (size.height / VIEW_H)
-            drawGame(eng)
-            drawHud(eng, viewW)
+            drawGame(eng, fxCache)
+            drawHud(eng, viewW, fxCache)
         }
         Box(Modifier.align(Alignment.TopCenter).padding(top = 6.dp)) {
             StarButton { showQuest = !showQuest }
