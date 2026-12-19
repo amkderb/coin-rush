@@ -1,20 +1,20 @@
-# Coin Rush — Phase 1
+# Coin Rush - 2.0
 
 A Solo Leveling-inspired 2D side-scrolling action game for Android. Kotlin + Jetpack Compose, every pixel drawn in Compose Canvas (no images, no game engine).
 
 Built by GitHub Actions on every push to main. The APK lands on the `latest` release as `coinrush-<7char sha>.apk` (and `coinrush.apk`).
 
-## Phase 1
-- Main menu, character select (7 heroes with stats, passives and weaknesses), world/level select (World 1 open, Worlds 2-5 locked behind keys)
-- Data-driven engine: Player, Enemy, Boss, Level, Sword, Inventory, Quest, Save
-- Scrolling camera, tile/platform collision, on-screen controls (move, sprint, jump, attack, quest star)
-- Sword combat with reach + knockback + crits, enemy contact and ranged attacks, 3 hearts + health bar, i-frames
-- Checkpoints, pause, death/retry, level complete screen
-- World 1 "Ashen Gate": 10 levels (7 normal, 2 mini bosses, 1 world boss with animated intro)
-- Cutscene engine: text scenes with typewriter + animated Canvas scenes (world intro, boss intro, key pickup, betrayal)
-- Hub with VESPER the quest giver: quest rarities (common/uncommon/rare/epic/legendary/mythic), legendary every 5 levels, mythic every 5 logins
-- Inventory: 10 slots, sword upgrades with coins, relics, Master Sword rules
-- Save to SharedPreferences (progress, coins, swords, upgrades, logins, quests)
+## What 2.0 is
+- Five worlds, all playable: 50 levels (7 normal, 2 mini bosses, 1 world boss each), each world with its own palette, air, hazards and roster.
+- World I Ashen Gate, II Sunken Forest (fog, roots), III Flame Crags (lava), IV Frozen Ruins (ice, snow), V Shadow Citadel (void, wisps).
+- 20 enemy types and 15 bosses: four mini-boss styles (brute, twin, hydra, golem), five world bosses and two story bosses on a shared attack-pattern engine.
+- Gate keys: one per world boss, world boss only, once. Mini bosses never drop a key and a claimed key never replays its cutscene.
+- A blade after every world boss: Ashen Fang, Forest Blade, Flame Edge, Frost Fang, Shadow Reaver, then the Master Sword (normal, or enchanted when all three shop tracks are maxed). Throwing a blade away forfeits it for good.
+- The final gate (all five keys): boss rush of the five world bosses, then VESPER as the rogue boss, then the first hunter with five phases. Ending cutscene, then the Endless Trial.
+- VESPER's betrayal plays once after World III level 5; the hub then shows him gone and stops offering his trials.
+- Animated Canvas cutscenes: world intros, boss intros, key pickups, betrayal, final gate, ending.
+- Mythic trial: every 5 logins, and up to 6 launches a day count, so it arrives faster.
+- Save keeps every old key and adds worlds cleared, keys, swords, betrayal, final and endless state.
 
 ## Build
 Push to main. Workflow: `.github/workflows/build.yml` (Gradle 8.9, AGP 8.7.3, Kotlin 1.9.24, compose compiler 1.5.14, compileSdk 35, minSdk 26). Signing key `coinrush.p12` is committed (store/key password `westconnect`, alias `westconnect`).

@@ -8,6 +8,20 @@ object SaveStore {
     private const val PREFS = "coinrush_save"
     private const val KEY = "data"
 
+    private fun intSet(j: JSONObject, name: String): MutableSet<Int> {
+        val out = mutableSetOf<Int>()
+        val a = j.optJSONArray(name) ?: return out
+        for (i in 0 until a.length()) out.add(a.optInt(i, 0))
+        return out
+    }
+
+    private fun strSet(j: JSONObject, name: String): MutableSet<String> {
+        val out = mutableSetOf<String>()
+        val a = j.optJSONArray(name) ?: return out
+        for (i in 0 until a.length()) out.add(a.optString(i, ""))
+        return out
+    }
+
     fun load(ctx: Context): SaveData {
         val d = SaveData()
         try {
@@ -17,33 +31,38 @@ object SaveStore {
             d.character = j.optString("character", "shadow")
             d.charChosen = j.optBoolean("charChosen", false)
             d.unlockedLevel = j.optInt("unlockedLevel", 1).coerceIn(1, 50)
-            val comp = j.optJSONArray("completed")
-            if (comp != null) for (i in 0 until comp.length()) d.completed.add(comp.getInt(i))
-            d.coins = j.optInt("coins", 0)
-            d.keys = j.optInt("keys", 0)
-            d.keysMask = j.optInt("keysMask", 0)
+            d.completed.addAll(intSet(j, "completed"))
+            d.coins = j.optInt("coins", 0).coerceAtLeast(0)
+            d.keys = j.optInt("keys", 0).coerceIn(0, 5)
+            d.keysMask = j.optInt("keysMask", 0) and 0x1F
             val sw = j.optJSONArray("swords")
             if (sw != null && sw.length() > 0) {
                 d.swords.clear()
                 for (i in 0 until sw.length()) {
-                    val o = sw.getJSONObject(i)
-                    d.swords.add(SwordInst(o.optString("id", "ashen"), o.optInt("tier", 0)))
+                    val o = sw.optJSONObject(i) ?: continue
+                    val id = Content.migrateSwordId(o.optString("id", "ashen"))
+                    if (Content.swords.none { it.id == id }) continue
+                    if (d.swords.any { it.id == id }) continue
+                    d.swords.add(SwordInst(id, o.optInt("tier", 0)))
                 }
             }
-            d.activeSword = j.optInt("activeSword", 0).coerceIn(0, maxOf(0, d.swords.size - 1))
+            if (d.swords.isEmpty()) d.swords.add(SwordInst("ashen", 0))
+            if (d.swords.none { it.id == "ashen" }) d.swords.add(0, SwordInst("ashen", 0))
+            val storedSword = j.optInt("activeSword", 0)
+            val masterOwned = j.optBoolean("masterSword", false)
+            d.activeSword = storedSword.coerceIn(if (masterOwned) -1 else 0, maxOf(0, d.swords.size - 1))
             d.discardedOld = j.optBoolean("discardedOld", false)
             d.loginCount = j.optInt("loginCount", 0)
             d.lastLogin = j.optString("lastLogin", "")
+            d.todayLogins = j.optInt("todayLogins", 0).coerceIn(0, 6)
             d.mythicAt = j.optInt("mythicAt", 0)
             d.mythicReady = j.optBoolean("mythicReady", false)
             d.activeQuest = j.optString("activeQuest", "")
-            d.questProgress = j.optInt("questProgress", 0)
-            val dq = j.optJSONArray("doneQuests")
-            if (dq != null) for (i in 0 until dq.length()) d.doneQuests.add(dq.getString(i))
-            val rel = j.optJSONArray("relics")
-            if (rel != null) for (i in 0 until rel.length()) d.relics.add(rel.getString(i))
-            d.bonusHp = j.optInt("bonusHp", 0)
-            d.bonusDmg = j.optDouble("bonusDmg", 0.0).toFloat()
+            d.questProgress = j.optInt("questProgress", 0).coerceAtLeast(0)
+            d.doneQuests.addAll(strSet(j, "doneQuests"))
+            d.relics.addAll(strSet(j, "relics"))
+            d.bonusHp = j.optInt("bonusHp", 0).coerceIn(0, 400)
+            d.bonusDmg = j.optDouble("bonusDmg", 0.0).toFloat().coerceIn(0f, 2f)
             d.seenIntro = j.optBoolean("seenIntro", false)
             d.totalKills = j.optInt("totalKills", 0)
             val hasUpg = j.has("upgDmg") || j.has("upgSpd") || j.has("upgRng")
@@ -51,11 +70,9 @@ object SaveStore {
             d.upgSpd = j.optInt("upgSpd", 0).coerceIn(0, Content.MAX_UPG)
             d.upgRng = j.optInt("upgRng", 0).coerceIn(0, Content.MAX_UPG)
             if (!hasUpg) {
-                // Old saves kept one per-sword tier (0..3) that was the damage upgrade.
                 val legacy = d.swords.maxOfOrNull { it.tier } ?: 0
                 if (legacy > 0) d.upgDmg = legacy.coerceIn(0, Content.MAX_UPG)
             }
-            // Map records. An old save has neither object and simply starts empty.
             val att = j.optJSONObject("attempts")
             if (att != null) {
                 val keys = att.keys()
@@ -74,6 +91,28 @@ object SaveStore {
                     if (lid != null && lid > 0) d.bestCoins[lid] = bc.optInt(k, 0).coerceAtLeast(0)
                 }
             }
+            val bt = j.optJSONObject("bestTimes")
+            if (bt != null) {
+                val keys = bt.keys()
+                while (keys.hasNext()) {
+                    val k = keys.next()
+                    val lid = k.toIntOrNull()
+                    if (lid != null && lid > 0) d.bestTimes[lid] = bt.optDouble(k, 0.0).toFloat()
+                }
+            }
+            d.seenIntros.addAll(intSet(j, "seenIntros"))
+            d.seenBossIntros.addAll(intSet(j, "seenBossIntros"))
+            if (d.seenIntro) d.seenIntros.add(0)
+            if (10 in d.completed) d.seenBossIntros.add(0)
+            d.betrayalSeen = j.optBoolean("betrayalSeen", false)
+            d.betrayalPending = j.optBoolean("betrayalPending", false)
+            d.finalCleared = j.optBoolean("finalCleared", false)
+            d.endingSeen = j.optBoolean("endingSeen", false)
+            d.endingPending = j.optBoolean("endingPending", false)
+            d.masterSword = j.optBoolean("masterSword", false)
+            d.masterEnchanted = j.optBoolean("masterEnchanted", false)
+            d.endlessDepth = j.optInt("endlessDepth", 0).coerceAtLeast(0)
+            d.lastLevel = j.optInt("lastLevel", 0).coerceAtLeast(0)
         } catch (e: Exception) {
             return SaveData()
         }
@@ -104,6 +143,7 @@ object SaveStore {
             j.put("discardedOld", d.discardedOld)
             j.put("loginCount", d.loginCount)
             j.put("lastLogin", d.lastLogin)
+            j.put("todayLogins", d.todayLogins)
             j.put("mythicAt", d.mythicAt)
             j.put("mythicReady", d.mythicReady)
             j.put("activeQuest", d.activeQuest)
@@ -127,6 +167,24 @@ object SaveStore {
             val bc = JSONObject()
             for (e in d.bestCoins) bc.put(e.key.toString(), e.value)
             j.put("bestCoins", bc)
+            val bt = JSONObject()
+            for (e in d.bestTimes) bt.put(e.key.toString(), e.value.toDouble())
+            j.put("bestTimes", bt)
+            val si = JSONArray()
+            for (v in d.seenIntros) si.put(v)
+            j.put("seenIntros", si)
+            val sb = JSONArray()
+            for (v in d.seenBossIntros) sb.put(v)
+            j.put("seenBossIntros", sb)
+            j.put("betrayalSeen", d.betrayalSeen)
+            j.put("betrayalPending", d.betrayalPending)
+            j.put("finalCleared", d.finalCleared)
+            j.put("endingSeen", d.endingSeen)
+            j.put("endingPending", d.endingPending)
+            j.put("masterSword", d.masterSword)
+            j.put("masterEnchanted", d.masterEnchanted)
+            j.put("endlessDepth", d.endlessDepth)
+            j.put("lastLevel", d.lastLevel)
             ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, j.toString()).apply()
         } catch (e: Exception) {
             // ignore write errors

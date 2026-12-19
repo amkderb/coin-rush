@@ -4,6 +4,9 @@ object Content {
 
     const val VESPER = "VESPER"
     const val SYSTEM = "THE SYSTEM"
+    const val GAME_VERSION = "2.0"
+    const val FINAL_ID = 60
+    const val ENDLESS_ID = 900
 
     val chars: List<CharSpec> = listOf(
         CharSpec(
@@ -68,37 +71,43 @@ object Content {
 
     val worlds: List<WorldSpec> = listOf(
         WorldSpec(0, "I", "Ashen Gate", "A teal-lit dungeon under a dead citadel",
-            0xFF061214, 0xFF0C2A2B, 0xFF35E0C8, 0xFF14282B, 0xFF1E3D40, 0xFF59F2DE),
+            0xFF040F12, 0xFF0A2427, 0xFF35E0C8, 0xFF173034, 0xFF2A4B50, 0xFF59F2DE),
         WorldSpec(1, "II", "Sunken Forest", "Roots and drowned shrines in green light",
-            0xFF06140D, 0xFF0E2A1A, 0xFF57E389, 0xFF12281B, 0xFF1D3D2B, 0xFF7CF5A8),
+            0xFF04100B, 0xFF0D2A1B, 0xFF57E389, 0xFF173626, 0xFF2A5540, 0xFF7CF5A8),
         WorldSpec(2, "III", "Flame Crags", "Lava rivers and a burning sky",
-            0xFF1A0906, 0xFF3A120A, 0xFFFF7A3C, 0xFF2A1510, 0xFF43221A, 0xFFFFB067),
+            0xFF170705, 0xFF3A1409, 0xFFFF7A3C, 0xFF341C14, 0xFF54301F, 0xFFFFB067),
         WorldSpec(3, "IV", "Frozen Ruins", "A blue palace buried in ice",
-            0xFF071426, 0xFF0F2B4A, 0xFF7AD7FF, 0xFF15283C, 0xFF23415F, 0xFFB5ECFF),
+            0xFF040F1E, 0xFF11304F, 0xFF7AD7FF, 0xFF1B3348, 0xFF335A78, 0xFFB5ECFF),
         WorldSpec(4, "V", "Shadow Citadel", "The System's throne in violet dark",
-            0xFF0B0716, 0xFF1E1038, 0xFFB07CFF, 0xFF1A142C, 0xFF2C2147, 0xFFD1B3FF)
+            0xFF080512, 0xFF1E1038, 0xFFB07CFF, 0xFF231A3A, 0xFF3A2C58, 0xFFD1B3FF)
     )
 
     fun world(id: Int): WorldSpec = worlds.getOrElse(id) { worlds[0] }
 
     val swords: List<SwordSpec> = listOf(
-        SwordSpec("ashen", "Ashen Fang", 0, 10f, "The first blade the System grants.", 0xFF35E0C8, listOf(40, 90, 180)),
-        SwordSpec("thorn", "Verdant Thorn", 1, 13f, "Grown from the Sunken Forest's heart.", 0xFF57E389, listOf(60, 130, 260)),
-        SwordSpec("ember", "Embercleave", 2, 16f, "Forged in the Flame Crags.", 0xFFFF7A3C, listOf(80, 170, 340)),
-        SwordSpec("frost", "Frostbite", 3, 19f, "Cold enough to cut silence.", 0xFF7AD7FF, listOf(100, 210, 420)),
-        SwordSpec("dusk", "Duskrender", 4, 22f, "The Shadow Citadel's own edge.", 0xFFB07CFF, listOf(120, 250, 500))
+        SwordSpec("ashen", "Ashen Fang", 0, 10f, "The first blade the System grants.", 0xFF35E0C8),
+        SwordSpec("forest", "Forest Blade", 1, 13f, "Cut from the Sunken Forest's heart-root.", 0xFF57E389),
+        SwordSpec("flame", "Flame Edge", 2, 16f, "Quenched in the Crags' lava river.", 0xFFFF7A3C),
+        SwordSpec("frost", "Frost Fang", 3, 19f, "Cold enough to silence the Ruins.", 0xFF7AD7FF),
+        SwordSpec("shadow", "Shadow Reaver", 4, 22f, "The Shadow Citadel's own edge.", 0xFFB07CFF),
+        SwordSpec("master", "Master Sword", 5, 34f, "Only a hunter who kept every blade may hold it.", 0xFFFFE08A)
     )
 
     fun sword(id: String): SwordSpec = swords.firstOrNull { it.id == id } ?: swords[0]
 
+    fun swordForWorld(world: Int): SwordSpec = swords.getOrElse(world) { swords[0] }
+
+    fun migrateSwordId(id: String): String = when (id) {
+        "thorn" -> "forest"
+        "ember" -> "flame"
+        "dusk" -> "shadow"
+        else -> id
+    }
+
     const val MAX_UPG = 5
 
-    // Shop upgrade multiplier tables, indexed by tier 0..5.
-    // TEMPERED EDGE: +20% sword damage per tier (compounding), 1.2^tier
     val EDGE_MUL: FloatArray = floatArrayOf(1f, 1.2f, 1.44f, 1.728f, 2.0736f, 2.48832f)
-    // QUICK DRAW: -12% swing cooldown per tier (compounding), 0.88^tier
     val DRAW_CD: FloatArray = floatArrayOf(1f, 0.88f, 0.7744f, 0.681472f, 0.59969536f, 0.52773192f)
-    // LONG REACH: +12% sword reach per tier (compounding), 1.12^tier
     val REACH_MUL: FloatArray = floatArrayOf(1f, 1.12f, 1.2544f, 1.404928f, 1.5735194f, 1.7623417f)
 
     data class UpgradeSpec(
@@ -144,7 +153,6 @@ object Content {
         }
     }
 
-    // Cost to go from this tier to the next one; -1 when already maxed.
     fun upgradeCost(u: UpgradeSpec, tier: Int): Int = u.costs.getOrElse(tier) { -1 }
 
     fun edgeMul(save: SaveData): Float = EDGE_MUL[save.upgDmg.coerceIn(0, MAX_UPG)]
@@ -185,9 +193,6 @@ object Content {
         }
     }
 
-    // Master Sword route. Upgrades live in the shop now, so the route reads the
-    // shop tracks: untouched = normal blade, all three maxed to tier 5 = enchanted
-    // blade. Throwing a sword away cuts the route for good.
     enum class MasterRoute { LOST, NORMAL, OPEN, ENCHANTED }
 
     fun masterRoute(save: SaveData): MasterRoute {
@@ -202,9 +207,42 @@ object Content {
         }
     }
 
-    private val world1Titles = listOf(
-        "Cracked Threshold", "Hall of Ash", "Broken Aqueduct", "Whispering Stair", "Teal Hollow",
-        "Sentinel's Walk", "Gate Approach", "Warden's Court", "Fang Pit", "The Gate Colossus"
+    fun masterRouteLine(save: SaveData): String = when (masterRoute(save)) {
+        MasterRoute.LOST -> "Master Sword route: LOST - a blade was thrown away."
+        MasterRoute.NORMAL -> "Master Sword route: NORMAL blade - every shop track still untouched."
+        MasterRoute.ENCHANTED -> "Master Sword route: ENCHANTED blade ready - all three shop tracks maxed."
+        MasterRoute.OPEN -> "Master Sword route: OPEN - upgrades bought. Max all three tracks for the enchanted blade."
+    }
+
+    private val titles: List<List<String>> = listOf(
+        listOf(
+            "Cracked Threshold", "Hall of Ash", "Broken Aqueduct", "Whispering Stair", "Teal Hollow",
+            "Sentinel's Walk", "Gate Approach", "Warden's Court", "Fang Pit", "The Gate Colossus"
+        ),
+        listOf(
+            "Rootfall Threshold", "Drowned Shrine", "Fogged Roots", "Sunken Colonnade", "The Green Deep",
+            "Marshlight Walk", "Choked Hall", "Root Warden's Grove", "Hydra's Basin", "The Drowned Overlord"
+        ),
+        listOf(
+            "Cinder Gate", "Ashfall Ridge", "Lava Cut", "Ember Steps", "Molten Bridge",
+            "Searing Vault", "Crater Walk", "Ember Golem's Forge", "Circle of Twin Blades", "The Magma Tyrant"
+        ),
+        listOf(
+            "Rime Threshold", "Frozen Cloister", "Snowfall Stair", "Icebound Hall", "Glacier Vault",
+            "White Silence", "Frostbitten Walk", "Sentinel's Keep", "Ring of the Frozen Twin", "The Winter Sovereign"
+        ),
+        listOf(
+            "Void Gate", "Shadow March", "Whisper Vault", "Nightfall Hall", "Throne Approach",
+            "Darkness Deep", "Citadel Walk", "Champion's Ring", "Keeper's Vault", "The Shadow Warlord"
+        )
+    )
+
+    private val bossKeys: List<List<String>> = listOf(
+        listOf("warden", "hound", "colossus"),
+        listOf("root_warden", "hydra", "overlord"),
+        listOf("ember_golem", "twin_ash", "tyrant"),
+        listOf("sentinel", "frozen_twin", "sovereign"),
+        listOf("champion", "keeper", "warlord")
     )
 
     fun rarityFor(id: Int): QuestRarity = when {
@@ -216,41 +254,34 @@ object Content {
     }
 
     val levels: List<LevelSpec> = buildList {
-        for (n in 1..10) {
-            val kind = when (n) {
-                8, 9 -> LevelKind.MINI
-                10 -> LevelKind.BOSS
-                else -> LevelKind.NORMAL
-            }
-            val len = when (kind) {
-                LevelKind.NORMAL -> 2500f + n * 210f
-                LevelKind.MINI -> 1720f
-                LevelKind.BOSS -> 1900f
-                else -> 1900f
-            }
-            val boss = when (n) {
-                8 -> "warden"
-                9 -> "hound"
-                10 -> "colossus"
-                else -> null
-            }
-            add(
-                LevelSpec(
-                    id = n, world = 0, num = n, title = world1Titles[n - 1], kind = kind,
-                    rarity = rarityFor(n), length = len, hpMul = 1f + 0.16f * (n - 1),
-                    dmg = 8 + n, seed = 7919L * n + 13L, boss = boss
+        for (w in 0..4) {
+            for (n in 1..10) {
+                val id = w * 10 + n
+                val kind = when (n) {
+                    8, 9 -> LevelKind.MINI
+                    10 -> LevelKind.BOSS
+                    else -> LevelKind.NORMAL
+                }
+                val len = when (kind) {
+                    LevelKind.NORMAL -> 2500f + n * 210f
+                    LevelKind.MINI -> 1800f
+                    else -> 1980f
+                }
+                val boss = when (n) {
+                    8 -> bossKeys[w][0]
+                    9 -> bossKeys[w][1]
+                    10 -> bossKeys[w][2]
+                    else -> null
+                }
+                add(
+                    LevelSpec(
+                        id = id, world = w, num = n, title = titles[w][n - 1], kind = kind,
+                        rarity = rarityFor(id), length = len,
+                        hpMul = 1f + 0.15f * (n - 1) + 0.32f * w,
+                        dmg = 8 + n + w * 2, seed = 7919L * id + 13L, boss = boss
+                    )
                 )
-            )
-        }
-        for (w in 1..4) for (n in 1..10) {
-            val id = w * 10 + n
-            add(
-                LevelSpec(
-                    id = id, world = w, num = n, title = "Coming Soon", kind = LevelKind.NORMAL,
-                    rarity = rarityFor(id), length = 2400f, hpMul = 1f + 0.16f * (n - 1) + 0.3f * w,
-                    dmg = 10 + n + w * 2, seed = 7919L * id + 13L, boss = null
-                )
-            )
+            }
         }
     }
 
@@ -258,16 +289,34 @@ object Content {
 
     fun levelsOf(world: Int): List<LevelSpec> = levels.filter { it.world == world }
 
-    fun worldUnlocked(save: SaveData, world: Int): Boolean {
-        if (world == 0) return true
-        return (save.keysMask and (1 shl (world - 1))) != 0
+    fun finalLevel(): LevelSpec = LevelSpec(
+        id = FINAL_ID, world = 4, num = 10, title = "The Final Gate", kind = LevelKind.FINAL,
+        rarity = QuestRarity.MYTHIC, length = 2400f, hpMul = 1f, dmg = 26, seed = 606060L, boss = "vesper"
+    )
+
+    fun endlessLevel(depth: Int): LevelSpec {
+        val w = depth % 5
+        return LevelSpec(
+            id = ENDLESS_ID, world = w, num = 10,
+            title = "Endless Trial " + (depth + 1), kind = LevelKind.BOSS,
+            rarity = QuestRarity.MYTHIC, length = 1980f,
+            hpMul = 1.2f + 0.14f * depth, dmg = 18 + depth * 2,
+            seed = 900L * (depth + 1) + 7L, boss = bossKeys[w][2]
+        )
     }
+
+    fun worldUnlocked(save: SaveData, world: Int): Boolean {
+        if (world <= 0) return true
+        return save.hasKey(world - 1)
+    }
+
+    fun finalUnlocked(save: SaveData): Boolean = save.keyCount() >= 5
 
     private val legends = listOf(
         "Rarity echoes through the gate. Coins will follow.",
         "The System measures every strike, hunter.",
         "A trial. A blade. A key. That is the order.",
-        "Ashen Gate remembers everyone who falls here."
+        "The gate remembers everyone who falls here."
     )
 
     fun questForLevel(spec: LevelSpec): Quest {
@@ -277,25 +326,27 @@ object Content {
         val base = ((18 + spec.num * 3 + spec.world * 10) * mul).toInt()
         if (r == QuestRarity.LEGENDARY) {
             if (spec.kind == LevelKind.BOSS) {
+                val reward = 260 + spec.world * 60
                 return Quest(
                     id = id, rarity = r, levelId = spec.id,
                     title = "Legendary: " + spec.title,
                     desc = "Defeat the guardian of the gate and claim the key.",
                     killTarget = 1, clearTarget = true,
-                    rewardCoins = 260, rewardHp = 15, rewardDmg = 0.04f,
-                    relic = "Colossus Core",
-                    rewardLine = "260 coins, +15 HP, +4% DMG, Colossus Core relic"
+                    rewardCoins = reward, rewardHp = 15, rewardDmg = 0.04f,
+                    relic = worldRelic(spec.world),
+                    rewardLine = reward.toString() + " coins, +15 HP, +4% DMG, " + worldRelic(spec.world) + " relic"
                 )
             }
             val target = 14 + spec.world * 4
+            val reward = 190 + spec.world * 40
             return Quest(
                 id = id, rarity = r, levelId = spec.id,
                 title = "Legendary: Slay " + target + " foes",
                 desc = "VESPER marks " + spec.title + " for a legendary hunt. Slay " + target + " foes in one run.",
                 killTarget = target, clearTarget = false,
-                rewardCoins = 190 + spec.world * 40, rewardHp = 10, rewardDmg = 0.03f,
-                relic = "Ashen Sigil",
-                rewardLine = (190 + spec.world * 40).toString() + " coins, +10 HP, +3% DMG, Ashen Sigil relic"
+                rewardCoins = reward, rewardHp = 10, rewardDmg = 0.03f,
+                relic = "Sigil of " + world(spec.world).name,
+                rewardLine = reward.toString() + " coins, +10 HP, +3% DMG, a relic"
             )
         }
         return Quest(
@@ -308,11 +359,19 @@ object Content {
         )
     }
 
+    fun worldRelic(w: Int): String = when (w) {
+        0 -> "Colossus Core"
+        1 -> "Forest Heart"
+        2 -> "Ember Core"
+        3 -> "Frost Crown"
+        else -> "Shadow Sigil"
+    }
+
     fun mythicQuest(): Quest = Quest(
         id = "mythic", rarity = QuestRarity.MYTHIC, levelId = 0,
         title = "Mythic: Trial of the System",
-        desc = "Five logins answered the System's call. Slay 25 foes across any world.",
-        killTarget = 25, clearTarget = false,
+        desc = "The System answered. Slay 30 foes across any world.",
+        killTarget = 30, clearTarget = false,
         rewardCoins = 400, rewardHp = 20, rewardDmg = 0.06f, relic = "System Core",
         rewardLine = "400 coins, +20 HP, +6% DMG, System Core relic"
     )
@@ -329,48 +388,117 @@ object Content {
 
     fun offerQuest(save: SaveData): Quest? {
         if (save.mythicReady) return mythicQuest()
-        val next = (1..10).firstOrNull { ("q_" + it) !in save.doneQuests && it <= save.unlockedLevel }
-        return if (next != null) questForLevel(level(next)) else null
+        val next = levels.firstOrNull { ("q_" + it.id) !in save.doneQuests && it.id <= save.unlockedLevel && worldUnlocked(save, it.world) }
+        return if (next != null) questForLevel(next) else null
     }
 
     fun vesperLine(save: SaveData): String {
-        if (save.mythicReady) return "Five dawns have passed. The System grants a MYTHIC trial."
+        if (save.mythicReady) return "The System calls again. A MYTHIC trial is ready."
         val active = save.activeQuest
         if (active.isNotEmpty()) {
             val q = questById(active)
             if (q != null) return "Your trial stands: " + q.title + ". Finish it before you return."
         }
-        val next = (1..10).firstOrNull { ("q_" + it) !in save.doneQuests && it <= save.unlockedLevel }
-        if (next == null && (1..10).all { it in save.completed }) {
-            return if (save.keys > 0) "World I is yours, hunter. World II waits beyond the gate." else "World I is yours, hunter."
+        if (save.finalCleared) return "The gate is behind you, hunter. The Endless Trial never ends."
+        if (save.keyCount() >= 5) return "Five keys. The final gate is open. Everything you are goes with you."
+        val next = offerQuest(save)
+        if (next == null) {
+            val w = (0..4).firstOrNull { !worldUnlocked(save, it) } ?: 0
+            return "Every open trial is done. Take Gate Key " + world(w).roman + " to open " + world(w).name + "."
         }
-        val spec = level(next ?: 1)
-        if (spec.rarity == QuestRarity.LEGENDARY) return "A LEGENDARY trial stirs at " + spec.title + ". Do not fail."
-        return legends[spec.id % legends.size]
+        val spec = levels.firstOrNull { it.id == next.levelId }
+        if (spec != null && spec.rarity == QuestRarity.LEGENDARY) return "A LEGENDARY trial stirs at " + spec.title + ". Do not fail."
+        return legends[(next.levelId) % legends.size]
     }
 
+    fun worldIntroKind(world: Int): String = "w" + (world + 1) + "_intro"
+
+    fun bossIntroKind(world: Int): String = "boss_w" + (world + 1)
+
+    fun keyAnimKind(world: Int): String = "key_w" + (world + 1)
+
     fun introAnim(id: Int, save: SaveData): String? {
-        if (id == 1 && !save.seenIntro) return "w1_intro"
-        if (id == 10) return "boss_w1"
+        if (id == FINAL_ID) return "final_intro"
+        val spec = MapContent.level(id)
+        if (spec.world !in 0..4) return null
+        if (spec.num == 1 && spec.kind == LevelKind.NORMAL && spec.world !in save.seenIntros) return worldIntroKind(spec.world)
+        if (spec.num == 10 && spec.kind == LevelKind.BOSS && spec.world !in save.seenBossIntros) return bossIntroKind(spec.world)
         return null
     }
 
     fun introText(id: Int, save: SaveData): List<Line> {
         val lines = ArrayList<Line>()
-        if (id == 1 && !save.seenIntro) {
+        val spec = MapContent.level(id)
+        if (id == ENDLESS_ID) {
+            lines.add(Line(SYSTEM, "The Endless Trial begins again. Nothing here is kept but the record.", 0xFFFF5C7A))
+            return lines
+        }
+        if (id == FINAL_ID) {
+            lines.add(Line(VESPER, "So you came. The first hunter always does.", 0xFFFF4D5E))
+            lines.add(Line(VESPER, "Five keys, five dead kings, and me at the end of them.", 0xFFFF4D5E))
+            lines.add(Line(SYSTEM, "All five worlds answer to one blade. End it, hunter.", 0xFFFFB84D))
+            return lines
+        }
+        if (spec.world !in 0..4) {
+            lines.add(Line(SYSTEM, "The Endless Trial begins again.", 0xFFFF5C7A))
+            return lines
+        }
+        val w = world(spec.world)
+        if (spec.num == 1 && !save.seenIntro) {
             lines.add(Line(VESPER, "Awaken, hunter. The System has chosen you.", 0xFF35E0C8))
             lines.add(Line(VESPER, "Beyond this gate lies the Ashen Gate, your first trial.", 0xFF35E0C8))
             lines.add(Line(VESPER, "Five worlds. Five keys. Take the first from the Colossus.", 0xFF35E0C8))
-        } else if (id == 5) {
-            lines.add(Line(VESPER, "A legendary trial waits below. Slay its foes in one run.", 0xFFFFB84D))
-        } else if (id == 8) {
-            lines.add(Line(VESPER, "The Warden of the Gate guards the path ahead. Break its guard.", 0xFF35E0C8))
-        } else if (id == 9) {
-            lines.add(Line(VESPER, "Twin Fang stalks the pit. Strike between its leaps.", 0xFF35E0C8))
-        } else if (id == 10) {
-            lines.add(Line(VESPER, "The Colossus wakes. Its core opens only after it strikes the earth.", 0xFFFFB84D))
-            lines.add(Line(VESPER, "Strike then, hunter. The first key is yours to take.", 0xFFFFB84D))
+            return lines
+        }
+        if (spec.num == 10) {
+            val boss = spec.boss ?: ""
+            lines.add(Line(VESPER, "The " + w.name + " keeps its key in the hands of " + bossLine(boss) + ".", 0xFFFFB84D))
+            lines.add(Line(VESPER, "Break it and the key is yours. Fail and stay here.", 0xFFFFB84D))
+        } else if (spec.num == 8 || spec.num == 9) {
+            lines.add(Line(VESPER, "Something old guards " + spec.title + ". It hits harder than it speaks.", 0xFFFFB84D))
+        } else if (spec.num == 5) {
+            lines.add(Line(VESPER, "A legendary trial waits past this hall. Slay its foes in one run.", 0xFFFFB84D))
+        } else if (spec.num == 1) {
+            lines.add(Line(SYSTEM, "World " + w.roman + ". " + w.tagline + ".", w.accent))
         }
         return lines
+    }
+
+    private fun bossLine(key: String): String = when (key) {
+        "warden" -> "the Gate Warden"
+        "hound" -> "Twin Fang"
+        "colossus" -> "the Gate Colossus"
+        "root_warden" -> "the Root Warden"
+        "hydra" -> "the Marsh Hydra"
+        "overlord" -> "the Drowned Overlord"
+        "ember_golem" -> "the Ember Golem"
+        "twin_ash" -> "the Twin Blades of Ash"
+        "tyrant" -> "the Magma Tyrant"
+        "sentinel" -> "the Glacial Sentinel"
+        "frozen_twin" -> "the Frozen Twin"
+        "sovereign" -> "the Winter Sovereign"
+        "champion" -> "the Shadow Champion"
+        "keeper" -> "the Citadel Keeper"
+        "warlord" -> "the Shadow Warlord"
+        else -> "its guardian"
+    }
+
+    fun bossTitle(key: String?): String = when (key) {
+        "warden" -> "GATE WARDEN"
+        "hound" -> "TWIN FANG"
+        "colossus" -> "THE GATE COLOSSUS"
+        "root_warden" -> "ROOT WARDEN"
+        "hydra" -> "MARSH HYDRA"
+        "overlord" -> "THE DROWNED OVERLORD"
+        "ember_golem" -> "EMBER GOLEM"
+        "twin_ash" -> "TWIN BLADES OF ASH"
+        "tyrant" -> "THE MAGMA TYRANT"
+        "sentinel" -> "GLACIAL SENTINEL"
+        "frozen_twin" -> "THE FROZEN TWIN"
+        "sovereign" -> "THE WINTER SOVEREIGN"
+        "champion" -> "SHADOW CHAMPION"
+        "keeper" -> "CITADEL KEEPER"
+        "warlord" -> "THE SHADOW WARLORD"
+        else -> "WORLD BOSS"
     }
 }

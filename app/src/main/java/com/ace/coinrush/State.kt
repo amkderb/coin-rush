@@ -20,8 +20,6 @@ class AppController(val ctx: Context) {
     var animKind: String = ""
     var onAnimDone: () -> Unit = {}
     var engine: GameEngine? = null
-    // Which world's path the map has open (-1 = the world map itself), and the
-    // scroll positions, kept here so the map keeps its place across screens.
     var mapWorld by mutableIntStateOf(-1)
     val mapScroll = ScrollState(0)
     val pathScroll = ScrollState(0)
@@ -32,8 +30,6 @@ class AppController(val ctx: Context) {
     }
 
     fun go(s: Screen) {
-        // Anything that asks for the world screen gets the world map itself, not
-        // whichever path happened to be open last.
         if (s == Screen.WORLDS) mapWorld = -1
         screen = s
     }
@@ -47,16 +43,23 @@ class AppController(val ctx: Context) {
     fun onLaunch() {
         val today = todayKey()
         if (save.lastLogin != today) {
-            if (save.lastLogin.isEmpty()) save.loginCount = 1 else save.loginCount += 1
             save.lastLogin = today
-            if (save.loginCount - save.mythicAt >= 5) save.mythicReady = true
-            touch()
+            save.todayLogins = 1
+            if (save.loginCount == 0) save.loginCount = 1 else save.loginCount += 1
+        } else {
+            save.todayLogins = (save.todayLogins + 1).coerceAtMost(6)
+            save.loginCount += 1
         }
+        if (save.loginCount - save.mythicAt >= 5) save.mythicReady = true
+        touch()
     }
+
+    fun remainingMythicLogins(): Int = (5 - (save.loginCount - save.mythicAt)).coerceAtLeast(0)
 
     fun launchLevel(id: Int) {
         val spec = MapContent.level(id)
         save.attempts[id] = (save.attempts[id] ?: 0) + 1
+        save.lastLevel = id
         touch()
         engine = GameEngine(this, spec)
         var step: () -> Unit = { screen = Screen.GAME }
@@ -71,10 +74,10 @@ class AppController(val ctx: Context) {
         }
         val anim = Content.introAnim(id, save)
         if (anim != null) {
-            if (anim == "w1_intro") {
-                save.seenIntro = true
-                touch()
-            }
+            if (anim.startsWith("w") && anim.endsWith("_intro")) save.seenIntros.add(spec.world)
+            if (anim.startsWith("boss_w")) save.seenBossIntros.add(spec.world)
+            if (anim == "w1_intro") save.seenIntro = true
+            touch()
             val after = step
             step = {
                 animKind = anim
@@ -83,6 +86,23 @@ class AppController(val ctx: Context) {
             }
         }
         step()
+    }
+
+    fun launchEndless() {
+        val depth = save.endlessDepth
+        val spec = Content.endlessLevel(depth)
+        save.lastLevel = Content.ENDLESS_ID
+        save.attempts[Content.ENDLESS_ID] = (save.attempts[Content.ENDLESS_ID] ?: 0) + 1
+        touch()
+        engine = GameEngine(this, spec)
+        script = Content.introText(Content.ENDLESS_ID, save)
+        val after = { screen = Screen.GAME }
+        if (script.isEmpty()) {
+            after()
+        } else {
+            onScriptDone = after
+            screen = Screen.TEXT
+        }
     }
 
     fun playAnimThen(kind: String, then: () -> Unit) {
@@ -94,6 +114,12 @@ class AppController(val ctx: Context) {
         screen = Screen.ANIM
     }
 
+    fun playAnimGo(kind: String, done: Screen, then: () -> Unit = {}) {
+        animKind = kind
+        onAnimDone = { screen = done; then() }
+        screen = Screen.ANIM
+    }
+
     fun leaveLevel() {
         engine = null
     }
@@ -102,5 +128,22 @@ class AppController(val ctx: Context) {
         save.activeQuest = q.id
         save.questProgress = 0
         touch()
+    }
+
+    fun ownsSword(id: String): Boolean = save.swords.any { it.id == id }
+
+    fun grantSwordForWorld(world: Int): Boolean {
+        val sw = Content.swordForWorld(world)
+        if (ownsSword(sw.id)) return false
+        if (save.swords.size >= 5) return false
+        save.swords.add(SwordInst(sw.id, 0))
+        save.activeSword = save.swords.size - 1
+        return true
+    }
+
+    fun grantMasterSword() {
+        if (Content.masterRoute(save) == Content.MasterRoute.LOST) return
+        save.masterSword = true
+        save.masterEnchanted = Content.masterRoute(save) == Content.MasterRoute.ENCHANTED
     }
 }
