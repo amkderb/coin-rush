@@ -67,7 +67,7 @@ class Shot(var x: Float, var y: Float, var vx: Float, var vy: Float, var r: Floa
 
 class Particle(var x: Float, var y: Float, var vx: Float, var vy: Float, var life: Float, var maxLife: Float, var size: Float, var color: Long, var gravity: Float = 0f)
 
-class FloatText(val x: Float, val y: Float, val text: String, val color: Long, val crit: Boolean, var life: Float, val maxLife: Float)
+class FloatText(val x: Float, var y: Float, val text: String, val color: Long, val crit: Boolean, var life: Float, val maxLife: Float)
 
 class CoinFly(val x: Float, val y: Float, var age: Float)
 
