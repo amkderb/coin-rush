@@ -787,7 +787,7 @@ private fun DrawScope.drawPlayer(e: GameEngine) {
     val heroCol = c(ch.c1)
     drawCircle(heroCol.copy(alpha = 0.13f), radius = 46f, center = Offset(e.px, e.py - 24f))
     drawCircle(heroCol.copy(alpha = 0.10f), radius = 30f, center = Offset(e.px, e.py - 24f))
-    drawHeroScaled(ch, e.px, e.py, e.facing, e.walkAnim, e.pOnGround, 1.14f, sx, sy, e.pFlash, e.atkTimer > 0f, e.swingAge, e.vy, abs(e.pvx) > 15f)
+    drawHeroScaled(ch, e.px, e.py, e.facing, e.walkAnim, e.pOnGround, 1.14f, sx, sy, e.pFlash, e.atkTimer > 0f, e.swingAge, e.pvy, abs(e.pvx) > 15f)
     val sw = e.equippedSword()
     val swordCol = c(sw.color)
     val cy = e.py - 28f

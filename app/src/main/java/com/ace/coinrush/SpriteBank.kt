@@ -11,9 +11,12 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import kotlin.math.roundToInt
 
+// Real sprite art for heroes, enemies and world backdrops, loaded from drawable-nodpi.
 object SpriteBank {
     private var appCtx: Context? = null
     private val cache = HashMap<Int, ImageBitmap?>()
@@ -101,6 +104,52 @@ object SpriteBank {
         else -> 0
     }
 
+    fun hasEnemySprite(k: EnemyKind): Boolean {
+        val res = enemyRes(k)
+        return res != 0 && image(res) != null
+    }
+}
+
+// Compose's sub-rect drawImage wants integer destination bounds. This bridge takes the
+// float bounds the renderer works in, keeps the subpixel position with a translate and
+// only rounds the drawn size, so camera panning does not step.
+fun DrawScope.drawImage(
+    image: ImageBitmap,
+    srcOffset: IntOffset,
+    srcSize: IntSize,
+    dstOffset: Offset,
+    dstSize: Size,
+    alpha: Float = 1f,
+    colorFilter: ColorFilter? = null,
+    filterQuality: FilterQuality = FilterQuality.None
+) {
+    drawSpriteRect(image, srcOffset, srcSize, dstOffset, dstSize, alpha, colorFilter, filterQuality)
+}
+
+private fun DrawScope.drawSpriteRect(
+    image: ImageBitmap,
+    srcOffset: IntOffset,
+    srcSize: IntSize,
+    dstOffset: Offset,
+    dstSize: Size,
+    alpha: Float,
+    colorFilter: ColorFilter?,
+    filterQuality: FilterQuality
+) {
+    val w = dstSize.width.roundToInt().coerceAtLeast(1)
+    val h = dstSize.height.roundToInt().coerceAtLeast(1)
+    withTransform({ translate(dstOffset.x, dstOffset.y) }) {
+        drawImage(
+            image = image,
+            srcOffset = srcOffset,
+            srcSize = srcSize,
+            dstOffset = IntOffset.Zero,
+            dstSize = IntSize(w, h),
+            alpha = alpha,
+            colorFilter = colorFilter,
+            filterQuality = filterQuality
+        )
+    }
 }
 
 fun DrawScope.drawEnemySprite(eng: GameEngine, en: Enemy): Boolean {
@@ -113,11 +162,13 @@ fun DrawScope.drawEnemySprite(eng: GameEngine, en: Enemy): Boolean {
     val tf = en.walkT * 7f + en.index * 1.7f
     val frame = ((tf.toInt() % count) + count) % count
     val fly = k.ai == Ai.FLYER
-    val side = maxOf(k.w * 1.45f, k.h * 1.55f)
+    // art is about 1.25x the hitbox, feet on the ground line
+    val side = maxOf(k.h * 1.28f, 44f)
+    val feet = (cell - 2f) / cell
     val bob = if (fly) kotlin.math.sin(eng.time * 6f + en.index) * 4f else 0f
     val left = en.x - side * 0.5f
-    val top = en.y - side * 0.93f + bob
-    drawCircle(Color(0x22000000), radius = side * 0.42f, center = Offset(en.x, en.y - side * 0.45f))
+    val top = en.y - side * feet + bob
+    drawCircle(Color(0x22000000), radius = side * 0.40f, center = Offset(en.x, en.y - side * 0.42f))
     drawImage(
         image = img,
         srcOffset = IntOffset(frame * cell, 0),
@@ -182,17 +233,18 @@ fun DrawScope.drawDecorTree(world: Int, variant: Int, x: Float, y: Float, height
     )
 }
 
-// Vesper portrait used in the Quest Hub.
+// Vesper portrait for the Quest Hub: idle frame, or a hurt frame when the scene breaks.
 fun DrawScope.drawVesperSprite(cx: Float, cy: Float, height: Float, flash: Float = 0f) {
     val img = SpriteBank.image(R.drawable.vesper_figure) ?: return
     val cell = 64
-    val frame = if (flash > 0f) 8 + ((flash * 4f).toInt().coerceIn(0, 3)) else 0
+    val frame = if (flash > 0f) 14 + ((flash * 2f).toInt().coerceIn(0, 1)) else 0
     val side = height * 1.08f
+    val feet = 58f / 64f
     drawImage(
         image = img,
         srcOffset = IntOffset((frame % 8) * cell, (frame / 8) * cell),
         srcSize = IntSize(cell, cell),
-        dstOffset = Offset(cx - side * 0.5f, cy - side * 0.86f),
+        dstOffset = Offset(cx - side * 0.5f, cy - side * feet),
         dstSize = Size(side, side),
         filterQuality = FilterQuality.None
     )
