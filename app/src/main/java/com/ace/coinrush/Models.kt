@@ -178,10 +178,25 @@ class SaveData {
 
     fun hasAllSwords(): Boolean = swords.size >= 5
 
-    // Read-only views kept so older screens show the blade in hand.
-    val upgDmg: Int get() = Content.tierOf(this, activeSwordId(), "edge")
-    val upgSpd: Int get() = Content.tierOf(this, activeSwordId(), "draw")
-    val upgRng: Int get() = Content.tierOf(this, activeSwordId(), "reach")
+    // The forge still talks in the three original tracks; each one now writes to the
+    // blade in hand, so no screen had to change to become per-sword.
+    var upgDmg: Int
+        get() = Swords.tierOf(this, activeSwordId(), "edge")
+        set(v) {
+            setTier(activeSwordId(), "edge", v)
+        }
+
+    var upgSpd: Int
+        get() = Swords.tierOf(this, activeSwordId(), "draw")
+        set(v) {
+            setTier(activeSwordId(), "draw", v)
+        }
+
+    var upgRng: Int
+        get() = Swords.tierOf(this, activeSwordId(), "reach")
+        set(v) {
+            setTier(activeSwordId(), "reach", v)
+        }
 
     fun attemptsOf(id: Int): Int = attempts[id] ?: 0
 
