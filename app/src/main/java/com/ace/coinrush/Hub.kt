@@ -151,10 +151,15 @@ fun HubScreen(ctl: AppController) {
                         )
                     }
                     Spacer(Modifier.height(6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        NeonButton("MAP", Color(0xFF9FB2B6), { ctl.go(Screen.WORLDS) })
-                        NeonButton("INVENTORY", Color(0xFFFFB84D), { ctl.go(Screen.INVENTORY) })
-                        NeonButton("MENU", Color(0xFF9FB2B6), { ctl.go(Screen.MENU) })
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            NeonButton("MAP", Color(0xFF9FB2B6), { ctl.go(Screen.WORLDS) })
+                            NeonButton("SHOP", Color(0xFFFFB84D), { ctl.go(Screen.SHOP) })
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            NeonButton("INVENTORY", Color(0xFF9FB2B6), { ctl.go(Screen.INVENTORY) })
+                            NeonButton("MENU", Color(0xFF9FB2B6), { ctl.go(Screen.MENU) })
+                        }
                     }
                 }
                 Spacer(Modifier.width(12.dp))
@@ -247,10 +252,20 @@ fun InventoryScreen(ctl: AppController) {
                 Text("Coins " + save.coins, color = Color(0xFFFFE08A), fontSize = 14.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(4.dp))
-            Text(
-                "Master Sword route: keep all 5 world swords un-upgraded for the normal blade, or max all 5 before the reward for the enchanted one. Throw any old sword away and the route is lost.",
-                color = Color(0xFF8FA3A8), fontSize = 10.sp, maxLines = 2
-            )
+            val route = Content.masterRoute(save)
+            val routeLine = when (route) {
+                Content.MasterRoute.LOST -> "Master Sword route: LOST — an old sword was thrown away."
+                Content.MasterRoute.NORMAL -> "Master Sword route: NORMAL blade — every shop upgrade still untouched."
+                Content.MasterRoute.ENCHANTED -> "Master Sword route: ENCHANTED blade ready — all shop upgrades maxed."
+                else -> "Master Sword route: OPEN — upgrades bought. Max all 3 shop upgrades (tier " + Content.MAX_UPG + ") for the enchanted blade."
+            }
+            val routeColor = when (route) {
+                Content.MasterRoute.LOST -> Color(0xFFFF7A8A)
+                Content.MasterRoute.NORMAL -> Color(0xFF57E389)
+                Content.MasterRoute.ENCHANTED -> Color(0xFFFFE08A)
+                else -> Color(0xFF8FA3A8)
+            }
+            Text(routeLine, color = routeColor, fontSize = 10.sp, maxLines = 2)
             Spacer(Modifier.height(8.dp))
             Row(Modifier.weight(1f).fillMaxWidth()) {
                 Column(Modifier.weight(0.56f).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -260,19 +275,11 @@ fun InventoryScreen(ctl: AppController) {
                             val sw = Content.sword(inst.id)
                             val isActive = i == save.activeSword
                             SwordCard(
-                                sw = sw, tier = inst.tier, coins = save.coins, isActive = isActive,
+                                sw = sw, dmg = Content.swordDamage(sw, save), isActive = isActive,
                                 canDiscard = save.swords.size > 1 && !isActive,
                                 onEquip = {
                                     save.activeSword = i
                                     ctl.touch()
-                                },
-                                onUpgrade = {
-                                    val cost = Content.upgradeCost(sw, inst.tier)
-                                    if (inst.tier < Content.MAX_TIER && save.coins >= cost) {
-                                        save.coins -= cost
-                                        inst.tier += 1
-                                        ctl.touch()
-                                    }
                                 },
                                 onDiscard = { discardIdx = i }
                             )
@@ -306,9 +313,10 @@ fun InventoryScreen(ctl: AppController) {
                 NeonButton("BACK", Color(0xFF9FB2B6), { ctl.go(Screen.WORLDS) })
                 NeonButton("HUB", Color(0xFFB07CFF), { ctl.go(Screen.HUB) })
                 NeonButton("MENU", Color(0xFF9FB2B6), { ctl.go(Screen.MENU) })
+                NeonButton("SHOP", Color(0xFFFFB84D), { ctl.go(Screen.SHOP) })
                 val eq = save.swords.getOrNull(save.activeSword)
                 Text(
-                    if (eq != null) "Equipped: " + Content.sword(eq.id).name + " (tier " + eq.tier + "/3)" else "No sword equipped",
+                    if (eq != null) "Equipped: " + Content.sword(eq.id).name + "  ·  Shop tiers  DMG " + save.upgDmg + "  SPD " + save.upgSpd + "  RNG " + save.upgRng else "No sword equipped",
                     color = Color(0xFFFFE08A), fontSize = 11.sp, modifier = Modifier.align(Alignment.CenterVertically)
                 )
             }
@@ -349,12 +357,10 @@ fun InventoryScreen(ctl: AppController) {
 @Composable
 fun SwordCard(
     sw: SwordSpec,
-    tier: Int,
-    coins: Int,
+    dmg: Float,
     isActive: Boolean,
     canDiscard: Boolean,
     onEquip: () -> Unit,
-    onUpgrade: () -> Unit,
     onDiscard: () -> Unit
 ) {
     val col = c(sw.color)
@@ -383,22 +389,12 @@ fun SwordCard(
                 }
                 Text(sw.desc, color = Color(0xFF8FA3A8), fontSize = 9.sp, maxLines = 1)
                 Spacer(Modifier.height(2.dp))
-                val dmg = Content.swordDamage(sw, tier)
-                val stars = "+".repeat(tier) + "-".repeat(Content.MAX_TIER - tier)
-                Text("Tier " + tier + "/3  " + stars + "   DMG " + dmg.toInt() + (if (tier >= Content.MAX_TIER) "  MAXED" else ""), color = if (tier >= Content.MAX_TIER) Color(0xFFFFE08A) else Color(0xFFCFE0E4), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Hit damage " + fmt1(dmg) + "  ·  upgrades live in the Forge", color = Color(0xFFCFE0E4), fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.width(6.dp))
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (tier < Content.MAX_TIER) {
-                    val cost = Content.upgradeCost(sw, tier)
-                    NeonButton("UPGRADE " + cost, if (coins >= cost) Color(0xFFFFB84D) else Color(0xFF4A5A5E), onUpgrade, enabled = coins >= cost, fontSize = 11.sp)
-                } else {
-                    Text("MAX TIER", color = Color(0xFFFFE08A), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (!isActive) NeonButton("EQUIP", Color(0xFF35E0C8), onEquip, fontSize = 10.sp)
-                    if (canDiscard) NeonButton("THROW AWAY", Color(0xFFFF5C7A), onDiscard, fontSize = 10.sp)
-                }
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (!isActive) NeonButton("EQUIP", Color(0xFF35E0C8), onEquip, fontSize = 10.sp)
+                if (canDiscard) NeonButton("THROW AWAY", Color(0xFFFF5C7A), onDiscard, fontSize = 10.sp)
             }
         }
     }
