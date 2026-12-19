@@ -1,0 +1,23 @@
+name: Apply 2.2 fix
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply the compile fix
+        run: |
+          h=$(git hash-object .github/c22/fix.txt)
+          [ "$h" = "7793eb1eb90c3ff38c3429a822e33d72073c0092" ] || { echo bad fix part $h; exit 1; }
+          cat .github/c22/fix.txt | tr -d '\n' | base64 -d | gunzip > /tmp/fix.patch
+          git apply --check --whitespace=nowarn /tmp/fix.patch
+          git apply --whitespace=nowarn /tmp/fix.patch
+          rm -rf .github/c22 .github/workflows/apply-22b-tmp.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Coin Rush 2.2: fix compile (enemy keys, achievement toast)"
+          git push origin HEAD:main
