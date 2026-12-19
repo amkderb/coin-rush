@@ -47,6 +47,8 @@ class Enemy(
     var hitT: Float = 0f
     var walkT: Float = 0f
     var introT: Float = 0f
+    var stuckT: Float = 0f
+    var throwCd: Float = 3.5f
 }
 
 class Coin(var x: Float, var y: Float, var vx: Float, var vy: Float, var value: Int) {
@@ -78,6 +80,22 @@ class Corpse(val kind: EnemyKind, val x: Float, val y: Float, val dir: Int, val 
 
 class SpawnDef(val kind: EnemyKind, val x: Float, val y: Float, val hpMul: Float, val dmg: Int, val coins: Int, val triggerX: Float = -1f)
 
+class ThrownPlat(
+    val w: Float,
+    val h: Float,
+    var x: Float,
+    var y: Float,
+    val homeX: Float,
+    val homeY: Float,
+    var vx: Float = 0f,
+    var vy: Float = 0f,
+    var rot: Float = 0f,
+    var state: Int = 0,
+    var timer: Float = 0.75f,
+    var hitPlayer: Boolean = false,
+    val dmg: Int = 10
+)
+
 class GameEngine(val ctl: AppController, val spec: LevelSpec) {
     var tick by mutableIntStateOf(0)
     var state by mutableStateOf(GameState.PLAY)
@@ -93,6 +111,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
     val pendingAdds = ArrayList<Enemy>()
     val coins = ArrayList<Coin>()
     val shots = ArrayList<Shot>()
+    val thrown = ArrayList<ThrownPlat>()
     val particles = ArrayList<Particle>()
     val fxRnd = Random(spec.seed * 31L + 17L)
     val floatTexts = ArrayList<FloatText>()
@@ -138,7 +157,6 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
     var rush: List<EnemyKind> = emptyList()
     var rushIdx = 0
     var awaitingRush = false
-    var rushDelay = 0f
 
     var px = 130f
     var py = GROUND_Y
@@ -220,6 +238,22 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
             if (x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.h) return true
         }
         return false
+    }
+
+    // Never spawn inside a wall or a platform: lift the body onto the top of the
+    // block it landed in.
+    private fun safeY(x: Float, y: Float, h: Float): Float {
+        var yy = y
+        var guard = 0
+        while (guard < 6 && solidAt(x, yy - h * 0.5f)) {
+            var top = Float.MAX_VALUE
+            for (s in solids) {
+                if (x >= s.x && x <= s.x + s.w && yy - h * 0.5f >= s.y && yy - h * 0.5f <= s.y + s.h) top = min(top, s.y)
+            }
+            yy = if (top < Float.MAX_VALUE) top else yy - 40f
+            guard++
+        }
+        return yy
     }
 
     private fun snapToGround(x: Float): Float {
@@ -306,19 +340,53 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         bossTriggerX = -1f
     }
 
+    // Every world and every boss gets its own arena shape, so no two fights read
+    // the same: hall, forest clearing, lava gap, ice pillars, citadel stairs.
     private fun buildArena(isBoss: Boolean) {
         addGround(0f, levelW)
         checkpoints.add(if (isBoss) 280f else 540f)
-        addPlat(760f, 372f, 150f)
-        addPlat(1060f, 330f, 130f)
-        addPlat(1360f, 372f, 140f)
+        when (spec.world) {
+            1 -> {
+                addPlat(700f, 384f, 190f)
+                addPlat(980f, 336f, 160f)
+                addPlat(1280f, 384f, 170f)
+                hazards.add(RectX(880f, GROUND_Y - 6f, 150f, 12f))
+                hazards.add(RectX(1330f, GROUND_Y - 6f, 130f, 12f))
+            }
+            2 -> {
+                addPlat(640f, 366f, 170f)
+                addPlat(900f, 312f, 150f)
+                addPlat(1200f, 366f, 170f)
+                hazards.add(RectX(830f, GROUND_Y - 6f, 330f, 12f))
+            }
+            3 -> {
+                addPlat(620f, 392f, 120f)
+                addPlat(810f, 320f, 120f)
+                addPlat(1030f, 252f, 130f)
+                addPlat(1250f, 320f, 120f)
+                addPlat(1440f, 392f, 120f)
+            }
+            4 -> {
+                var i = 0
+                while (i < 5) {
+                    addPlat(600f + i * 180f, 404f - i * 34f, 150f)
+                    i++
+                }
+                hazards.add(RectX(920f, GROUND_Y - 6f, 170f, 12f))
+            }
+            else -> {
+                addPlat(760f, 372f, 150f)
+                addPlat(1060f, 330f, 130f)
+                addPlat(1360f, 372f, 140f)
+            }
+        }
         val bossKind = MapContent.bossOf(spec)
         if (!isBoss) {
             val roster = MapContent.roster(spec.world)
             spawns.add(SpawnDef(roster[0], 340f, GROUND_Y, spec.hpMul, spec.dmg, 5))
             spawns.add(SpawnDef(roster[1], 470f, GROUND_Y, spec.hpMul, spec.dmg, 6))
         }
-        val bx = if (isBoss) 1500f else 1400f
+        val bx = if (isBoss) 1500f else 1380f
         val mul = if (isBoss) 1f else (1f + 0.12f * (spec.num - 8))
         val dmg = bossKind.dmg + (spec.num - 8) * 2 + spec.world
         bossTriggerX = if (isBoss) 700f else 720f
@@ -354,9 +422,10 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         boss = null
         for ((i, s) in spawns.withIndex()) {
             if (i in deadAtCheckpoint) continue
+            val sy = if (s.kind.ai == Ai.FLYER || s.kind.ai == Ai.CASTER) s.y else safeY(s.x, s.y, s.kind.h)
             val e = Enemy(
-                s.kind, s.x, s.y, s.kind.hp * s.hpMul, s.kind.hp * s.hpMul, s.dmg,
-                max(1, (s.coins * spec.rarity.coinMul).toInt()), i, s.x, s.y
+                s.kind, s.x, sy, s.kind.hp * s.hpMul, s.kind.hp * s.hpMul, s.dmg,
+                max(1, (s.coins * spec.rarity.coinMul).toInt()), i, s.x, sy
             )
             e.active = s.triggerX < 0f
             if (s.kind.ai == Ai.FLYER) e.dir = 1
@@ -372,9 +441,10 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
 
     fun spawnAdd(kind: EnemyKind, x: Float, y: Float, hpMul: Float, dmg: Int) {
         if (kind.boss) return
+        val sx = clampf(x, 40f, levelW - 40f)
         val e = Enemy(
-            kind, clampf(x, 40f, levelW - 40f), y, kind.hp * hpMul, kind.hp * hpMul, dmg,
-            max(1, (kind.coins * spec.rarity.coinMul).toInt()), addIndex, x, y
+            kind, sx, safeY(sx, y, kind.h), kind.hp * hpMul, kind.hp * hpMul, dmg,
+            max(1, (kind.coins * spec.rarity.coinMul).toInt()), addIndex, sx, y
         )
         addIndex++
         e.active = true
@@ -401,6 +471,81 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
             }
             Atk.TELEPORT -> burst(e.x, e.y - e.kind.h * 0.5f, 14, e.kind.accent)
             else -> addRing(e.x, e.y - e.kind.h * 0.5f, 10f, 78f, 0.32f, col, 3f)
+        }
+    }
+
+    // A boss rips a platform out of the floor and hurls it. It shakes first, flies
+    // as a spinning slab, then drops back where it came from.
+    fun tryThrowPlatform(e: Enemy): Boolean {
+        if (thrown.isNotEmpty()) return false
+        var best: RectX? = null
+        var bestD = 760f
+        for (s in solids) {
+            if (s.h > 30f) continue
+            if (s.w < 90f || s.w > 220f) continue
+            val d = abs((s.x + s.w * 0.5f) - e.x)
+            if (d < bestD) {
+                bestD = d
+                best = s
+            }
+        }
+        val p = best ?: return false
+        solids.remove(p)
+        thrown.add(ThrownPlat(p.w, p.h, p.x + p.w * 0.5f, p.y, p.x, p.y, dmg = e.dmg))
+        msg = e.kind.title() + " RIPS THE FLOOR UP"
+        msgTimer = 1.6f
+        msgColor = e.kind.eye
+        addRing(p.x + p.w * 0.5f, p.y, 10f, 120f, 0.45f, e.kind.eye, 4f)
+        shake = max(shake, 6f)
+        return true
+    }
+
+    private fun updateThrown(dt: Float) {
+        var i = 0
+        while (i < thrown.size) {
+            val t = thrown[i]
+            when (t.state) {
+                0 -> {
+                    t.timer -= dt
+                    if (t.timer <= 0f) {
+                        t.state = 1
+                        t.timer = 1.5f
+                        val dx = px - t.x
+                        t.vx = clampf(dx * 1.5f, -720f, 720f)
+                        t.vy = -300f
+                        burst(t.x, t.y, 12, world.accent)
+                    }
+                }
+                1 -> {
+                    t.timer -= dt
+                    t.vy += 1000f * dt
+                    t.x += t.vx * dt
+                    t.y += t.vy * dt
+                    t.rot += 420f * dt
+                    if (!t.hitPlayer && abs(t.x - px) < t.w * 0.5f + 16f && abs(t.y - (py - 22f)) < t.h + 34f) {
+                        t.hitPlayer = true
+                        hurt(t.dmg, t.x)
+                        shake = max(shake, 10f)
+                    }
+                    if (t.timer <= 0f || t.y > GROUND_Y + 40f) {
+                        t.state = 2
+                        t.timer = 0.55f
+                    }
+                }
+                else -> {
+                    t.timer -= dt
+                    t.x = moveToward(t.x, t.homeX + t.w * 0.5f, 900f * dt)
+                    t.y = moveToward(t.y, t.homeY, 900f * dt)
+                    t.rot = moveToward(t.rot, 0f, 720f * dt)
+                    if (t.timer <= 0f) {
+                        solids.add(RectX(t.homeX, t.homeY, t.w, t.h))
+                        burst(t.homeX + t.w * 0.5f, t.homeY, 10, world.accent)
+                        thrown.removeAt(i)
+                        continue
+                    }
+                }
+            }
+            i++
         }
     }
 
@@ -449,6 +594,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
 
         updatePlayer(dt)
         updateEnemies(dt)
+        updateThrown(dt)
         updateShots(dt)
         updateCoins(dt)
         updateParticles(dt)
@@ -505,6 +651,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         e.active = true
         e.dir = -1
         e.timer = 1.6f
+        e.throwCd = 3f
         enemies.add(e)
         boss = e
         bossDead = false
@@ -512,7 +659,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         shake = max(shake, 12f)
         msg = kind.title()
         msgTimer = 2.2f
-        msgColor = if (kind == EnemyKind.VESPER || kind == EnemyKind.FINAL) 0xFFFF5C7A else 0xFFFFB84D
+        msgColor = if (kind === EnemyKind.VESPER || kind === EnemyKind.FINAL) 0xFFFF5C7A else 0xFFFFB84D
         addRing(e.x, e.y - kind.h * 0.5f, 24f, 200f, 0.6f, msgColor, 7f)
     }
 
@@ -1055,6 +1202,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         coins.clear()
         particles.clear()
         pendingAdds.clear()
+        thrown.clear()
         addIndex = 0
         if (spec.kind == LevelKind.FINAL) rushIdx = 0
         spawnEnemies()
