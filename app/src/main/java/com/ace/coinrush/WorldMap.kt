@@ -1,0 +1,324 @@
+package com.ace.coinrush
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+// The world map: a vertical scroll of five painted worlds, each banner drifting
+// in parallax as it passes, the five gate keys above it, the final gate below.
+// Tapping a world zooms its banner into that world's path.
+
+@Composable
+fun WorldMapScreen(ctl: AppController) {
+    val save = ctl.save
+    val scope = rememberCoroutineScope()
+    var shown by remember { mutableIntStateOf(ctl.mapWorld) }
+    val zoom = remember { Animatable(if (ctl.mapWorld >= 0) 1f else 0f) }
+    var toast by remember { mutableStateOf("") }
+
+    val trans = rememberInfiniteTransition(label = "map")
+    val tState = trans.animateFloat(
+        0f, 1f,
+        infiniteRepeatable(tween(11000, easing = LinearEasing), RepeatMode.Restart), label = "mapt"
+    )
+    LaunchedEffect(toast) {
+        if (toast.isNotEmpty()) {
+            delay(2800)
+            toast = ""
+        }
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        AmbientBackdrop(Color(0xFF040B0E), Color(0xFF0A181B), Color(0xFF35E0C8), 22)
+        Column(
+            Modifier.fillMaxSize().graphicsLayer {
+                alpha = 1f - 0.94f * zoom.value
+                scaleX = 1f + 0.06f * zoom.value
+                scaleY = 1f + 0.06f * zoom.value
+            }
+        ) {
+            MapHeader(save)
+            Column(
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(ctl.mapScroll)
+                    .padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Spacer(Modifier.height(2.dp))
+                for (w in Content.worlds) {
+                    WorldBanner(save, w, tState, ctl.mapScroll) { lockLine ->
+                        if (lockLine == null) {
+                            shown = w.id
+                            ctl.mapWorld = w.id
+                            scope.launch {
+                                zoom.snapTo(0f)
+                                zoom.animateTo(1f, tween(380, easing = FastOutSlowInEasing))
+                            }
+                        } else {
+                            toast = lockLine
+                        }
+                    }
+                }
+                FinalGateCard(save, tState) {
+                    toast = if (Integer.bitCount(save.keysMask and 0x1F) >= 5) {
+                        "all five keys are in, the final level is still being forged"
+                    } else {
+                        "the final gate needs all five gate keys"
+                    }
+                }
+                Text(
+                    "tap a world to walk its path · clear all ten to open the boss gate",
+                    color = Color(0xFF5C7074), fontSize = 10.sp,
+                    modifier = Modifier.padding(start = 4.dp, bottom = 12.dp)
+                )
+            }
+        }
+        if (toast.isNotEmpty()) {
+            Text(
+                toast,
+                color = Color(0xFFF2FBFA), fontSize = 12.sp,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 14.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xEE0A1418))
+                    .border(1.dp, Color(0x6635E0C8), RoundedCornerShape(10.dp))
+                    .padding(horizontal = 14.dp, vertical = 8.dp)
+            )
+        }
+        if (shown >= 0) {
+            WorldPathScreen(ctl, shown, zoom.value) {
+                scope.launch {
+                    zoom.animateTo(0f, tween(240, easing = FastOutSlowInEasing))
+                    shown = -1
+                    ctl.mapWorld = -1
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun MapHeader(save: SaveData) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            "WORLD MAP", color = Color(0xFFF2FBFA), fontSize = 19.sp,
+            fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif
+        )
+        Spacer(Modifier.width(16.dp))
+        KeySlots(save)
+        Spacer(Modifier.weight(1f))
+        Text("Coins " + save.coins, color = Color(0xFFFFE08A), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.width(14.dp))
+        Text(
+            Content.char(save.character).name,
+            color = c(Content.char(save.character).c1), fontSize = 12.sp, fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+@Composable
+fun KeySlots(save: SaveData) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        for (i in 0 until 5) {
+            val has = (save.keysMask and (1 shl i)) != 0
+            Box(
+                Modifier
+                    .size(26.dp)
+                    .clip(RoundedCornerShape(7.dp))
+                    .background(if (has) Color(0x2EFFB84D) else Color(0x220A1418))
+                    .border(1.dp, if (has) Color(0xFFFFB84D) else Color(0x33405A60), RoundedCornerShape(7.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Glyph("key", if (has) Color(0xFFFFB84D) else Color(0xFF44565B), 16.dp)
+            }
+            Spacer(Modifier.width(4.dp))
+        }
+        Spacer(Modifier.width(4.dp))
+        Text(
+            "KEYS " + Integer.bitCount(save.keysMask and 0x1F) + "/5",
+            color = Color(0xFFFFB84D), fontSize = 10.sp, fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+@Composable
+fun WorldBanner(
+    save: SaveData,
+    w: WorldSpec,
+    tState: State<Float>,
+    scroll: ScrollState,
+    onTap: (String?) -> Unit
+) {
+    val unlocked = Content.worldUnlocked(save, w.id)
+    val done = MapContent.levelsDone(save, w.id)
+    val trials = MapContent.worldTrials(save, w.id)
+    val accent = c(w.accent)
+    val held = Integer.bitCount(save.keysMask and 0x1F)
+    val prev = Content.world((w.id - 1).coerceAtLeast(0))
+    val lockLine = if (unlocked) null else
+        "sealed · needs Gate Key " + prev.roman + " (clear World " + prev.roman + "), you hold " + held + " of 5"
+
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(198.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(Color(0xFF08111A))
+            .border(1.4.dp, accent.copy(alpha = if (unlocked) 0.55f else 0.26f), RoundedCornerShape(18.dp))
+            .clickable { onTap(lockLine) }
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val sc = scroll.value.toFloat() * 0.22f + w.id * 46f * density
+            drawWorldScene(w, sc, tState.value, true)
+            if (!unlocked) drawSeal(size.width, size.height, tState.value, density)
+        }
+        Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
+            Text("WORLD " + w.roman, color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Text(
+                w.name, color = Color(0xFFF2FBFA), fontSize = 21.sp,
+                fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif
+            )
+            Text(w.tagline, color = Color(0xFFAFC0C4), fontSize = 10.sp, maxLines = 1)
+            Spacer(Modifier.height(7.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TinyBar(done / 10f, accent)
+                Spacer(Modifier.width(6.dp))
+                Text("$done/10 levels", color = Color(0xFFCFE0E4), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(12.dp))
+                TinyBar(trials / 5f, Color(0xFFFFB84D))
+                Spacer(Modifier.width(6.dp))
+                Text("$trials/5 trials", color = Color(0xFFFFE08A), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        Box(Modifier.align(Alignment.CenterEnd).padding(end = 16.dp).size(64.dp)) {
+            Canvas(Modifier.fillMaxSize()) {
+                drawProgressRing(
+                    size.width * 0.5f, size.height * 0.5f, size.minDimension * 0.45f,
+                    done / 10f, trials / 5f, accent, density
+                )
+            }
+            Column(
+                Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    "$done", color = Color(0xFFF2FBFA), fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif
+                )
+                Text("/10", color = Color(0xFF9FB2B6), fontSize = 8.sp)
+            }
+        }
+    }
+}
+
+@Composable
+fun TinyBar(frac: Float, color: Color) {
+    Box(
+        Modifier.width(52.dp).height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFF1B2A2E))
+    ) {
+        Box(Modifier.fillMaxWidth(frac.coerceIn(0f, 1f)).fillMaxHeight().background(color))
+    }
+}
+
+@Composable
+fun FinalGateCard(save: SaveData, tState: State<Float>, onTap: () -> Unit) {
+    val keys = Integer.bitCount(save.keysMask and 0x1F)
+    val ready = keys >= 5
+    val gold = Color(0xFFFFB84D)
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(176.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(Color(0xFF080C10))
+            .border(1.4.dp, if (ready) gold.copy(alpha = 0.75f) else Color(0x33405A60), RoundedCornerShape(18.dp))
+            .clickable { onTap() }
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val u = density
+            val bw = size.width
+            val bh = size.height
+            drawRect(
+                Brush.verticalGradient(listOf(Color(0xFF0A1014), Color(0xFF05080A)), startY = 0f, endY = bh),
+                topLeft = Offset.Zero, size = Size(bw, bh)
+            )
+            drawBossGate(bw * 0.5f, bh * 0.78f, ready, tState.value, if (ready) gold else Color(0xFF9FB2B6), u)
+            for (i in 0 until 5) {
+                val cx = bw * 0.5f + (i - 2) * 34f * u
+                val cy = bh * 0.22f
+                val has = (save.keysMask and (1 shl i)) != 0
+                val col = if (has) gold else Color(0xFF44565B)
+                drawCircle(Color(0x3310181C), radius = 13f * u, center = Offset(cx, cy))
+                drawCircle(col, radius = 13f * u, center = Offset(cx, cy), style = androidx.compose.ui.graphics.drawscope.Stroke(1.6f * u))
+                drawKeyhole(cx, cy - 4f * u, 6f * u, col, u)
+            }
+        }
+        Column(Modifier.align(Alignment.TopStart).padding(14.dp)) {
+            Text(
+                "THE FINAL LEVEL",
+                color = if (ready) gold else Color(0xFF9FB2B6),
+                fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif
+            )
+            Text(
+                if (ready) "all five keys are in · the gate is ready" else "$keys of 5 gate keys held",
+                color = Color(0xFFCFE0E4), fontSize = 10.sp
+            )
+            Text(
+                if (ready) "the final level itself is being forged" else "one key from each world boss opens it",
+                color = if (ready) Color(0xFFFFE08A) else Color(0xFF6F8388), fontSize = 10.sp
+            )
+        }
+    }
+}
