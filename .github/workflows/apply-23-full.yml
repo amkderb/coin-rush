@@ -12,7 +12,7 @@ jobs:
           fetch-depth: 0
       - name: Apply the 2.3 patch and commit it
         run: |
-          cat .p1 .p2 .p3 .p4 .p5 .p6 | grep -v '^B64$' | tr -d '\n\r' | base64 -d | bzip2 -d > /tmp/p.patch
+          for f in .p1 .p2 .p3 .p4 .p5 .p6; do tail -n +2 "$f"; done | tr -d '\n\r' | base64 -d | bzip2 -d > /tmp/p.patch
           git apply --check --whitespace=nowarn /tmp/p.patch
           git apply --whitespace=nowarn /tmp/p.patch
           rm -f .github/workflows/apply-23-full.yml .p1 .p2 .p3 .p4 .p5 .p6
