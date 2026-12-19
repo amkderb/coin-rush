@@ -99,7 +99,7 @@ fun AppContent(ctl: AppController) {
         when (scr) {
             Screen.MENU -> MenuScreen(ctl)
             Screen.CHAR_SELECT -> CharSelectScreen(ctl)
-            Screen.WORLDS -> WorldSelectScreen(ctl)
+            Screen.WORLDS -> WorldMapScreen(ctl)
             Screen.HUB -> HubScreen(ctl)
             Screen.INVENTORY -> InventoryScreen(ctl)
             Screen.SHOP -> ShopScreen(ctl)

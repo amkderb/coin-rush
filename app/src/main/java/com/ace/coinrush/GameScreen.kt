@@ -43,7 +43,7 @@ val CONTROLS_BAND_HEIGHT = 72.dp
 fun GameScreen(ctl: AppController) {
     val eng = ctl.engine
     if (eng == null) {
-        LaunchedEffect(Unit) { ctl.go(Screen.WORLDS) }
+        LaunchedEffect(Unit) { ctl.openMap() }
         return
     }
     // Frame loop: keyed only on the engine, never on pause state, so it keeps
@@ -191,7 +191,7 @@ fun QuestPopup(ctl: AppController, eng: GameEngine, onClose: () -> Unit) {
                     Text("Reward: " + q.rewardLine, color = Color(0xFF9FB2B6), fontSize = 11.sp, textAlign = TextAlign.Center)
                 }
                 Spacer(Modifier.height(10.dp))
-                Text("This stage: " + eng.world.roman + "-" + eng.spec.num + " · " + eng.spec.rarity.label + " trial", color = Color(0xFF7E9296), fontSize = 11.sp)
+                Text("This stage: " + MapContent.stageLabel(eng.spec) + " · " + eng.spec.rarity.label + " trial", color = Color(0xFF7E9296), fontSize = 11.sp)
                 Spacer(Modifier.height(10.dp))
                 NeonButton("CLOSE", Color(0xFF35E0C8), onClose)
             }
@@ -225,7 +225,7 @@ fun PauseOverlay(ctl: AppController, eng: GameEngine) {
                 NeonButton("QUIT TO WORLD MAP", Color(0xFFFF5C7A), {
                     ctl.touch()
                     ctl.leaveLevel()
-                    ctl.go(Screen.WORLDS)
+                    ctl.openMap()
                 }, Modifier.fillMaxWidth())
             }
         }
@@ -248,7 +248,7 @@ fun DeadOverlay(ctl: AppController, eng: GameEngine) {
                 NeonButton("QUIT TO WORLD MAP", Color(0xFFFF5C7A), {
                     ctl.touch()
                     ctl.leaveLevel()
-                    ctl.go(Screen.WORLDS)
+                    ctl.openMap()
                 }, Modifier.fillMaxWidth())
             }
         }
@@ -257,11 +257,20 @@ fun DeadOverlay(ctl: AppController, eng: GameEngine) {
 
 @Composable
 fun ClearedOverlay(ctl: AppController, eng: GameEngine) {
+    // The map's node card shows the best coin run for a level, so it is written
+    // down here, once the clear is on screen.
+    LaunchedEffect(eng) {
+        val prev = ctl.save.bestCoins[eng.spec.id] ?: 0
+        if (eng.coinsRun > prev) {
+            ctl.save.bestCoins[eng.spec.id] = eng.coinsRun
+            ctl.touch()
+        }
+    }
     Scrim {
         Panel(Modifier.width(420.dp)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("STAGE CLEAR", color = Color(0xFFFFE08A), fontSize = 28.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
-                Text(eng.world.roman + "-" + eng.spec.num + " · " + eng.spec.title, color = Color(0xFFCFE0E4), fontSize = 14.sp)
+                Text(MapContent.stageLabel(eng.spec) + " · " + eng.spec.title, color = Color(0xFFCFE0E4), fontSize = 14.sp)
                 Spacer(Modifier.height(8.dp))
                 val secs = eng.time.toInt()
                 val mm = secs / 60
@@ -282,7 +291,7 @@ fun ClearedOverlay(ctl: AppController, eng: GameEngine) {
                 }
                 Spacer(Modifier.height(14.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (eng.spec.world == 0 && eng.spec.num < 10) {
+                    if (eng.spec.world == 0 && eng.spec.num < 10 && !MapContent.isSecret(eng.spec.id)) {
                         NeonButton("NEXT LEVEL", Color(0xFF35E0C8), {
                             ctl.launchLevel(eng.spec.id + 1)
                         })
@@ -293,7 +302,7 @@ fun ClearedOverlay(ctl: AppController, eng: GameEngine) {
                     })
                     NeonButton("WORLD MAP", Color(0xFFFFB84D), {
                         ctl.leaveLevel()
-                        ctl.go(Screen.WORLDS)
+                        ctl.openMap()
                     })
                 }
             }
