@@ -13,6 +13,16 @@ enum class Screen { MENU, CHAR_SELECT, WORLDS, HUB, INVENTORY, SHOP, TEXT, ANIM,
 
 enum class LevelKind { NORMAL, MINI, BOSS, FINAL }
 
+// The five elements a blade can carry and a boss can be made of.
+enum class Elem(val label: String, val tint: Long) {
+    NONE("NONE", 0xFF8FA3A8),
+    LIGHTNING("LIGHTNING", 0xFF59F2DE),
+    NATURE("NATURE", 0xFF57E389),
+    FIRE("FIRE", 0xFFFF7A3C),
+    WATER("WATER", 0xFF7AD7FF),
+    GROUND("GROUND", 0xFFCBA36B)
+}
+
 enum class QuestRarity(val label: String, val color: Long, val coinMul: Float) {
     COMMON("Common", 0xFF9AA7B0, 1.0f),
     UNCOMMON("Uncommon", 0xFF57E389, 1.2f),
@@ -67,7 +77,8 @@ data class SwordSpec(
     val world: Int,
     val base: Float,
     val desc: String,
-    val color: Long
+    val color: Long,
+    val elem: Elem = Elem.NONE
 )
 
 data class RelicSpec(
@@ -136,9 +147,8 @@ class SaveData {
     var bonusDmg: Float = 0f
     var seenIntro: Boolean = false
     var totalKills: Int = 0
-    var upgDmg: Int = 0
-    var upgSpd: Int = 0
-    var upgRng: Int = 0
+    // Upgrades belong to one blade: key is "swordId:trackId".
+    val upg: MutableMap<String, Int> = mutableMapOf()
     val bestTimes: MutableMap<Int, Float> = mutableMapOf()
     val attempts: MutableMap<Int, Int> = mutableMapOf()
     val bestCoins: MutableMap<Int, Int> = mutableMapOf()
@@ -153,6 +163,40 @@ class SaveData {
     var masterEnchanted: Boolean = false
     var endlessDepth: Int = 0
     var lastLevel: Int = 0
+
+    fun activeSwordId(): String {
+        if (activeSword < 0 && masterSword) return "master"
+        val inst = swords.getOrNull(activeSword) ?: swords.firstOrNull()
+        return inst?.id ?: "ashen"
+    }
+
+    fun tier(sword: String, track: String): Int = upg[sword + ":" + track] ?: 0
+
+    fun setTier(sword: String, track: String, value: Int) {
+        upg[sword + ":" + track] = value.coerceIn(0, Content.MAX_UPG)
+    }
+
+    fun hasAllSwords(): Boolean = swords.size >= 5
+
+    // The forge still talks in the three original tracks; each one now writes to the
+    // blade in hand, so no screen had to change to become per-sword.
+    var upgDmg: Int
+        get() = Swords.tierOf(this, activeSwordId(), "edge")
+        set(v) {
+            setTier(activeSwordId(), "edge", v)
+        }
+
+    var upgSpd: Int
+        get() = Swords.tierOf(this, activeSwordId(), "draw")
+        set(v) {
+            setTier(activeSwordId(), "draw", v)
+        }
+
+    var upgRng: Int
+        get() = Swords.tierOf(this, activeSwordId(), "reach")
+        set(v) {
+            setTier(activeSwordId(), "reach", v)
+        }
 
     fun attemptsOf(id: Int): Int = attempts[id] ?: 0
 

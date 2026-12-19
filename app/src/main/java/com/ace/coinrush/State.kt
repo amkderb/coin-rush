@@ -11,7 +11,10 @@ import java.util.Date
 import java.util.Locale
 
 class AppController(val ctx: Context) {
-    init { SpriteBank.init(ctx) }
+    init {
+        SpriteBank.init(ctx)
+    }
+
     val save: SaveData = SaveStore.load(ctx)
     var version by mutableIntStateOf(0)
     var screen by mutableStateOf(Screen.MENU)
@@ -186,9 +189,19 @@ class AppController(val ctx: Context) {
         return q.rewardLine
     }
 
-    fun grantMasterSword() {
-        if (Content.masterRoute(save) == Content.MasterRoute.LOST) return
+    // The Master Sword is forged, not awarded: MERGE appears once all five blades are held.
+    fun mergeMasterSword(): Boolean {
+        if (!save.hasAllSwords() || save.masterSword) return false
+        save.masterEnchanted = Swords.allTracksMaxed(save)
         save.masterSword = true
-        save.masterEnchanted = Content.masterRoute(save) == Content.MasterRoute.ENCHANTED
+        save.activeSword = -1
+        touch()
+        return true
+    }
+
+    // Kept so older callers stay harmless: clearing the final gate no longer hands out
+    // the Master Sword, the merge does.
+    fun grantMasterSword() {
+        if (save.hasAllSwords()) mergeMasterSword()
     }
 }

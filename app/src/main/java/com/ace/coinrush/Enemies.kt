@@ -4,7 +4,6 @@ import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.max
-import kotlin.math.min
 import kotlin.math.sin
 
 enum class Ai { HOPPER, WALKER, FLYER, ARCHER, CHARGER, CASTER, BRUTE, TWIN, HYDRA, GOLEM, BOSS, VESPER, FINAL }
@@ -22,7 +21,10 @@ class EnemyKind(
     val body: Long,
     val accent: Long,
     val eye: Long,
-    val boss: Boolean = false
+    val boss: Boolean = false,
+    // What the boss is made of (it resists that element) and the one element that breaks it.
+    val elem: Elem = Elem.NONE,
+    val weak: Elem = Elem.NONE
 ) {
     fun title(): String = when (this) {
         WARDEN -> "GATE WARDEN"
@@ -60,35 +62,35 @@ class EnemyKind(
         val SLIME = EnemyKind(Ai.HOPPER, 36f, 30f, 27f, 8, 55f, 4, 0xFF1E3D40, 0xFF59F2DE, 0xFFFFF7C0)
         val BONE = EnemyKind(Ai.WALKER, 34f, 48f, 44f, 11, 78f, 6, 0xFFE9F2F4, 0xFF59F2DE, 0xFFFF7A3C)
         val WRAITH = EnemyKind(Ai.FLYER, 36f, 42f, 24f, 8, 40f, 6, 0xFF14282B, 0xFF59F2DE, 0xFFB8FFF2)
-        val WARDEN = EnemyKind(Ai.BRUTE, 70f, 88f, 140f, 12, 65f, 45, 0xFF3A4A52, 0xFF59F2DE, 0xFFFF5C7A, true)
-        val HOUND = EnemyKind(Ai.TWIN, 90f, 56f, 180f, 14, 130f, 60, 0xFF342B44, 0xFF59F2DE, 0xFFFF7A3C, true)
-        val COLOSSUS = EnemyKind(Ai.BOSS, 114f, 130f, 320f, 16, 50f, 120, 0xFF1E3D40, 0xFF59F2DE, 0xFFFFB84D, true)
+        val WARDEN = EnemyKind(Ai.BRUTE, 70f, 88f, 140f, 12, 65f, 45, 0xFF3A4A52, 0xFF59F2DE, 0xFFFF5C7A, true, Elem.GROUND, Elem.LIGHTNING)
+        val HOUND = EnemyKind(Ai.TWIN, 90f, 56f, 180f, 14, 130f, 60, 0xFF342B44, 0xFF59F2DE, 0xFFFF7A3C, true, Elem.GROUND, Elem.LIGHTNING)
+        val COLOSSUS = EnemyKind(Ai.BOSS, 114f, 130f, 320f, 16, 50f, 120, 0xFF1E3D40, 0xFF59F2DE, 0xFFFFB84D, true, Elem.GROUND, Elem.LIGHTNING)
         val VINE = EnemyKind(Ai.WALKER, 40f, 44f, 34f, 10, 68f, 5, 0xFF1D3D2B, 0xFF57E389, 0xFFC8FF9B)
         val BOG = EnemyKind(Ai.FLYER, 38f, 44f, 30f, 9, 46f, 6, 0xFF12281B, 0xFF57E389, 0xFFD9FFE0)
         val BEAST = EnemyKind(Ai.CHARGER, 74f, 56f, 70f, 13, 120f, 8, 0xFF2C4A32, 0xFF7CF5A8, 0xFFFFD27A)
-        val ROOT_WARDEN = EnemyKind(Ai.BRUTE, 78f, 94f, 210f, 14, 62f, 55, 0xFF2B4A2E, 0xFF7CF5A8, 0xFFE8FFC2, true)
-        val MARSH_HYDRA = EnemyKind(Ai.HYDRA, 96f, 96f, 240f, 15, 44f, 65, 0xFF24402C, 0xFF57E389, 0xFFFFE27A, true)
-        val DROWNED_OVERLORD = EnemyKind(Ai.BOSS, 122f, 140f, 460f, 18, 52f, 150, 0xFF123026, 0xFF7CF5A8, 0xFF9BFFD0, true)
+        val ROOT_WARDEN = EnemyKind(Ai.BRUTE, 78f, 94f, 210f, 14, 62f, 55, 0xFF2B4A2E, 0xFF7CF5A8, 0xFFE8FFC2, true, Elem.WATER, Elem.NATURE)
+        val MARSH_HYDRA = EnemyKind(Ai.HYDRA, 96f, 96f, 240f, 15, 44f, 65, 0xFF24402C, 0xFF57E389, 0xFFFFE27A, true, Elem.WATER, Elem.NATURE)
+        val DROWNED_OVERLORD = EnemyKind(Ai.BOSS, 122f, 140f, 460f, 18, 52f, 150, 0xFF123026, 0xFF7CF5A8, 0xFF9BFFD0, true, Elem.WATER, Elem.NATURE)
         val IMP = EnemyKind(Ai.HOPPER, 34f, 38f, 30f, 10, 96f, 5, 0xFF43221A, 0xFFFF7A3C, 0xFFFFE27A)
         val MAGMA_HOUND = EnemyKind(Ai.CHARGER, 72f, 52f, 68f, 13, 138f, 8, 0xFF3A1A12, 0xFFFF7A3C, 0xFFFFB067)
         val ASH_ARCHER = EnemyKind(Ai.ARCHER, 34f, 46f, 40f, 9, 58f, 7, 0xFF2A2028, 0xFFFFB067, 0xFFFFE27A)
-        val EMBER_GOLEM = EnemyKind(Ai.GOLEM, 96f, 112f, 250f, 15, 48f, 60, 0xFF42211A, 0xFFFF7A3C, 0xFFFFD27A, true)
-        val TWIN_ASH = EnemyKind(Ai.TWIN, 92f, 58f, 230f, 15, 145f, 65, 0xFF2E1712, 0xFFFFB067, 0xFFFF8A3D, true)
-        val MAGMA_TYRANT = EnemyKind(Ai.BOSS, 126f, 146f, 520f, 19, 54f, 170, 0xFF3A120A, 0xFFFF7A3C, 0xFFFFD27A, true)
+        val EMBER_GOLEM = EnemyKind(Ai.GOLEM, 96f, 112f, 250f, 15, 48f, 60, 0xFF42211A, 0xFFFF7A3C, 0xFFFFD27A, true, Elem.FIRE, Elem.WATER)
+        val TWIN_ASH = EnemyKind(Ai.TWIN, 92f, 58f, 230f, 15, 145f, 65, 0xFF2E1712, 0xFFFFB067, 0xFFFF8A3D, true, Elem.FIRE, Elem.WATER)
+        val MAGMA_TYRANT = EnemyKind(Ai.BOSS, 126f, 146f, 520f, 19, 54f, 170, 0xFF3A120A, 0xFFFF7A3C, 0xFFFFD27A, true, Elem.FIRE, Elem.WATER)
         val FROST = EnemyKind(Ai.FLYER, 38f, 44f, 32f, 11, 48f, 6, 0xFF15283C, 0xFF7AD7FF, 0xFFEAF7FF)
         val ICE_GOLEM = EnemyKind(Ai.WALKER, 66f, 80f, 115f, 13, 50f, 8, 0xFF23415F, 0xFFB5ECFF, 0xFF7AD7FF)
         val SNOW_STALKER = EnemyKind(Ai.CHARGER, 70f, 50f, 66f, 12, 152f, 8, 0xFF1B3350, 0xFFB5ECFF, 0xFF9BDFFF)
-        val GLACIAL_SENTINEL = EnemyKind(Ai.BRUTE, 80f, 96f, 230f, 14, 60f, 55, 0xFF22405C, 0xFFB5ECFF, 0xFFD9F4FF, true)
-        val FROZEN_TWIN = EnemyKind(Ai.TWIN, 92f, 58f, 240f, 15, 148f, 65, 0xFF1B3350, 0xFFB5ECFF, 0xFF9BDFFF, true)
-        val WINTER_SOVEREIGN = EnemyKind(Ai.BOSS, 124f, 144f, 540f, 19, 52f, 175, 0xFF0F2B4A, 0xFFB5ECFF, 0xFFEAF7FF, true)
+        val GLACIAL_SENTINEL = EnemyKind(Ai.BRUTE, 80f, 96f, 230f, 14, 60f, 55, 0xFF22405C, 0xFFB5ECFF, 0xFFD9F4FF, true, Elem.WATER, Elem.FIRE)
+        val FROZEN_TWIN = EnemyKind(Ai.TWIN, 92f, 58f, 240f, 15, 148f, 65, 0xFF1B3350, 0xFFB5ECFF, 0xFF9BDFFF, true, Elem.WATER, Elem.FIRE)
+        val WINTER_SOVEREIGN = EnemyKind(Ai.BOSS, 124f, 144f, 540f, 19, 52f, 175, 0xFF0F2B4A, 0xFFB5ECFF, 0xFFEAF7FF, true, Elem.WATER, Elem.FIRE)
         val SHADOW_KNIGHT = EnemyKind(Ai.WALKER, 46f, 56f, 82f, 14, 92f, 9, 0xFF2C2147, 0xFFB07CFF, 0xFFFF5C7A)
         val VOID_CASTER = EnemyKind(Ai.CASTER, 38f, 50f, 48f, 12, 52f, 8, 0xFF1A142C, 0xFFB07CFF, 0xFFD1B3FF)
         val NIGHT_HOUND = EnemyKind(Ai.CHARGER, 78f, 54f, 76f, 14, 160f, 9, 0xFF181026, 0xFFB07CFF, 0xFFFF6A7A)
-        val SHADOW_CHAMPION = EnemyKind(Ai.TWIN, 96f, 60f, 250f, 16, 152f, 70, 0xFF241A3C, 0xFFD1B3FF, 0xFFFF5C7A, true)
-        val CITADEL_KEEPER = EnemyKind(Ai.GOLEM, 100f, 116f, 270f, 16, 50f, 65, 0xFF1E1634, 0xFFB07CFF, 0xFFD1B3FF, true)
-        val SHADOW_WARLORD = EnemyKind(Ai.BOSS, 128f, 148f, 580f, 20, 56f, 190, 0xFF1E1038, 0xFFB07CFF, 0xFFFF5C7A, true)
-        val VESPER = EnemyKind(Ai.VESPER, 100f, 122f, 620f, 21, 120f, 240, 0xFF0A1318, 0xFFFF4D5E, 0xFFFF8A9A, true)
-        val FINAL = EnemyKind(Ai.FINAL, 140f, 156f, 900f, 22, 58f, 400, 0xFF140C22, 0xFFFF5C7A, 0xFFFFF0A8, true)
+        val SHADOW_CHAMPION = EnemyKind(Ai.TWIN, 96f, 60f, 250f, 16, 152f, 70, 0xFF241A3C, 0xFFD1B3FF, 0xFFFF5C7A, true, Elem.LIGHTNING, Elem.GROUND)
+        val CITADEL_KEEPER = EnemyKind(Ai.GOLEM, 100f, 116f, 270f, 16, 50f, 65, 0xFF1E1634, 0xFFB07CFF, 0xFFD1B3FF, true, Elem.LIGHTNING, Elem.GROUND)
+        val SHADOW_WARLORD = EnemyKind(Ai.BOSS, 128f, 148f, 580f, 20, 56f, 190, 0xFF1E1038, 0xFFB07CFF, 0xFFFF5C7A, true, Elem.LIGHTNING, Elem.GROUND)
+        val VESPER = EnemyKind(Ai.VESPER, 100f, 122f, 620f, 21, 120f, 240, 0xFF0A1318, 0xFFFF4D5E, 0xFFFF8A9A, true, Elem.WATER, Elem.LIGHTNING)
+        val FINAL = EnemyKind(Ai.FINAL, 140f, 156f, 900f, 22, 58f, 400, 0xFF140C22, 0xFFFF5C7A, 0xFFFFF0A8, true, Elem.NONE, Elem.NONE)
     }
 }
 
@@ -139,24 +141,42 @@ fun stepEnemy(eng: GameEngine, e: Enemy, dt: Float) {
     }
 }
 
-// Nothing may stand on a ledge forever: walk off, hop down, and climb out of a
-// corner instead of grinding against a wall.
+// Enemies never walk into a hole. At a lip they either clear the gap with a jump or turn
+// around and stay on the ledge, and a fall is caught before it becomes one.
 fun keepUnstuck(eng: GameEngine, e: Enemy, dt: Float) {
+    if (e.ledgeCd > 0f) e.ledgeCd -= dt
     if (!e.onGround) return
-    val aheadX = e.x + e.dir * (e.kind.w * 0.5f + 18f)
-    val groundAhead = eng.solidAt(aheadX, e.y + 6f)
-    if (!groundAhead) {
-        e.vy = -180f
-        e.onGround = false
-        e.stuckT = 0f
+    val half = e.kind.w * 0.5f
+    val aheadX = e.x + e.dir * (half + 12f)
+    if (eng.solidAt(aheadX, e.y + 8f)) {
+        if (e.hitWall) e.stuckT += dt else e.stuckT = 0f
+        if (e.stuckT > 0.4f) {
+            e.stuckT = 0f
+            e.dir = -e.dir
+        }
         return
     }
-    if (e.hitWall) e.stuckT += dt else e.stuckT = 0f
-    if (e.stuckT > 0.45f) {
-        e.vy = -460f
-        e.onGround = false
-        e.stuckT = 0f
+    var probe = 16f
+    var landing = false
+    while (probe <= 144f) {
+        if (eng.solidAt(e.x + e.dir * (half + probe), e.y + 8f)) {
+            landing = true
+            break
+        }
+        probe += 8f
+    }
+    if (landing && probe <= 112f) {
+        if (e.ledgeCd <= 0f) {
+            e.vy = -430f
+            e.onGround = false
+            e.ledgeCd = 0.85f
+        }
+        e.vx = e.dir * max(e.kind.speed, 120f) * 1.2f
+    } else {
         e.dir = -e.dir
+        e.vx = 0f
+        e.stuckT = 0f
+        e.ledgeCd = 0.4f
     }
 }
 
@@ -244,404 +264,256 @@ private fun aiCharger(eng: GameEngine, e: Enemy, dt: Float) {
             e.vx = 0f
         }
     } else if (e.state == 1) {
-        e.vx = 0f
         e.timer -= dt
+        e.vx = 0f
         if (e.timer <= 0f) {
             e.state = 2
-            e.dir = if (eng.px > e.x) 1 else -1
-            val dx = clampf((eng.px - e.x) * 1.1f, -260f, 260f)
-            e.vx = dx * 1.15f
-            e.vy = -520f
-            e.onGround = false
+            e.timer = 0.55f
+            e.vx = e.dir * e.kind.speed * 3.1f
         }
-    } else if (e.state == 2) {
-        if (e.onGround) {
+    } else {
+        e.timer -= dt
+        if (e.timer <= 0f || e.hitWall) {
             e.state = 0
-            e.timer = 1.3f
+            e.timer = 1.6f
             e.vx = 0f
-            eng.shake = max(eng.shake, 4f)
-            eng.burst(e.x, GROUND_Y, 8, e.kind.accent)
         }
     }
     keepUnstuck(eng, e, dt)
     eng.moveEnemy(e, dt)
+    maybeThrow(eng, e, dt)
 }
 
 private fun aiCaster(eng: GameEngine, e: Enemy, dt: Float) {
     e.timer += dt
+    e.x = e.homeX + sin(e.timer * 0.8f + e.index) * 40f
+    e.y = e.homeY + sin(e.timer * 1.6f + e.index) * 14f
     e.dir = if (eng.px > e.x) 1 else -1
-    val want = if (eng.px > e.x) -150f else 150f
-    e.x = e.homeX + want * 0.35f + sin(e.timer * 1.1f) * 26f
-    e.y = e.homeY - 40f + sin(e.timer * 1.9f) * 16f
     e.vx = 0f
     e.vy = 0f
     e.shootCd -= dt
-    if (e.shootCd <= 0f) {
-        e.shootCd = 2.0f
-        val baseA = ang((eng.py - 24f) - e.y, eng.px - e.x)
-        for (i in -1..1) {
-            val a = baseA + i * 0.24f
-            eng.shots.add(Shot(e.x, e.y - 8f, cos(a) * 220f, sin(a) * 220f, 8f, max(5, e.dmg - 2)))
-        }
-        eng.burst(e.x, e.y - 8f, 8, e.kind.accent)
+    if (e.shootCd <= 0f && abs(eng.px - e.x) < 520f) {
+        e.shootCd = 2.6f
+        val a = ang((eng.py - 20f) - (e.y - 12f), eng.px - e.x)
+        eng.shots.add(Shot(e.x, e.y - 12f, cos(a) * 240f, sin(a) * 240f, 11f, e.dmg))
+        eng.burst(e.x, e.y - 12f, 5, e.kind.eye)
     }
-    if (abs(eng.px - e.x) < 70f && e.state == 0) {
-        e.state = 1
-        e.homeX = clampf(eng.px + (if (eng.px > e.x) -220f else 220f), 140f, eng.levelW - 140f)
-        eng.burst(e.x, e.y - 10f, 10, e.kind.accent)
-    }
-    if (e.state == 1 && abs(eng.px - e.x) > 90f) e.state = 0
 }
 
 private fun aiBrute(eng: GameEngine, e: Enemy, dt: Float) {
-    val enraged = e.hp < e.maxHp * 0.5f
-    if (enraged && e.phase == 0) {
-        e.phase = 1
-        eng.shake = max(eng.shake, 12f)
-        eng.burst(e.x, e.y - e.kind.h * 0.5f, 26, 0xFFFF5C7A)
-        eng.bossPhaseT = 1f
-        eng.addRing(e.x, e.y - e.kind.h * 0.5f, 24f, 210f, 0.6f, 0xFFFF5C7A, 8f)
-    }
-    maybeThrow(eng, e, dt)
     if (e.state == 0) {
         e.dir = if (eng.px > e.x) 1 else -1
-        e.vx = e.dir * e.kind.speed * (if (e.vuln > 0f) 0.35f else 1f)
+        e.vx = e.dir * e.kind.speed
         e.timer -= dt
-        if (e.timer <= 0f && e.onGround) {
-            e.actionCount++
-            if (abs(eng.px - e.x) < 230f) {
-                e.state = 1
-                e.timer = 0.55f
-                e.vx = 0f
-            } else {
-                e.state = 2
-                e.timer = 0.8f
-            }
-        }
-    } else if (e.state == 1) {
-        e.vx = 0f
-        e.timer -= dt
-        if (e.timer <= 0f) {
-            eng.groundWave(e, -1, 1.05f)
-            eng.groundWave(e, 1, 1.05f)
-            eng.shake = max(eng.shake, 12f)
-            eng.burst(e.x, GROUND_Y, 22, e.kind.accent)
-            eng.addRing(e.x, GROUND_Y - 4f, 14f, 130f, 0.34f, e.kind.accent, 5f)
-            e.vuln = if (enraged) 1.4f else 1.8f
-            e.state = 4
-            e.timer = 1.3f
-        }
-    } else if (e.state == 2) {
-        e.vx = e.dir * 320f
-        e.timer -= dt
-        if (e.timer <= 0f || e.hitWall) {
-            e.state = 4
-            e.timer = 0.85f
+        if (e.timer <= 0f && e.onGround && abs(eng.px - e.x) < 240f) {
+            e.state = 1
+            e.timer = 0.55f
             e.vx = 0f
         }
     } else {
-        e.vx = moveToward(e.vx, 0f, 1200f * dt)
         e.timer -= dt
+        e.vx = 0f
         if (e.timer <= 0f) {
             e.state = 0
-            e.timer = if (enraged) 1.4f else 2.0f
+            e.timer = 2.1f
         }
     }
     keepUnstuck(eng, e, dt)
     eng.moveEnemy(e, dt)
+    maybeThrow(eng, e, dt)
 }
 
 private fun aiTwin(eng: GameEngine, e: Enemy, dt: Float) {
-    val enraged = e.hp < e.maxHp * 0.5f
     if (e.state == 0) {
         e.dir = if (eng.px > e.x) 1 else -1
-        e.vx = e.dir * e.kind.speed * (if (e.vuln > 0f) 0.3f else 1f)
+        e.vx = e.dir * e.kind.speed
         e.timer -= dt
-        if (e.timer <= 0f && e.onGround && abs(eng.px - e.x) < 620f) {
+        if (e.timer <= 0f && e.onGround) {
             e.state = 1
-            e.timer = if (enraged) 0.22f else 0.3f
+            e.timer = 0.35f
             e.vx = 0f
         }
     } else if (e.state == 1) {
-        e.vx = 0f
         e.timer -= dt
+        e.vx = 0f
         if (e.timer <= 0f) {
             e.state = 2
-            e.dir = if (eng.px > e.x) 1 else -1
-            val dx = clampf((eng.px - e.x) * 1.1f, -280f, 280f)
-            e.vx = dx * (if (enraged) 1.35f else 1.15f)
-            e.vy = -540f
-            e.onGround = false
-        }
-    } else if (e.state == 2) {
-        if (e.onGround) {
-            e.state = 4
-            e.timer = if (enraged) 0.5f else 0.7f
-            e.vx = 0f
-            e.vuln = if (enraged) 0.9f else 1.2f
-            eng.shake = max(eng.shake, 5f)
-            eng.groundWave(e, -1, 0.9f)
-            eng.groundWave(e, 1, 0.9f)
-            eng.burst(e.x, GROUND_Y, 8, e.kind.accent)
+            e.timer = 0.6f
+            e.vy = -420f
+            e.vx = e.dir * e.kind.speed * 2.2f
         }
     } else {
-        e.vx = moveToward(e.vx, 0f, 1500f * dt)
         e.timer -= dt
-        if (e.timer <= 0f) {
-            e.state = 0
-            e.timer = if (enraged) 1.0f else 1.4f
-        }
-    }
-    keepUnstuck(eng, e, dt)
-    eng.moveEnemy(e, dt)
-}
-
-private fun aiHydra(eng: GameEngine, e: Enemy, dt: Float) {
-    maybeThrow(eng, e, dt)
-    if (e.vuln > 0f) {
-        e.vx = 0f
-        e.timer -= dt
-        if (e.timer <= 0f) {
+        if (e.timer <= 0f || e.onGround) {
             e.state = 0
             e.timer = 1.4f
         }
-        eng.moveEnemy(e, dt)
-        return
     }
-    e.state = 0
-    e.dir = if (eng.px > e.x) 1 else -1
-    e.vx = 0f
-    e.timer -= dt
-    if (e.timer <= 0f) {
-        e.timer = 2.6f
-        e.actionCount++
-        for (i in 0 until 3) {
-            val baseA = ang((eng.py - 24f) - (e.y - 60f), eng.px - e.x)
-            val a = baseA + (i - 1) * 0.26f
-            eng.shots.add(Shot(e.x, e.y - 60f, cos(a) * 235f, sin(a) * 235f, 10f, max(5, e.dmg - 3)))
-        }
-        eng.burst(e.x, e.y - 60f, 12, e.kind.eye)
-        if (e.actionCount % 3 == 0) eng.spawnAdd(EnemyKind.BOG, e.x - 60f, GROUND_Y - 40f, 1f, e.dmg)
-        e.vuln = 1.6f
-    }
+    keepUnstuck(eng, e, dt)
     eng.moveEnemy(e, dt)
+    maybeThrow(eng, e, dt)
+}
+
+private fun aiHydra(eng: GameEngine, e: Enemy, dt: Float) {
+    e.dir = if (eng.px > e.x) 1 else -1
+    e.vx = e.dir * e.kind.speed * 0.6f
+    e.shootCd -= dt
+    if (e.shootCd <= 0f) {
+        e.shootCd = 2.4f
+        for (k in -1..1) {
+            val a = ang((eng.py - 22f) - (e.y - 60f), eng.px - (e.x + k * 30f))
+            eng.shots.add(Shot(e.x + k * 30f, e.y - 60f, cos(a) * 210f, sin(a) * 210f, 8f, e.dmg))
+        }
+    }
+    keepUnstuck(eng, e, dt)
+    eng.moveEnemy(e, dt)
+    maybeThrow(eng, e, dt)
 }
 
 private fun aiGolem(eng: GameEngine, e: Enemy, dt: Float) {
-    maybeThrow(eng, e, dt)
     if (e.state == 0) {
         e.dir = if (eng.px > e.x) 1 else -1
-        e.vx = e.dir * e.kind.speed * (if (e.vuln > 0f) 0.4f else 1f)
+        e.vx = e.dir * e.kind.speed
         e.timer -= dt
-        if (e.timer <= 0f && e.onGround) {
-            e.actionCount++
-            if (abs(eng.px - e.x) > 300f) {
-                e.state = 2
-                e.timer = 0.7f
-            } else {
-                e.state = 1
-                e.timer = 0.5f
-                e.vx = 0f
-            }
-        }
-    } else if (e.state == 1) {
-        e.vx = 0f
-        e.timer -= dt
-        if (e.timer <= 0f) {
-            eng.groundWave(e, -1, 1.1f)
-            eng.groundWave(e, 1, 1.1f)
-            eng.shake = max(eng.shake, 14f)
-            eng.burst(e.x, GROUND_Y, 26, e.kind.accent)
-            eng.addRing(e.x, GROUND_Y - 4f, 18f, 175f, 0.42f, e.kind.accent, 6f)
-            e.vuln = 1.7f
-            e.state = 4
-            e.timer = 1.1f
-        }
-    } else if (e.state == 2) {
-        e.vx = 0f
-        e.timer -= dt
-        if (e.timer <= 0f) {
-            val baseA = ang((eng.py - 24f) - (e.y - 74f), eng.px - e.x)
-            for (i in 0 until 3) {
-                val a = baseA + (i - 1) * 0.22f
-                eng.shots.add(Shot(e.x, e.y - 74f, cos(a) * 215f, sin(a) * 215f, 11f, max(5, e.dmg - 3)))
-            }
-            eng.burst(e.x, e.y - 74f, 12, e.kind.accent)
-            e.state = 4
-            e.timer = 0.8f
+        if (e.timer <= 0f && e.onGround && abs(eng.px - e.x) < 420f) {
+            e.state = 1
+            e.timer = 0.6f
         }
     } else {
-        e.vx = moveToward(e.vx, 0f, 1400f * dt)
         e.timer -= dt
+        e.vx = 0f
         if (e.timer <= 0f) {
             e.state = 0
-            e.timer = 1.7f
+            e.timer = 2.0f
+            eng.groundWave(e, e.dir, 1.3f)
         }
     }
     keepUnstuck(eng, e, dt)
     eng.moveEnemy(e, dt)
-}
-
-private fun bossExec(eng: GameEngine, e: Enemy, atk: Atk) {
-    val k = e.kind
-    when (atk) {
-        Atk.SLAM -> {
-            eng.groundWave(e, -1, 1.15f)
-            eng.groundWave(e, 1, 1.15f)
-            eng.shake = max(eng.shake, 16f)
-            eng.burst(e.x, GROUND_Y, 30, k.eye)
-            eng.addRing(e.x, GROUND_Y - 4f, 18f, 200f, 0.44f, k.accent, 7f)
-        }
-        Atk.WAVE -> {
-            for (i in 0 until 3) {
-                eng.shots.add(Shot(e.x - 40f, GROUND_Y - 16f, -260f - i * 60f, 0f, 18f, e.dmg, 2.6f, true))
-                eng.shots.add(Shot(e.x + 40f, GROUND_Y - 16f, 260f + i * 60f, 0f, 18f, e.dmg, 2.6f, true))
-            }
-            eng.shake = max(eng.shake, 13f)
-            eng.burst(e.x, GROUND_Y, 26, k.accent)
-        }
-        Atk.VOLLEY -> {
-            val n = if (k === EnemyKind.FINAL) 7 else 5
-            val baseA = ang((eng.py - 24f) - (e.y - e.kind.h * 0.55f), eng.px - e.x)
-            for (i in 0 until n) {
-                val a = baseA + (i - (n - 1) / 2f) * 0.2f
-                eng.shots.add(Shot(e.x, e.y - e.kind.h * 0.55f, cos(a) * 225f, sin(a) * 225f, 11f, max(5, e.dmg - 3)))
-            }
-            eng.burst(e.x, e.y - e.kind.h * 0.55f, 14, k.eye)
-        }
-        Atk.SUMMON -> {
-            val add = when (k.worldOf()) {
-                1 -> EnemyKind.BOG
-                2 -> EnemyKind.IMP
-                3 -> EnemyKind.FROST
-                else -> EnemyKind.SHADOW_KNIGHT
-            }
-            eng.spawnAdd(add, e.x - 90f, GROUND_Y - 30f, 1f, e.dmg)
-            eng.spawnAdd(add, e.x + 90f, GROUND_Y - 30f, 1f, e.dmg)
-            eng.burst(e.x, e.y - 40f, 20, k.accent)
-        }
-        Atk.PILLARS -> {
-            val base = eng.px
-            for (i in -1..1) {
-                val ex = clampf(base + i * 150f, 60f, eng.levelW - 60f)
-                eng.shots.add(Shot(ex, 40f, 0f, 700f, 16f, e.dmg, 1.6f, false, 2))
-            }
-            eng.shake = max(eng.shake, 10f)
-        }
-        Atk.BLIZZARD -> {
-            for (i in 0 until 6) {
-                val ex = eng.camFocus - 260f + i * 110f
-                eng.shots.add(Shot(clampf(ex, 40f, eng.levelW - 40f), 30f, 0f, 430f, 12f, max(4, e.dmg - 4), 2.2f, false, 2))
-            }
-        }
-        Atk.SPIKES -> {
-            for (i in 0 until 4) {
-                val ex = clampf(eng.px + (i - 1) * 110f, 40f, eng.levelW - 40f)
-                eng.shots.add(Shot(ex, GROUND_Y - 14f, 0f, 0f, 20f, e.dmg, 1.4f, true))
-            }
-            eng.burst(eng.px, GROUND_Y - 6f, 12, k.accent)
-        }
-        Atk.TELEPORT -> {
-            val nx = clampf(eng.px + (if (eng.px > e.x) -190f else 190f), 120f, eng.levelW - 120f)
-            eng.burst(e.x, e.y - e.kind.h * 0.5f, 16, k.accent)
-            e.x = nx
-            e.dir = if (eng.px > e.x) 1 else -1
-            eng.burst(e.x, e.y - e.kind.h * 0.5f, 16, k.eye)
-            val baseA = ang((eng.py - 24f) - (e.y - 60f), eng.px - e.x)
-            for (i in -1..1) {
-                eng.shots.add(Shot(e.x, e.y - 60f, cos(baseA + i * 0.22f) * 300f, sin(baseA + i * 0.22f) * 300f, 9f, max(5, e.dmg - 4)))
-            }
-        }
-        Atk.CHARGE -> Unit
-    }
-}
-
-private fun bossWindup(atk: Atk): Float = when (atk) {
-    Atk.PILLARS -> 0.7f
-    Atk.BLIZZARD -> 0.75f
-    Atk.SPIKES -> 0.5f
-    Atk.TELEPORT -> 0.35f
-    Atk.CHARGE -> 0.45f
-    Atk.SLAM, Atk.WAVE, Atk.VOLLEY, Atk.SUMMON -> 0.55f
+    maybeThrow(eng, e, dt)
 }
 
 private fun aiPatternBoss(eng: GameEngine, e: Enemy, dt: Float) {
-    val k = e.kind
-    maybeThrow(eng, e, dt)
+    val seq = bossSequence(e.kind)
     if (e.state == 0) {
         e.dir = if (eng.px > e.x) 1 else -1
-        e.vx = e.dir * k.speed * (if (e.vuln > 0f) 0.25f else 1f)
-        e.timer -= dt
-        if (e.timer <= 0f && e.onGround) {
-            val seq = bossSequence(k)
-            val atk = seq[e.actionCount % seq.size]
-            e.actionCount++
-            e.vx = 0f
-            e.state = 10 + atk.ordinal
-            e.timer = bossWindup(atk)
-            eng.bossTelegraph(e, atk)
-        }
-    } else if (e.state in 10..40) {
-        e.vx = moveToward(e.vx, 0f, 900f * dt)
+        e.vx = e.dir * e.kind.speed
         e.timer -= dt
         if (e.timer <= 0f) {
-            val atk = atkOfState(e.state)
-            if (atk == Atk.CHARGE) {
-                e.state = 95
-                e.timer = 0.62f
-                e.dir = if (eng.px > e.x) 1 else -1
-                e.vx = e.dir * 520f
-                eng.shake = max(eng.shake, 8f)
-            } else {
-                bossExec(eng, e, atk)
-                e.state = 90
-                e.timer = bossPause(k)
-                e.vuln = bossVulnTime(k)
-            }
+            e.state = 1
+            e.timer = bossPause(e.kind)
+            e.actionCount = (e.actionCount + 1) % seq.size
+            eng.bossTelegraph(e, seq[e.actionCount])
         }
-    } else if (e.state == 95) {
+    } else if (e.state == 1) {
         e.timer -= dt
-        if (e.timer <= 0f || e.hitWall) {
-            e.vx = 0f
-            e.state = 90
-            e.timer = bossPause(k)
-            e.vuln = bossVulnTime(k)
-            eng.shake = max(eng.shake, 7f)
+        e.vx = 0f
+        if (e.timer <= 0f) {
+            when (seq[e.actionCount]) {
+                Atk.SLAM -> {
+                    eng.addRing(e.x, GROUND_Y - 4f, 12f, 150f, 0.4f, e.kind.eye, 5f)
+                    if (abs(eng.px - e.x) < 170f) eng.hurt(e.dmg, e.x)
+                    eng.shake = max(eng.shake, 9f)
+                }
+                Atk.WAVE -> eng.groundWave(e, e.dir, 1.2f)
+                Atk.VOLLEY -> {
+                    for (k in -1..1) {
+                        val a = ang((eng.py - 24f) - (e.y - 60f), eng.px - (e.x + k * 26f))
+                        eng.shots.add(Shot(e.x + k * 26f, e.y - 60f, cos(a) * 280f, sin(a) * 280f, 9f, e.dmg))
+                    }
+                }
+                Atk.SUMMON -> {
+                    eng.spawnAdd(EnemyKind.SLIME, e.x - 90f, GROUND_Y, 0.7f, e.dmg / 2)
+                    eng.spawnAdd(EnemyKind.SLIME, e.x + 90f, GROUND_Y, 0.7f, e.dmg / 2)
+                }
+                Atk.PILLARS -> {
+                    for (k in -1..1) {
+                        val px2 = clampf(eng.px + k * 150f, 60f, eng.levelW - 60f)
+                        eng.shots.add(Shot(px2, GROUND_Y - 16f, 0f, -420f, 20f, e.dmg, 1.1f, false, 2))
+                    }
+                }
+                Atk.BLIZZARD -> {
+                    for (k in 0 until 5) {
+                        val a = -1.2f + k * 0.6f
+                        eng.shots.add(Shot(e.x, e.y - 60f, cos(a) * 220f, sin(a) * 220f, 9f, e.dmg))
+                    }
+                }
+                Atk.SPIKES -> {
+                    for (k in 0 until 3) {
+                        eng.spawnAdd(EnemyKind.FROST, e.x + (k - 1) * 120f, 300f, 0.8f, e.dmg / 2)
+                    }
+                }
+                Atk.TELEPORT -> {
+                    e.x = clampf(eng.px + (if (eng.px > e.x) -160f else 160f), 200f, eng.levelW - 200f)
+                    eng.burst(e.x, e.y - e.kind.h * 0.5f, 16, e.kind.accent)
+                }
+                Atk.CHARGE -> {
+                    e.vx = e.dir * e.kind.speed * 3f
+                    e.timer = 0.8f
+                    return
+                }
+            }
+            e.vuln = bossVulnTime(e.kind)
+            e.state = 2
+            e.timer = bossVulnTime(e.kind)
         }
     } else {
-        e.vx = moveToward(e.vx, 0f, 1300f * dt)
         e.timer -= dt
+        e.vx = 0f
         if (e.timer <= 0f) {
             e.state = 0
-            e.timer = if (k === EnemyKind.VESPER) 0.55f else 0.9f
+            e.timer = 1.3f
         }
     }
-    keepUnstuck(eng, e, dt)
     eng.moveEnemy(e, dt)
 }
 
-private fun atkOfState(state: Int): Atk {
-    val idx = state - 10
-    val all = Atk.values()
-    return if (idx in all.indices) all[idx] else Atk.SLAM
+private fun aiFinalBoss(eng: GameEngine, e: Enemy, dt: Float) {
+    if (e.state == 0) {
+        e.dir = if (eng.px > e.x) 1 else -1
+        e.vx = e.dir * e.kind.speed
+        e.timer -= dt
+        if (e.timer <= 0f) {
+            e.state = 1
+            e.timer = 0.6f
+            e.actionCount = (e.actionCount + 1) % 10
+            eng.bossTelegraph(e, Atk.VOLLEY)
+        }
+    } else if (e.state == 1) {
+        e.timer -= dt
+        e.vx = 0f
+        if (e.timer <= 0f) {
+            val seq = bossSequence(e.kind)
+            val atk = seq[e.actionCount % seq.size]
+            if (atk == Atk.PILLARS || atk == Atk.BLIZZARD) {
+                for (k in 0 until 6) {
+                    val a = -1.4f + k * 0.56f
+                    eng.shots.add(Shot(e.x, e.y - 70f, cos(a) * 240f, sin(a) * 240f, 10f, e.dmg))
+                }
+            } else if (atk == Atk.SUMMON) {
+                eng.spawnAdd(EnemyKind.SHADOW_KNIGHT, e.x - 100f, GROUND_Y, 0.8f, e.dmg / 2)
+                eng.spawnAdd(EnemyKind.SHADOW_KNIGHT, e.x + 100f, GROUND_Y, 0.8f, e.dmg / 2)
+            } else if (atk == Atk.TELEPORT) {
+                e.x = clampf(eng.px + (if (eng.px > e.x) -180f else 180f), 220f, eng.levelW - 220f)
+            } else {
+                eng.bossTelegraph(e, atk)
+                eng.groundWave(e, e.dir, 1.4f)
+            }
+            e.vuln = bossVulnTime(e.kind)
+            e.state = 2
+            e.timer = bossVulnTime(e.kind)
+            if (e.hp < e.maxHp * 0.5f && e.phase == 0) e.phase = 1
+        }
+    } else {
+        e.timer -= dt
+        e.vx = 0f
+        if (e.timer <= 0f) {
+            e.state = 0
+            e.timer = 1.1f
+            if (e.phase == 1) e.timer = 0.8f
+        }
+    }
+    eng.moveEnemy(e, dt)
 }
 
-private fun aiFinalBoss(eng: GameEngine, e: Enemy, dt: Float) {
-    val frac = (e.hp / e.maxHp).coerceIn(0f, 1f)
-    val phase = when {
-        frac > 0.8f -> 0
-        frac > 0.6f -> 1
-        frac > 0.4f -> 2
-        frac > 0.2f -> 3
-        else -> 4
-    }
-    if (phase != e.phase) {
-        e.phase = phase
-        e.vuln = 2.2f
-        eng.bossPhaseT = 1f
-        eng.shake = max(eng.shake, 16f)
-        eng.burst(e.x, e.y - e.kind.h * 0.5f, 32, 0xFFFFE27A)
-        eng.addRing(e.x, e.y - e.kind.h * 0.5f, 26f, 260f, 0.7f, 0xFFFFE27A, 9f)
-    }
-    aiPatternBoss(eng, e, dt)
-}
+private fun DrawScopeUnused(e: Enemy): Float = e.hp * 0f
