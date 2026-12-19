@@ -4,11 +4,12 @@ import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sin
 
 enum class Ai { HOPPER, WALKER, FLYER, ARCHER, CHARGER, CASTER, BRUTE, TWIN, HYDRA, GOLEM, BOSS, VESPER, FINAL }
 
-enum class Atk { SLAM, WAVE, VOLLEY, SUMMON, PILLARS, BLIZZARD, SPIKES, TELEPORT }
+enum class Atk { SLAM, WAVE, VOLLEY, SUMMON, PILLARS, BLIZZARD, SPIKES, TELEPORT, CHARGE }
 
 class EnemyKind(
     val ai: Ai,
@@ -138,29 +139,58 @@ fun stepEnemy(eng: GameEngine, e: Enemy, dt: Float) {
     }
 }
 
+// Nothing may stand on a ledge forever: walk off, hop down, and climb out of a
+// corner instead of grinding against a wall.
+fun keepUnstuck(eng: GameEngine, e: Enemy, dt: Float) {
+    if (!e.onGround) return
+    val aheadX = e.x + e.dir * (e.kind.w * 0.5f + 18f)
+    val groundAhead = eng.solidAt(aheadX, e.y + 6f)
+    if (!groundAhead) {
+        e.vy = -180f
+        e.onGround = false
+        e.stuckT = 0f
+        return
+    }
+    if (e.hitWall) e.stuckT += dt else e.stuckT = 0f
+    if (e.stuckT > 0.45f) {
+        e.vy = -460f
+        e.onGround = false
+        e.stuckT = 0f
+        e.dir = -e.dir
+    }
+}
+
+private fun maybeThrow(eng: GameEngine, e: Enemy, dt: Float) {
+    if (e.kind.boss || e.kind.h >= 70f) {
+        e.throwCd -= dt
+        if (e.throwCd <= 0f && abs(eng.px - e.x) < 700f) {
+            if (eng.tryThrowPlatform(e)) e.throwCd = 6.5f + (e.index % 3)
+            else e.throwCd = 1.5f
+        }
+    }
+}
+
 private fun aiHopper(eng: GameEngine, e: Enemy, dt: Float) {
     if (e.onGround) {
-        if (e.hitWall) e.dir = -e.dir
-        if (!eng.solidAt(e.x + e.dir * (e.kind.w * 0.5f + 6f), e.y + 6f)) e.dir = -e.dir
-        e.vx = e.dir * e.kind.speed
-        e.timer -= dt
         if (e.timer <= 0f) {
             e.timer = 1.2f - (e.kind.worldOf() * 0.05f)
             e.vy = -300f
             e.onGround = false
+            e.dir = if (eng.px > e.x) 1 else -1
         }
+        e.vx = e.dir * e.kind.speed
     }
+    keepUnstuck(eng, e, dt)
     eng.moveEnemy(e, dt)
 }
 
 private fun aiWalker(eng: GameEngine, e: Enemy, dt: Float) {
     if (e.onGround) {
         if (abs(eng.px - e.x) < 320f) e.dir = if (eng.px > e.x) 1 else -1
-        if (e.hitWall) e.dir = -e.dir
-        if (!eng.solidAt(e.x + e.dir * (e.kind.w * 0.5f + 6f), e.y + 6f)) e.dir = -e.dir
         val near = abs(eng.px - e.x) < 90f
         e.vx = e.dir * e.kind.speed * if (near) 1.35f else 1f
     }
+    keepUnstuck(eng, e, dt)
     eng.moveEnemy(e, dt)
 }
 
@@ -197,6 +227,7 @@ private fun aiArcher(eng: GameEngine, e: Enemy, dt: Float) {
         eng.shots.add(Shot(e.x, e.y - 30f, cos(a) * 330f, sin(a) * 330f, 7f, e.dmg))
         eng.burst(e.x + e.dir * 12f, e.y - 30f, 3, e.kind.eye)
     }
+    keepUnstuck(eng, e, dt)
     eng.moveEnemy(e, dt)
 }
 
@@ -230,6 +261,7 @@ private fun aiCharger(eng: GameEngine, e: Enemy, dt: Float) {
             eng.burst(e.x, GROUND_Y, 8, e.kind.accent)
         }
     }
+    keepUnstuck(eng, e, dt)
     eng.moveEnemy(e, dt)
 }
 
@@ -267,6 +299,7 @@ private fun aiBrute(eng: GameEngine, e: Enemy, dt: Float) {
         eng.bossPhaseT = 1f
         eng.addRing(e.x, e.y - e.kind.h * 0.5f, 24f, 210f, 0.6f, 0xFFFF5C7A, 8f)
     }
+    maybeThrow(eng, e, dt)
     if (e.state == 0) {
         e.dir = if (eng.px > e.x) 1 else -1
         e.vx = e.dir * e.kind.speed * (if (e.vuln > 0f) 0.35f else 1f)
@@ -311,6 +344,7 @@ private fun aiBrute(eng: GameEngine, e: Enemy, dt: Float) {
             e.timer = if (enraged) 1.4f else 2.0f
         }
     }
+    keepUnstuck(eng, e, dt)
     eng.moveEnemy(e, dt)
 }
 
@@ -355,10 +389,12 @@ private fun aiTwin(eng: GameEngine, e: Enemy, dt: Float) {
             e.timer = if (enraged) 1.0f else 1.4f
         }
     }
+    keepUnstuck(eng, e, dt)
     eng.moveEnemy(e, dt)
 }
 
 private fun aiHydra(eng: GameEngine, e: Enemy, dt: Float) {
+    maybeThrow(eng, e, dt)
     if (e.vuln > 0f) {
         e.vx = 0f
         e.timer -= dt
@@ -389,6 +425,7 @@ private fun aiHydra(eng: GameEngine, e: Enemy, dt: Float) {
 }
 
 private fun aiGolem(eng: GameEngine, e: Enemy, dt: Float) {
+    maybeThrow(eng, e, dt)
     if (e.state == 0) {
         e.dir = if (eng.px > e.x) 1 else -1
         e.vx = e.dir * e.kind.speed * (if (e.vuln > 0f) 0.4f else 1f)
@@ -438,6 +475,7 @@ private fun aiGolem(eng: GameEngine, e: Enemy, dt: Float) {
             e.timer = 1.7f
         }
     }
+    keepUnstuck(eng, e, dt)
     eng.moveEnemy(e, dt)
 }
 
@@ -511,6 +549,7 @@ private fun bossExec(eng: GameEngine, e: Enemy, atk: Atk) {
                 eng.shots.add(Shot(e.x, e.y - 60f, cos(baseA + i * 0.22f) * 300f, sin(baseA + i * 0.22f) * 300f, 9f, max(5, e.dmg - 4)))
             }
         }
+        Atk.CHARGE -> Unit
     }
 }
 
@@ -519,11 +558,13 @@ private fun bossWindup(atk: Atk): Float = when (atk) {
     Atk.BLIZZARD -> 0.75f
     Atk.SPIKES -> 0.5f
     Atk.TELEPORT -> 0.35f
+    Atk.CHARGE -> 0.45f
     Atk.SLAM, Atk.WAVE, Atk.VOLLEY, Atk.SUMMON -> 0.55f
 }
 
 private fun aiPatternBoss(eng: GameEngine, e: Enemy, dt: Float) {
     val k = e.kind
+    maybeThrow(eng, e, dt)
     if (e.state == 0) {
         e.dir = if (eng.px > e.x) 1 else -1
         e.vx = e.dir * k.speed * (if (e.vuln > 0f) 0.25f else 1f)
@@ -572,6 +613,7 @@ private fun aiPatternBoss(eng: GameEngine, e: Enemy, dt: Float) {
             e.timer = if (k === EnemyKind.VESPER) 0.55f else 0.9f
         }
     }
+    keepUnstuck(eng, e, dt)
     eng.moveEnemy(e, dt)
 }
 
