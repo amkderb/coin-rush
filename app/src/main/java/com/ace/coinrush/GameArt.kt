@@ -93,12 +93,19 @@ fun DrawScope.drawHeroArt(e: GameEngine) {
                 ),
                 radius = 72f, center = Offset(px, py - 34f)
             )
+            drawCircle(
+                Brush.radialGradient(
+                    listOf(Color(0xC803070A), Color(0x8803070A), Color(0x2E03070A), Color.Transparent),
+                    center = Offset(px, py - 76f), radius = 38f
+                ),
+                radius = 38f, center = Offset(px, py - 76f)
+            )
             drawOval(Color(0x77000000), topLeft = Offset(px - 26f, py - 4f), size = Size(52f, 10f))
             val sq = clampf(e.pSquash, -1f, 1f)
-            val s = 1.52f
+            val s = 1.64f
             val sxMul = s * (1f - 0.11f * sq)
             val syMul = s * (1f + 0.16f * sq)
-            val bob = if (e.pOnGround) -abs(sin(e.walkAnim)) * 1.2f else 0f
+            val bob = if (e.pOnGround) -abs(sin(e.walkAnim)) * 1.4f else 0f
             withTransform({
                 translate(px, py + bob)
                 scale(e.facing * sxMul, syMul, pivot = Offset.Zero)
