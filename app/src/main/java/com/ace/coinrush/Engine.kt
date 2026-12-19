@@ -54,6 +54,8 @@ class Enemy(
     var hitWall: Boolean = false
     var slamCount: Int = 1
     var actionCount: Int = 0
+    var hitT: Float = 0f
+    var walkT: Float = 0f
 }
 
 class Coin(var x: Float, var y: Float, var vx: Float, var vy: Float, var value: Int) {
@@ -64,6 +66,14 @@ class Coin(var x: Float, var y: Float, var vx: Float, var vy: Float, var value: 
 class Shot(var x: Float, var y: Float, var vx: Float, var vy: Float, var r: Float, var dmg: Int, var life: Float = 4f, var ground: Boolean = false)
 
 class Particle(var x: Float, var y: Float, var vx: Float, var vy: Float, var life: Float, var maxLife: Float, var size: Float, var color: Long, var gravity: Float = 0f)
+
+class FloatText(val x: Float, val y: Float, val text: String, val color: Long, val crit: Boolean, var life: Float, val maxLife: Float)
+
+class CoinFly(val x: Float, val y: Float, var age: Float)
+
+class RingFx(val x: Float, val y: Float, val r0: Float, val r1: Float, var life: Float, val maxLife: Float, val color: Long, val width: Float)
+
+class Corpse(val kind: EnemyKind, val x: Float, val y: Float, val dir: Int, val phase: Int, var life: Float, val maxLife: Float, val color: Long, val accent: Long)
 
 class SpawnDef(val kind: EnemyKind, val x: Float, val y: Float, val hpMul: Float, val dmg: Int, val coins: Int, val triggerX: Float = -1f)
 
@@ -81,6 +91,18 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
     val coins = ArrayList<Coin>()
     val shots = ArrayList<Shot>()
     val particles = ArrayList<Particle>()
+    val fxRnd = Random(spec.seed * 31L + 17L)
+    val floatTexts = ArrayList<FloatText>()
+    val coinFlies = ArrayList<CoinFly>()
+    val rings = ArrayList<RingFx>()
+    val corpses = ArrayList<Corpse>()
+    var pSquash = 0f
+    var pFlash = 0f
+    var hpPulse = 0f
+    var bossIntroT = 0f
+    var bossPhaseT = 0f
+    var checkpointFxIdx = -1
+    var checkpointFxT = 0f
 
     var levelW = spec.length
     var exitX = spec.length - 84f
@@ -306,6 +328,18 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
             if (msgTimer <= 0f) msg = ""
         }
         if (swingAge < 1f) swingAge += dt * 5.2f
+        if (pSquash != 0f) pSquash = moveToward(pSquash, 0f, dt * 6.5f)
+        if (pFlash > 0f) pFlash = max(0f, pFlash - dt * 4.5f)
+        if (hpPulse > 0f) hpPulse = max(0f, hpPulse - dt * 2.4f)
+        if (bossIntroT > 0f) bossIntroT = max(0f, bossIntroT - dt * 1.6f)
+        if (bossPhaseT > 0f) bossPhaseT = max(0f, bossPhaseT - dt * 1.8f)
+        if (checkpointFxT > 0f) {
+            checkpointFxT += dt
+            if (checkpointFxT > 0.9f) {
+                checkpointFxT = 0f
+                checkpointFxIdx = -1
+            }
+        }
 
         if (bossDeathTimer > 0f) {
             bossDeathTimer -= dt
@@ -324,7 +358,9 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         updateShots(dt)
         updateCoins(dt)
         updateParticles(dt)
-        camFocus += (px - camFocus) * min(1f, dt * 7f)
+        updateFx(dt)
+        val lookAhead = facing * 42f + clampf(pvx, -260f, 260f) * 0.18f
+        camFocus += (px + lookAhead - camFocus) * min(1f, dt * 5.2f)
 
         for (i in checkpoints.indices) {
             if (i > checkpointIdx && px > checkpoints[i]) {
@@ -336,6 +372,10 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
                 hp = min(hpMax, hp + hpMax * 0.35f)
                 deadAtCheckpoint = enemies.filter { !it.alive }.map { it.index }.toSet()
                 burst(px, py - 20f, 14, world.accent)
+                checkpointFxIdx = i
+                checkpointFxT = 0.001f
+                addRing(checkpointX, GROUND_Y - 78f, 10f, 72f, 0.5f, world.accent, 4f)
+                addRing(checkpointX, GROUND_Y - 6f, 10f, 56f, 0.36f, world.accent, 3f)
             }
         }
 
@@ -374,11 +414,14 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
                 pOnGround = false
                 coyote = 0f
                 jumps = 1
+                pSquash = 1f
                 burst(px, py, 6, 0xFF8FA3A8)
             } else if (ch.doubleJump && jumps < 2) {
                 pvy = -ch.jump * 0.92f
                 jumps = 2
+                pSquash = 1f
                 burst(px, py - 10f, 10, ch.c1)
+                addRing(px, py - 18f, 8f, 38f, 0.26f, ch.c1, 3f)
             }
         }
 
@@ -422,7 +465,11 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
             }
         }
         if (pOnGround) {
-            if (!wasGround) burst(px, py, 4, 0xFF6C7E84)
+            if (!wasGround) {
+                burst(px, py, 4, 0xFF6C7E84)
+                pSquash = -1f
+                addRing(px, py - 2f, 8f, 36f, 0.26f, 0xFF8FA3A8, 2.5f)
+            }
             coyote = 0.1f
             jumps = 0
         } else if (coyote > 0f) {
@@ -476,6 +523,15 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
                 if (e.vuln > 0f) d *= 2f
                 e.hp -= d
                 e.flash = 0.18f
+                e.hitT = 0.2f
+                val dmgN = max(1, d.toInt())
+                floatTexts.add(
+                    FloatText(
+                        e.x + (fxRnd.nextFloat() - 0.5f) * 16f, e.y - e.kind.h - 8f, dmgN.toString(),
+                        if (crit) 0xFFFFE27A else 0xFFFFFFFF, crit, if (crit) 0.8f else 0.58f, if (crit) 0.8f else 0.58f
+                    )
+                )
+                while (floatTexts.size > 24) floatTexts.removeAt(0)
                 if (ch.burn) {
                     e.burn = 2.6f
                     if (e.burnTick <= 0f) e.burnTick = 0.4f
@@ -490,6 +546,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
                 hitFlash = max(hitFlash, if (crit) 0.2f else 0.08f)
                 shake = max(shake, if (crit) 6f else 3f)
                 burst(e.x, e.y - e.kind.h * 0.5f, if (crit) 12 else 6, if (crit) 0xFFFFE27A else world.accent)
+                if (crit) addRing(e.x, e.y - e.kind.h * 0.5f, 10f, 48f, 0.24f, 0xFFFFE27A, 3.5f)
                 if (e.hp <= 0f) killEnemy(e)
             }
         }
@@ -502,6 +559,12 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         kills++
         ctl.save.totalKills++
         burst(e.x, e.y - e.kind.h * 0.5f, 18, world.accent)
+        corpses.add(Corpse(e.kind, e.x, e.y, e.dir, e.phase, 0.42f, 0.42f, world.stone, world.accent))
+        while (corpses.size > 12) corpses.removeAt(0)
+        addRing(
+            e.x, e.y - e.kind.h * 0.5f, 8f, if (e.kind.boss) 130f else 46f,
+            if (e.kind.boss) 0.5f else 0.3f, world.accent, if (e.kind.boss) 7f else 3.5f
+        )
         shake = max(shake, 5f)
         val n = 1 + rnd.nextInt(3) + (if (e.kind.boss) 7 else 0)
         val total = e.coins
@@ -577,11 +640,16 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
                     msgTimer = 2.0f
                     msgColor = 0xFFFF5C7A
                     shake = max(shake, 9f)
+                    bossIntroT = 1f
+                    addRing(e.x, e.y - e.kind.h * 0.5f, 20f, 180f, 0.6f, 0xFFFF5C7A, 7f)
+                    addRing(e.x, e.y - e.kind.h * 0.5f, 10f, 120f, 0.75f, world.accent, 4f)
                 } else {
                     continue
                 }
             }
             if (e.flash > 0f) e.flash -= dt
+            if (e.hitT > 0f) e.hitT = max(0f, e.hitT - dt)
+            e.walkT += dt
             if (e.vuln > 0f) e.vuln -= dt
             if (e.burn > 0f) {
                 e.burn -= dt
@@ -678,6 +746,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
                 shots.add(Shot(e.x + 30f, GROUND_Y - 16f, 260f, 0f, 16f, e.dmg, 2.2f, true))
                 shake = max(shake, 12f)
                 burst(e.x, GROUND_Y, 22, 0xFF59F2DE)
+                addRing(e.x, GROUND_Y - 4f, 14f, 130f, 0.34f, 0xFF59F2DE, 5f)
                 e.vuln = 1.5f
                 e.state = 4
                 e.timer = 1.3f
@@ -729,6 +798,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
                 e.vx = 0f
                 shake = max(shake, 5f)
                 burst(e.x, GROUND_Y, 8, world.accent)
+                addRing(e.x, GROUND_Y - 4f, 10f, 86f, 0.3f, world.accent, 4f)
             }
         } else {
             e.vx = moveToward(e.vx, 0f, 1500f * dt)
@@ -750,6 +820,8 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
             msgColor = 0xFFFF5C7A
             shake = max(shake, 12f)
             burst(e.x, e.y - e.kind.h * 0.5f, 26, 0xFFFF5C7A)
+            bossPhaseT = 1f
+            addRing(e.x, e.y - e.kind.h * 0.5f, 24f, 210f, 0.65f, 0xFFFF5C7A, 8f)
         }
         val spd = e.kind.speed * (if (enraged) 1.5f else 1f)
         if (e.state == 0) {
@@ -788,6 +860,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
                 shots.add(Shot(e.x + 40f, GROUND_Y - 16f, 280f, 0f, 18f, e.dmg, 2.4f, true))
                 shake = max(shake, 15f)
                 burst(e.x, GROUND_Y, 30, 0xFFFFB84D)
+                addRing(e.x, GROUND_Y - 4f, 18f, 190f, 0.44f, 0xFFFFB84D, 7f)
                 e.slamCount--
                 if (e.slamCount > 0) {
                     e.state = 1
@@ -885,6 +958,8 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
                 coinsRun += c.value
                 ctl.save.coins += c.value
                 burst(c.x, c.y, 3, 0xFFFFD54A)
+                coinFlies.add(CoinFly(c.x, c.y, 0f))
+                while (coinFlies.size > 16) coinFlies.removeAt(0)
                 coins.removeAt(i)
                 continue
             }
@@ -894,6 +969,39 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
             }
             i++
         }
+    }
+
+    private fun updateFx(dt: Float) {
+        var i = 0
+        while (i < floatTexts.size) {
+            val f = floatTexts[i]
+            f.life -= dt
+            f.y -= 46f * dt
+            if (f.life <= 0f) floatTexts.removeAt(i) else i++
+        }
+        i = 0
+        while (i < coinFlies.size) {
+            val f = coinFlies[i]
+            f.age += dt
+            if (f.age > 0.5f) coinFlies.removeAt(i) else i++
+        }
+        i = 0
+        while (i < rings.size) {
+            val r = rings[i]
+            r.life -= dt
+            if (r.life <= 0f) rings.removeAt(i) else i++
+        }
+        i = 0
+        while (i < corpses.size) {
+            val c = corpses[i]
+            c.life -= dt
+            if (c.life <= 0f) corpses.removeAt(i) else i++
+        }
+    }
+
+    fun addRing(x: Float, y: Float, r0: Float, r1: Float, life: Float, color: Long, width: Float) {
+        rings.add(RingFx(x, y, r0, r1, life, life, color, width))
+        while (rings.size > 24) rings.removeAt(0)
     }
 
     private fun updateParticles(dt: Float) {
@@ -928,9 +1036,12 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         stun = 0.16f
         hitFlash = 0.4f
         shake = max(shake, 9f)
+        pFlash = 1f
+        hpPulse = 1f
         pvx = if (px < fromX) -300f else 300f
         pvy = -240f
         burst(px, py - 24f, 10, 0xFFFF5C7A)
+        addRing(px, py - 22f, 8f, 52f, 0.28f, 0xFFFF4D6D, 4f)
         if (hp <= 0f) {
             hp = 0f
             die()
@@ -962,6 +1073,21 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         jumpQueued = false
         atkTimer = 0f
         atkCd = 0f
+        clearFx()
+    }
+
+    private fun clearFx() {
+        floatTexts.clear()
+        coinFlies.clear()
+        rings.clear()
+        corpses.clear()
+        pSquash = 0f
+        pFlash = 0f
+        hpPulse = 0f
+        bossIntroT = 0f
+        bossPhaseT = 0f
+        checkpointFxIdx = -1
+        checkpointFxT = 0f
     }
 
     fun restartLevel() {
@@ -993,6 +1119,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         jumpQueued = false
         atkTimer = 0f
         atkCd = 0f
+        clearFx()
     }
 
     fun completeLevel() {
