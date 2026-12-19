@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RectangleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,7 +25,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -42,15 +40,11 @@ import androidx.compose.ui.unit.sp
 fun DrawScope.drawPixelSword(id: String, col: Color, cx: Float, cy: Float, r: Float) {
     val u = r / 8f
     drawRect(col.copy(alpha = 0.18f), Offset(cx - r, cy - r), Size(r * 2f, r * 2f))
-    // blade
     drawRect(Color(0xFFDDE6EA), Offset(cx - u, cy - r * 0.95f), Size(u * 2f, r * 1.3f))
     drawRect(col, Offset(cx - u * 0.5f, cy - r * 0.95f), Size(u, r * 1.3f))
-    // tip
     drawRect(Color(0xFFDDE6EA), Offset(cx - u * 0.5f, cy - r * 1.25f), Size(u, u * 1.4f))
-    // guard
     drawRect(Color(0xFF1B2A2E), Offset(cx - u * 2.6f, cy + r * 0.35f), Size(u * 5.2f, u * 1.1f))
     drawRect(col, Offset(cx - u * 2.6f, cy + r * 0.35f), Size(u * 5.2f, u * 0.5f))
-    // grip
     drawRect(Color(0xFF2E1A12), Offset(cx - u * 0.8f, cy + r * 0.5f), Size(u * 1.6f, u * 2.6f))
     drawRect(col.copy(alpha = 0.7f), Offset(cx - u * 0.8f, cy + r * 0.5f), Size(u * 0.6f, u * 2.6f))
     if (id == "master") {
@@ -168,9 +162,8 @@ fun ShopCard(
                 scaleX = sc
                 scaleY = sc
             }
-            .clip(RectangleShape)
-            .background(Color(0xE60B1519))
-            .border((if (flash > 0.1f) 3.dp else 2.dp), col.copy(alpha = 0.55f + 0.45f * flash), RectangleShape)
+            .background(Color(0xE60B1519), PX_CORNER)
+            .border((if (flash > 0.1f) 3.dp else 2.dp), col.copy(alpha = 0.55f + 0.45f * flash), PX_CORNER)
             .padding(10.dp)
     ) {
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -193,9 +186,9 @@ fun ShopCard(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 for (i in 0 until Content.MAX_UPG) {
                     Box(
-                        Modifier.weight(1f).height(9.dp).clip(RectangleShape)
-                            .background(if (i < tier) col else Color(0xFF223034))
-                            .border(1.dp, if (i < tier) col else Color(0xFF344448), RectangleShape)
+                        Modifier.weight(1f).height(9.dp)
+                            .background(if (i < tier) col else Color(0xFF223034), PX_CORNER)
+                            .border(1.dp, if (i < tier) col else Color(0xFF344448), PX_CORNER)
                     )
                 }
             }
@@ -207,8 +200,9 @@ fun ShopCard(
             )
             if (maxed) {
                 Box(
-                    Modifier.padding(top = 3.dp).clip(RectangleShape)
-                        .background(Color(0x33FFE08A)).border(2.dp, Color(0xFFFFE08A), RectangleShape)
+                    Modifier.padding(top = 3.dp)
+                        .background(Color(0x33FFE08A), PX_CORNER)
+                        .border(2.dp, Color(0xFFFFE08A), PX_CORNER)
                         .padding(horizontal = 8.dp, vertical = 2.dp)
                 ) {
                     Text("MAXED", color = Color(0xFFFFE08A), fontSize = 10.sp, fontWeight = FontWeight.Bold)

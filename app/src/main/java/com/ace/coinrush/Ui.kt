@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RectangleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,9 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontFamily
@@ -51,13 +48,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.floor
-import kotlin.math.sin
 
-// A pixel button: hard corners, a three-pixel frame, one flat face colour and a
-// brighter inset line. Nothing glows, nothing rounds off.
+// A pixel button: hard corners, a three-pixel frame, one flat face and a brighter inset
+// line. Nothing glows and nothing rounds off.
 @Composable
 fun NeonButton(
     text: String,
@@ -76,8 +70,8 @@ fun NeonButton(
     Box(
         modifier = modifier
             .graphicsLayer { scaleX = sc; scaleY = sc }
-            .background(if (enabled) Color(0xF20A1418) else Color(0xF20A1013))
-            .border(3.dp, if (enabled) color.copy(alpha = if (pressed) 1f else 0.8f) else Color(0xFF3A464A), RectangleShape)
+            .background(if (enabled) Color(0xF20A1418) else Color(0xF20A1013), PX_CORNER)
+            .border(3.dp, if (enabled) color.copy(alpha = if (pressed) 1f else 0.8f) else Color(0xFF3A464A), PX_CORNER)
             .clickable(interactionSource = isrc, indication = null, enabled = enabled) { onClick() }
             .padding(horizontal = 16.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center
@@ -101,8 +95,8 @@ fun NeonButton(
 fun Panel(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     Box(
         modifier = modifier
-            .background(Color(0xF20B1519))
-            .border(3.dp, Color(0xFF3E6A66), RectangleShape)
+            .background(Color(0xF20B1519), PX_CORNER)
+            .border(3.dp, Color(0xFF3E6A66), PX_CORNER)
             .padding(12.dp),
         content = content
     )
@@ -194,8 +188,8 @@ fun ControlButton(
                     up()
                 }
             }
-            .background(if (pressed) color.copy(alpha = 0.5f) else if (filled) color.copy(alpha = 0.22f) else Color(0xB30A1418))
-            .border(3.dp, color.copy(alpha = if (pressed) 1f else 0.65f), RectangleShape),
+            .background(if (pressed) color.copy(alpha = 0.5f) else if (filled) color.copy(alpha = 0.22f) else Color(0xB30A1418), PX_CORNER)
+            .border(3.dp, color.copy(alpha = if (pressed) 1f else 0.65f), PX_CORNER),
         contentAlignment = Alignment.Center
     ) {
         Canvas(Modifier.matchParentSize()) {
@@ -256,11 +250,3 @@ fun StatBar(label: String, value: Float, color: Color, modifier: Modifier = Modi
         }
     }
 }
-
-private fun DrawScope.noop(v: Float) {
-    if (v < 0f) return
-}
-
-private fun unusedPath(): Path = Path()
-
-private fun unusedTrig(x: Float): Float = cos(x) + sin(x) + (PI.toFloat() * 0f)
