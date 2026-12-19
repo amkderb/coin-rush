@@ -20,13 +20,13 @@ Built by GitHub Actions on every push to main. The APK lands on the `latest` rel
 Push to main. Workflow: `.github/workflows/build.yml` (Gradle 8.9, AGP 8.7.3, Kotlin 1.9.24, compose compiler 1.5.14, compileSdk 35, minSdk 26). Signing key `coinrush.p12` is committed (store/key password `westconnect`, alias `westconnect`).
 
 ## The Gauntlet
-`.github/workflows/gauntlet.yml` boots a virtual Android phone (API 33, x86_64, `google_apis`, Pixel 2 profile = 16:9 landscape) on GitHub Actions, installs the newest APK from the `latest` release, and taps through the game with `tools/gauntlet.py`:
+`.github/workflows/gauntlet.yml` boots a virtual Android phone on GitHub Actions (API 33, x86_64 default AOSP image, Pixel 2 profile, 4 cores, display downsized to 720x1280 @ 240 dpi so the software renderer keeps up), installs the newest APK from the `latest` release, and taps through the game with `tools/gauntlet.py`:
 
-- main menu, hero select, world map, World I path, level 1 preview
+- main menu, hero select, world map, World I path, level 1 preview, story and opening cutscenes
 - World I level 1: run right, jump, attack, then pause, resume and quit back to the map
 - every main-menu button (Play, Quest Hub, Shop, Inventory, Hero, Daily, Records, Settings, Lore, Bestiary, Awards) and back
 
-It screenshots each step as numbered PNGs in `gauntlet/`, saves `logcat.txt`, fails loudly when logcat shows `FATAL EXCEPTION` in `com.ace.coinrush`, uploads everything as the `gauntlet-screenshots` workflow artifact and attaches it to the `gauntlet` release. It runs automatically after every successful Build APK, or by hand from Actions -> Gauntlet -> Run workflow.
+It screenshots each step as numbered PNGs in `gauntlet/`, streams logcat to `logcat.txt`, fails loudly when logcat shows `FATAL EXCEPTION` in `com.ace.coinrush` or the app/emulator drops out, uploads everything as the `gauntlet-screenshots` workflow artifact (30 days) and attaches it to the `gauntlet` release. It runs automatically after every successful Build APK, or by hand from Actions -> Gauntlet -> Run workflow.
 
 ## Credits
 
