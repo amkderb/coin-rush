@@ -74,8 +74,6 @@ object SaveStore {
             d.claimQuest = j.optString("claimQuest", "")
             if (d.claimQuest.isNotEmpty() && Content.questById(d.claimQuest) == null) d.claimQuest = ""
             d.seenSwordCuts.addAll(intSet(j, "seenSwordCuts"))
-            // Old saves from the broken handover still load: a world marked seen without
-            // its blade gets the blade now, and the handover scene can play once more.
             for (w in 0..4) {
                 if (w !in d.seenSwordCuts) continue
                 val sid = Content.swordForWorld(w).id
@@ -89,13 +87,26 @@ object SaveStore {
             d.bonusDmg = j.optDouble("bonusDmg", 0.0).toFloat().coerceIn(0f, 2f)
             d.seenIntro = j.optBoolean("seenIntro", false)
             d.totalKills = j.optInt("totalKills", 0)
-            val hasUpg = j.has("upgDmg") || j.has("upgSpd") || j.has("upgRng")
-            d.upgDmg = j.optInt("upgDmg", 0).coerceIn(0, Content.MAX_UPG)
-            d.upgSpd = j.optInt("upgSpd", 0).coerceIn(0, Content.MAX_UPG)
-            d.upgRng = j.optInt("upgRng", 0).coerceIn(0, Content.MAX_UPG)
-            if (!hasUpg) {
-                val legacy = d.swords.maxOfOrNull { it.tier } ?: 0
-                if (legacy > 0) d.upgDmg = legacy.coerceIn(0, Content.MAX_UPG)
+            val upgObj = j.optJSONObject("upg")
+            if (upgObj != null) {
+                val keys = upgObj.keys()
+                while (keys.hasNext()) {
+                    val k = keys.next()
+                    val v = upgObj.optInt(k, 0).coerceIn(0, Content.MAX_UPG)
+                    if (v > 0 && k.contains(":")) d.upg[k] = v
+                }
+            }
+            if (d.upg.isEmpty()) {
+                // old saves kept three global tracks: they now belong to the Ashen Fang
+                val legacyEdge = maxOf(
+                    j.optInt("upgDmg", 0),
+                    d.swords.maxOfOrNull { it.tier } ?: 0
+                ).coerceIn(0, Content.MAX_UPG)
+                val legacySpd = j.optInt("upgSpd", 0).coerceIn(0, Content.MAX_UPG)
+                val legacyRng = j.optInt("upgRng", 0).coerceIn(0, Content.MAX_UPG)
+                if (legacyEdge > 0) d.setTier("ashen", "edge", legacyEdge)
+                if (legacySpd > 0) d.setTier("ashen", "draw", legacySpd)
+                if (legacyRng > 0) d.setTier("ashen", "reach", legacyRng)
             }
             val att = j.optJSONObject("attempts")
             if (att != null) {
@@ -187,9 +198,9 @@ object SaveStore {
             j.put("bonusDmg", d.bonusDmg.toDouble())
             j.put("seenIntro", d.seenIntro)
             j.put("totalKills", d.totalKills)
-            j.put("upgDmg", d.upgDmg)
-            j.put("upgSpd", d.upgSpd)
-            j.put("upgRng", d.upgRng)
+            val upgObj = JSONObject()
+            for ((k, v) in d.upg) if (v > 0) upgObj.put(k, v)
+            j.put("upg", upgObj)
             val att = JSONObject()
             for (e in d.attempts) att.put(e.key.toString(), e.value)
             j.put("attempts", att)
