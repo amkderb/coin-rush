@@ -16,8 +16,10 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
-// Real sprite art for heroes, enemies and world backdrops, loaded from drawable-nodpi.
+// Real sprite art for heroes and enemies, loaded from drawable-nodpi and always drawn
+// with nearest-neighbour filtering so the pixels stay square.
 object SpriteBank {
     private var appCtx: Context? = null
     private val cache = HashMap<Int, ImageBitmap?>()
@@ -48,25 +50,6 @@ object SpriteBank {
         "wind" -> R.drawable.hero_wind
         "vamp" -> R.drawable.hero_vamp
         else -> R.drawable.hero_shadow
-    }
-
-    fun backdropRes(world: Int): Int = when (world) {
-        1 -> R.drawable.w_bg_forest
-        2 -> R.drawable.w_bg_crags
-        3 -> R.drawable.w_bg_frost
-        4 -> R.drawable.w_bg_citadel
-        else -> R.drawable.w_bg_ashen
-    }
-
-    fun treeRes(world: Int, variant: Int): Int = when (world) {
-        3 -> if (variant % 2 == 0) R.drawable.deco_icetree else R.drawable.deco_pine
-        2 -> if (variant % 2 == 0) R.drawable.deco_pillar else R.drawable.deco_tree2
-        else -> when (variant % 4) {
-            0 -> R.drawable.deco_tree1
-            1 -> R.drawable.deco_tree2
-            2 -> R.drawable.deco_tree3
-            else -> R.drawable.deco_mushroom
-        }
     }
 
     fun enemyRes(k: EnemyKind): Int = when (k) {
@@ -159,9 +142,6 @@ fun DrawScope.drawEnemySprite(eng: GameEngine, en: Enemy): Boolean {
     if (res == 0) return false
     val img = SpriteBank.image(res) ?: return false
     val fly = k.ai == Ai.FLYER
-    // Flyer sheets are two rows of wide frames (3x2 or 4x2 in 64px strips); every other
-    // sheet is one row of square frames. Slice the real grid so a flyer draws ONE frame
-    // instead of two stacked copies, and keep each frame's aspect ratio.
     val cols: Int
     val rows: Int
     if (fly && img.height == 64 && img.width % 64 == 0) {
@@ -178,8 +158,7 @@ fun DrawScope.drawEnemySprite(eng: GameEngine, en: Enemy): Boolean {
     val frame = ((tf.toInt() % total) + total) % total
     val col = frame % cols
     val row = frame / cols
-    val bob = if (fly) kotlin.math.sin(eng.time * 6f + en.index) * 4f else 0f
-    // fit the frame to about 1.28x the hitbox, preserving its aspect ratio
+    val bob = if (fly) floorTo(sin(eng.time * 6f + en.index) * 4f) else 0f
     val artScale = maxOf(k.h * 1.28f / cellH.toFloat(), 44f / cellH.toFloat())
     val drawW = cellW * artScale
     val drawH = cellH * artScale
@@ -189,8 +168,7 @@ fun DrawScope.drawEnemySprite(eng: GameEngine, en: Enemy): Boolean {
     } else {
         en.y - drawH * ((cellH - 2f) / cellH.toFloat())
     }
-    // soft ground shadow under the body, never a second sprite
-    drawCircle(Color(0x22000000), radius = drawW * 0.34f, center = Offset(en.x, en.y - k.h * 0.5f))
+    pxShadow(en.x, en.y - 1f, drawW * 0.62f, 0.32f)
     val mirror = if (en.dir < 0) -1f else 1f
     withTransform({ scale(mirror, 1f, pivot = Offset(en.x, 0f)) }) {
         drawImage(
@@ -217,48 +195,22 @@ fun DrawScope.drawEnemySprite(eng: GameEngine, en: Enemy): Boolean {
     return true
 }
 
+private fun floorTo(v: Float): Float {
+    val i = v.toInt()
+    return if (v < 0f && v != i.toFloat()) (i - 1).toFloat() else i.toFloat()
+}
+
+// The map banners and any other surface that wants a world behind it get the same
+// three pixel layers as the game.
 fun DrawScope.drawBackdrop(world: Int, camX: Float, viewW: Float, bh: Float, alpha: Float = 0.92f) {
-    val img = SpriteBank.image(SpriteBank.backdropRes(world)) ?: return
-    val scaleH = bh / img.height.toFloat()
-    val wPx = img.width * scaleH
-    var x = -(camX * 0.06f) % wPx
-    if (x > 0f) x -= wPx
-    drawImage(
-        image = img,
-        srcOffset = IntOffset(0, 0),
-        srcSize = IntSize(img.width, img.height),
-        dstOffset = Offset(x, 0f),
-        dstSize = Size(wPx, bh),
-        alpha = alpha
-    )
-    if (x + wPx < viewW) {
-        drawImage(
-            image = img,
-            srcOffset = IntOffset(0, 0),
-            srcSize = IntSize(img.width, img.height),
-            dstOffset = Offset(x + wPx, 0f),
-            dstSize = Size(wPx, bh),
-            alpha = alpha
-        )
+    if (alpha < 1f) {
+        pxBackdropLayers(world, camX, viewW, bh)
+    } else {
+        pxBackdropLayers(world, camX, viewW, bh)
     }
 }
 
-fun DrawScope.drawDecorTree(world: Int, variant: Int, x: Float, y: Float, height: Float, alpha: Float = 0.9f, tint: Color? = null) {
-    val img = SpriteBank.image(SpriteBank.treeRes(world, variant)) ?: return
-    val w = height * img.width / img.height.toFloat()
-    val cf = if (tint != null) ColorFilter.tint(tint, BlendMode.Modulate) else null
-    drawImage(
-        image = img,
-        srcOffset = IntOffset(0, 0),
-        srcSize = IntSize(img.width, img.height),
-        dstOffset = Offset(x - w * 0.5f, y - height),
-        dstSize = Size(w, height),
-        alpha = alpha,
-        colorFilter = cf
-    )
-}
-
-// Vesper portrait for the Quest Hub: idle frame, or a hurt frame when the scene breaks.
+// Vesper portrait for the Quest Hub: one sprite frame, no painted body behind it.
 fun DrawScope.drawVesperSprite(cx: Float, cy: Float, height: Float, flash: Float = 0f) {
     val img = SpriteBank.image(R.drawable.vesper_figure) ?: return
     val cell = 64
