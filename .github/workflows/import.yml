@@ -1,0 +1,38 @@
+name: Import 2.1 source
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack the packaged source and commit it
+        env:
+          ZIP_URL: '[[file-download-link-WT2P]]'
+        run: |
+          set -euo pipefail
+          echo "url starts: ${ZIP_URL:0:12}"
+          curl -fL "$ZIP_URL" -o /tmp/cr.zip
+          ls -la /tmp/cr.zip
+          rm -rf /tmp/cr && mkdir -p /tmp/cr
+          unzip -q /tmp/cr.zip -d /tmp/cr
+          ROOT=$(find /tmp/cr -maxdepth 1 -mindepth 1 -type d | head -1)
+          echo "source: $ROOT"
+          rm -rf app
+          cp -a "$ROOT/app" app
+          cp "$ROOT/build.gradle.kts" build.gradle.kts
+          cp "$ROOT/settings.gradle.kts" settings.gradle.kts
+          cp "$ROOT/gradle.properties" gradle.properties
+          cp "$ROOT/README.md" README.md
+          rm -f .github/workflows/import.yml
+          git config user.name "pally"
+          git config user.email "pally@users.noreply.github.com"
+          git add -A
+          git commit -m "Coin Rush 2.1: one pixel-art game edge to edge, elemental blades with boss weaknesses, per-sword upgrades, Master Sword merge, ledge-safe enemies"
+          git push origin HEAD:main
