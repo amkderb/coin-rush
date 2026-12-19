@@ -372,7 +372,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         checkpoints.add(snapToGround(levelW * 0.34f))
         checkpoints.add(snapToGround(levelW * 0.67f))
         val roster = MapContent.roster(spec.world)
-        val count = 5 + spec.num / 2
+        val count = MapContent.normalEnemyCount(spec.num)
         for (i in 0 until count) {
             val k = when {
                 spec.num >= 4 && i % 4 == 3 -> roster[2]
@@ -733,10 +733,14 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
 
     private fun drainAdds() {
         if (pendingAdds.isEmpty()) return
-        for (e in pendingAdds) {
-            if (enemies.size < 40) enemies.add(e)
+        var aliveCount = 0
+        for (e in enemies) if (e.alive) aliveCount++
+        val it = pendingAdds.iterator()
+        while (it.hasNext() && aliveCount < 40) {
+            enemies.add(it.next())
+            aliveCount++
+            it.remove()
         }
-        pendingAdds.clear()
     }
 
     private fun advanceRush() {
@@ -1098,6 +1102,59 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         }
     }
 
+    // Every enemy stays inside the playable world. Touching a side boundary turns it
+    // around exactly like a wall, and a boss never leaves its arena.
+    fun clampEnemyX(e: Enemy) {
+        val half = e.kind.w * 0.5f
+        val minX = if (e.kind.boss) max(half, arenaLockX + half) else half
+        val maxX = max(minX, levelW - half)
+        if (e.x < minX) {
+            e.x = minX
+            if (e.vx < 0f) e.vx = 0f
+            e.dir = 1
+        } else if (e.x > maxX) {
+            e.x = maxX
+            if (e.vx > 0f) e.vx = 0f
+            e.dir = -1
+        }
+    }
+
+    // An enemy that fell out of the world is put back on the nearest ground inside the
+    // level instead of being deleted, so every spawned foe can still be killed.
+    private fun respawnEnemyInLevel(e: Enemy) {
+        val half = e.kind.w * 0.5f
+        val minX = if (e.kind.boss) max(half, arenaLockX + half) else half
+        val maxX = max(minX, levelW - half)
+        var bestX = clampf(e.homeX, minX, maxX)
+        var bestY = GROUND_Y
+        var bestD = Float.MAX_VALUE
+        val minW = e.kind.w + 24f
+        for (s in solids) {
+            if (abs(s.y - GROUND_Y) > 1f || s.w < minW) continue
+            val lo = max(s.x + half, minX)
+            val hi = min(s.x + s.w - half, maxX)
+            if (hi < lo) continue
+            val cx = clampf(e.x, lo, hi)
+            val d = abs(cx - e.x)
+            if (d < bestD) {
+                bestD = d
+                bestX = cx
+                bestY = s.y
+            }
+        }
+        if (bestD == Float.MAX_VALUE) bestY = safeY(bestX, GROUND_Y, e.kind.h)
+        e.x = bestX
+        e.y = bestY
+        e.vx = 0f
+        e.vy = 0f
+        e.onGround = true
+        e.state = 0
+        e.stuckT = 0f
+        e.hitWall = false
+        e.timer = max(e.timer, 0.8f)
+        burst(e.x, e.y - e.kind.h * 0.5f, 6, world.accent)
+    }
+
     fun moveEnemy(e: Enemy, dt: Float) {
         e.vy += 1500f * dt
         if (e.vy > 1100f) e.vy = 1100f
@@ -1113,12 +1170,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
                 e.hitWall = true
             }
         }
-        if (e.kind.boss) {
-            if (e.x < arenaLockX + w * 0.5f) e.x = arenaLockX + w * 0.5f
-            if (e.x > levelW - w * 0.5f) e.x = levelW - w * 0.5f
-        }
-        if (e.x < w * 0.5f) e.x = w * 0.5f
-        if (e.x > levelW - w * 0.5f) e.x = levelW - w * 0.5f
+        clampEnemyX(e)
         e.y += e.vy * dt
         e.onGround = false
         for (sol in solids) {
@@ -1133,7 +1185,6 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
                 }
             }
         }
-        if (e.kind.ai != Ai.FLYER && e.kind.ai != Ai.CASTER && e.y > 640f) e.alive = false
     }
 
     private fun updateEnemies(dt: Float) {
@@ -1194,6 +1245,12 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
                 }
             }
             stepEnemy(this, e, dt)
+            if (e.alive) {
+                clampEnemyX(e)
+                if (e.kind.ai != Ai.FLYER && e.kind.ai != Ai.CASTER && e.y > GROUND_Y + 170f) {
+                    respawnEnemyInLevel(e)
+                }
+            }
             if (e.alive) {
                 val cy = e.y - e.kind.h * 0.5f
                 if (abs(px - e.x) < (e.kind.w * 0.7f + 28f) * 0.5f && abs((py - 22f) - cy) < (e.kind.h * 0.8f + 44f) * 0.5f) {

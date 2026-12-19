@@ -4,6 +4,7 @@ import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sin
 
 enum class Ai { HOPPER, WALKER, FLYER, ARCHER, CHARGER, CASTER, BRUTE, TWIN, HYDRA, GOLEM, BOSS, VESPER, FINAL }
@@ -215,13 +216,18 @@ fun keepUnstuck(eng: GameEngine, e: Enemy, dt: Float) {
         }
         probe += 8f
     }
-    if (landing && probe <= 112f) {
+    // Only the AIs that keep the jump's horizontal speed can clear a gap. Everyone
+    // else turns at the lip, so no enemy ever leaps into a pit.
+    val canJump = e.kind.ai == Ai.WALKER || e.kind.ai == Ai.HOPPER || e.kind.ai == Ai.ARCHER
+    val jumpVx = max(e.kind.speed * 1.2f, 190f)
+    val jumpReach = jumpVx * (2f * 470f / 1500f) - 8f
+    if (landing && canJump && probe <= min(112f, jumpReach)) {
         if (e.ledgeCd <= 0f) {
-            e.vy = -430f
+            e.vy = -470f
             e.onGround = false
             e.ledgeCd = 0.85f
         }
-        e.vx = e.dir * max(e.kind.speed, 120f) * 1.2f
+        e.vx = e.dir * jumpVx
     } else {
         e.dir = -e.dir
         e.vx = 0f
@@ -244,9 +250,16 @@ private fun aiHopper(eng: GameEngine, e: Enemy, dt: Float) {
     if (e.onGround) {
         if (e.timer <= 0f) {
             e.timer = 1.2f - (e.kind.worldOf() * 0.05f)
-            e.vy = -300f
-            e.onGround = false
             e.dir = if (eng.px > e.x) 1 else -1
+            // A hop only launches when the ground continues under the landing spot.
+            val hopReach = e.kind.speed * 0.4f
+            if (eng.solidAt(e.x + e.dir * (e.kind.w * 0.5f + hopReach + 10f), e.y + 8f)) {
+                e.vy = -300f
+                e.onGround = false
+            } else {
+                e.dir = -e.dir
+                e.timer = 0.4f
+            }
         }
         e.vx = e.dir * e.kind.speed
     }

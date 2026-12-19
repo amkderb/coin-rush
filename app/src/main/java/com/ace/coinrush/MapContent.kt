@@ -91,6 +91,10 @@ object MapContent {
         return raw.map { iconKind(it) }
     }
 
+    // Normal levels spawn this many foes (see GameEngine.buildNormal); kill quests
+    // read the same number so their target can never exceed what the level holds.
+    fun normalEnemyCount(num: Int): Int = 5 + num / 2
+
     fun stars(attempts: Int): Int = when {
         attempts <= 0 -> 0
         attempts == 1 -> 3

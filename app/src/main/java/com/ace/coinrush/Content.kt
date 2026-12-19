@@ -337,7 +337,7 @@ object Content {
                     rewardLine = reward.toString() + " coins, +15 HP, +4% DMG, " + worldRelic(spec.world) + " relic"
                 )
             }
-            val target = 14 + spec.world * 4
+            val target = minOf(14 + spec.world * 4, MapContent.normalEnemyCount(spec.num))
             val reward = 190 + spec.world * 40
             return Quest(
                 id = id, rarity = r, levelId = spec.id,
