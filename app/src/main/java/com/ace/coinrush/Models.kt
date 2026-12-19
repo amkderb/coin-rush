@@ -9,7 +9,7 @@ const val VIEW_H = 540f
 const val GROUND_Y = 470f
 const val TILE = 48f
 
-enum class Screen { MENU, CHAR_SELECT, WORLDS, HUB, INVENTORY, TEXT, ANIM, GAME }
+enum class Screen { MENU, CHAR_SELECT, WORLDS, HUB, INVENTORY, SHOP, TEXT, ANIM, GAME }
 
 enum class LevelKind { NORMAL, MINI, BOSS, FINAL }
 
@@ -125,6 +125,10 @@ class SaveData {
     var bonusDmg: Float = 0f
     var seenIntro: Boolean = false
     var totalKills: Int = 0
+    // Shop upgrades, each 0..Content.MAX_UPG (tier 0 = not bought)
+    var upgDmg: Int = 0
+    var upgSpd: Int = 0
+    var upgRng: Int = 0
     val bestTimes: MutableMap<Int, Float> = mutableMapOf()
 }
 
@@ -147,3 +151,7 @@ fun dist(ax: Float, ay: Float, bx: Float, by: Float): Float {
 fun aabb(cx: Float, by: Float, w: Float, h: Float, s: RectX): Boolean {
     return cx + w * 0.5f > s.x && cx - w * 0.5f < s.x + s.w && by > s.y && by - h < s.y + s.h
 }
+
+fun fmt1(v: Float): String = String.format(java.util.Locale.US, "%.1f", v)
+
+fun fmt2(v: Float): String = String.format(java.util.Locale.US, "%.2f", v)
