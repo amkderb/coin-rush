@@ -49,7 +49,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.sin
 
 @Composable
@@ -68,12 +67,12 @@ fun VesperScene(accent: Color) {
         drawRect(Color(0x2235E0C8), topLeft = Offset(cx - w * 0.2f, h * 0.16f), size = Size(w * 0.4f, h * 0.84f))
         for (i in 0 until 2) {
             val lx = if (i == 0) w * 0.12f else w * 0.88f
-            val ly = h * 0.24f + sin(t * PI * 2 + i) * 4f
+            val ly = h * 0.24f + sin((t * PI * 2 + i).toFloat()) * 4f
             drawCircle(accent.copy(alpha = 0.22f), radius = 30f, center = Offset(lx, ly))
             drawCircle(Color(0xFFFFD98A), radius = 7f, center = Offset(lx, ly))
             drawLine(Color(0xFF33454A), Offset(lx, 0f), Offset(lx, ly - 8f), strokeWidth = 2f)
         }
-        val bob = sin(t * PI * 4).toFloat() * 7f
+        val bob = sin((t * PI * 4).toFloat()) * 7f
         val vy = h * 0.52f + bob
         drawCircle(accent.copy(alpha = 0.14f), radius = w * 0.32f, center = Offset(cx, vy))
         val cloak = Path()
@@ -82,7 +81,7 @@ fun VesperScene(accent: Color) {
         cloak.quadraticTo(cx + w * 0.19f, vy - h * 0.09f, cx + w * 0.16f, vy + h * 0.32f)
         for (i in 0 until 5) {
             val tx = cx + w * 0.16f - i * w * 0.064f
-            cloak.quadraticTo(tx - w * 0.03f, vy + h * 0.36f + sin(t * PI * 6 + i).toFloat() * 5f, tx - w * 0.06f, vy + h * 0.32f)
+            cloak.quadraticTo(tx - w * 0.03f, vy + h * 0.36f + sin((t * PI * 6 + i).toFloat()) * 5f, tx - w * 0.06f, vy + h * 0.32f)
         }
         cloak.close()
         drawPath(cloak, Color(0xFF0A1318))
@@ -91,7 +90,7 @@ fun VesperScene(accent: Color) {
         drawRoundRect(accent, topLeft = Offset(cx - w * 0.05f, vy - h * 0.105f), size = Size(w * 0.035f, h * 0.014f), cornerRadius = CornerRadius(2f, 2f))
         drawRoundRect(accent, topLeft = Offset(cx + w * 0.015f, vy - h * 0.105f), size = Size(w * 0.035f, h * 0.014f), cornerRadius = CornerRadius(2f, 2f))
         val ox = cx + w * 0.24f
-        val oy = vy - h * 0.02f + sin(t * PI * 2).toFloat() * 8f
+        val oy = vy - h * 0.02f + sin((t * PI * 2).toFloat()) * 8f
         drawCircle(accent.copy(alpha = 0.25f), radius = 20f, center = Offset(ox, oy))
         drawCircle(accent, radius = 8f, center = Offset(ox, oy))
         drawCircle(Color.White.copy(alpha = 0.8f), radius = 3f, center = Offset(ox - 2f, oy - 2f))

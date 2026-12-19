@@ -16,7 +16,7 @@ import kotlin.math.sqrt
 enum class EnemyKind(val w: Float, val h: Float, val hp: Float, val dmg: Int, val speed: Float, val coins: Int, val boss: Boolean) {
     SLIME(36f, 30f, 26f, 8, 55f, 4, false),
     BONE(34f, 48f, 44f, 11, 72f, 6, false),
-    WRAITH(36f, 42f, 24f, 8, 40f, 6f, false),
+    WRAITH(36f, 42f, 24f, 8, 40f, 6, false),
     WARDEN(70f, 88f, 140f, 12, 65f, 45, true),
     HOUND(90f, 56f, 180f, 14, 130f, 60, true),
     COLOSSUS(114f, 130f, 320f, 16, 50f, 120, true)
