@@ -14,7 +14,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 enum class EnemyKind(val w: Float, val h: Float, val hp: Float, val dmg: Int, val speed: Float, val coins: Int, val boss: Boolean) {
-    SLIME(36f, 30f, 26f, 8, 55f, 4, false),
+    SLIME(36f, 30f, 27f, 8, 55f, 4, false),
     BONE(34f, 48f, 44f, 11, 72f, 6, false),
     WRAITH(36f, 42f, 24f, 8, 40f, 6, false),
     WARDEN(70f, 88f, 140f, 12, 65f, 45, true),
@@ -164,12 +164,14 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
 
     fun equippedSword(): SwordSpec = Content.sword(equipped()?.id ?: "ashen")
 
+    // The shop TEMPERED EDGE tier is read here, so the tier actually lands in the hit.
     fun swordDamage(): Float {
-        val inst = equipped()
-        val base = if (inst != null) Content.swordDamage(Content.sword(inst.id), inst.tier) else 6f
+        val base = Content.swordDamage(equippedSword(), ctl.save)
         val aff = if (spec.world in ch.favoured) 1.15f else 1f
         return base * ch.dmg * (1f + ctl.save.bonusDmg) * aff
     }
+
+    fun attackCooldown(): Float = ch.atkCd * Content.drawMul(ctl.save)
 
     fun bossName(k: EnemyKind): String = when (k) {
         EnemyKind.WARDEN -> "GATE WARDEN"
@@ -426,7 +428,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         }
 
         if (inAttack && atkCd <= 0f && stun <= 0f) {
-            atkCd = ch.atkCd
+            atkCd = attackCooldown()
             atkTimer = 0.24f
             swingAge = 0f
             swingId++
@@ -498,7 +500,8 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
     }
 
     private fun doSwordHit() {
-        val reach = 66f * ch.reachMul + equippedSword().world * 3f
+        // LONG REACH multiplies the whole swing, hero and sword bonuses included.
+        val reach = (66f * ch.reachMul + equippedSword().world * 3f) * Content.reachMul(ctl.save)
         val left = if (facing > 0) px + 2f else px - 2f - reach
         val right = left + reach
         val top = py - 76f
