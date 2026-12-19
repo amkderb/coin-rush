@@ -38,9 +38,10 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 33
-          target: google_apis
+          target: default
           arch: x86_64
           profile: pixel_2
+          cores: 4
           disable-animations: true
           emulator-boot-timeout: 900
           emulator-options: -no-snapshot -no-window -no-audio -no-boot-anim -no-metrics -gpu swiftshader_indirect -camera-back none -memory 2048 -feature -Vulkan
@@ -48,6 +49,8 @@ jobs:
             cd "$GITHUB_WORKSPACE"
             mkdir -p gauntlet
             adb wait-for-device
+            adb shell wm size 720x1280
+            adb shell wm density 240
             adb install -r coinrush.apk
             (adb logcat -v time > gauntlet/logcat.txt 2>&1 &)
             set +e

@@ -45,7 +45,7 @@ def adb(*args, timeout=90, binary=False, quiet=False):
         log("adb timeout: " + " ".join(args[:3]))
         return b"" if binary else ""
     err = r.stderr.decode(errors="replace").strip()
-    if r.returncode != 0 and ("device '" in err and "not found" in err or "no devices/emulators found" in err or "device offline" in err):
+    if r.returncode != 0 and (("device '" in err and "not found" in err) or "no devices/emulators found" in err or "device offline" in err):
         raise DeviceLost(err[:160])
     if r.returncode != 0 and not quiet:
         if err:
@@ -231,17 +231,16 @@ def tap_control(name):
     tap_xy(x, y, "control " + name)
 
 
-def dismiss_immersive_dialog():
+def dismiss_system_prompt():
     """Android's first-run 'Viewing full screen' prompt sits over the app."""
-    end = time.time() + 8.0
-    while time.time() < end:
+    for _ in range(8):
         nodes = dump_nodes()
         n = find_node(["Got it"], nodes)
-        if n and "full screen" in norm(" ".join(x["text"] for x in (nodes or []))):
+        if n:
             tap_xy(n["cx"], n["cy"], "system 'Got it' prompt")
             time.sleep(1.2)
             return True
-        time.sleep(0.6)
+        time.sleep(0.7)
     return False
 
 
@@ -251,7 +250,7 @@ def launch_app(wait=5.0, dismiss_dialog=False):
     sh("am start -n " + ACTIVITY, timeout=60)
     time.sleep(wait)
     if dismiss_dialog:
-        dismiss_immersive_dialog()
+        dismiss_system_prompt()
         time.sleep(1.0)
 
 
@@ -339,7 +338,7 @@ def run():
 
     force_landscape()
     time.sleep(1)
-    launch_app(wait=6.0, dismiss_dialog=True)
+    launch_app(wait=7.0, dismiss_dialog=True)
     first = screenshot("main_menu")
     if first:
         w, h = png_size(first)
