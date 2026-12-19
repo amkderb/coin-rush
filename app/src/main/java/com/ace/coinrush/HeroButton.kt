@@ -10,9 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
+// HERO now lives in the main menu button stack; kept for call-site compatibility.
 @Composable
 fun BoxScope.MenuHeroButton(ctl: AppController) {
-    Box(Modifier.align(Alignment.BottomEnd).padding(end = 38.dp, bottom = 14.dp)) {
-        NeonButton("HERO", Color(0xFF8B7CFF), { ctl.go(Screen.CHAR_SELECT) }, Modifier.width(200.dp))
-    }
 }

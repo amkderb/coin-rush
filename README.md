@@ -18,3 +18,11 @@ Built by GitHub Actions on every push to main. The APK lands on the `latest` rel
 
 ## Build
 Push to main. Workflow: `.github/workflows/build.yml` (Gradle 8.9, AGP 8.7.3, Kotlin 1.9.24, compose compiler 1.5.14, compileSdk 35, minSdk 26). Signing key `coinrush.p12` is committed (store/key password `westconnect`, alias `westconnect`).
+
+## Credits
+
+Hero knight sprites: Knight of Finlandia / Knight in Templar Colors and Orc sprite sheet by Master484 (CC-BY 3.0).
+Enemy sprites: Redshrike, Emcee Flesher, Ansimuz, Calciumtrice, surt, Balmer, Puffolotti, Sparky (OpenGameArt, CC-BY 3.0).
+Sunken Forest background kit by ArtByte (CC-BY).
+Free Ice Forest pack by LudicArts (CC-BY).
+Kenney 1-bit Platformer Pack (CC0).

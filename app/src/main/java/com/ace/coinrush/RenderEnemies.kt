@@ -36,7 +36,9 @@ fun DrawScope.drawEnemyArt(eng: GameEngine, en: Enemy) {
         val p = 1f - eng.bossIntroT
         drawCircle(Color(0xFFFF5C7A).copy(alpha = 0.5f * (1f - p)), radius = hh * (0.7f + p * 0.9f), center = Offset(x, y - hh * 0.5f), style = Stroke(4f * (1f - p * 0.5f)))
     }
-    when (k) {
+    if (drawEnemySprite(eng, en)) {
+        // real sprite art drawn; skip the vector fallback body
+    } else when (k) {
         EnemyKind.SLIME, EnemyKind.IMP -> drawBlob(en, body, acc, eye)
         EnemyKind.BONE -> drawSkeleton(en, body, acc, eye, false)
         EnemyKind.ASH_ARCHER -> drawSkeleton(en, body, acc, eye, true)

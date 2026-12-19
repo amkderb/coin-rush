@@ -49,6 +49,7 @@ fun DrawScope.drawWorldScene(w: WorldSpec, scroll: Float, t: Float, scrim: Boole
         Brush.verticalGradient(listOf(c(w.bg1), c(w.bg2)), startY = 0f, endY = bh),
         topLeft = Offset.Zero, size = Size(bw, bh)
     )
+    drawBackdrop(w.id, scroll, bw, bh, 0.92f)
     drawCircle(
         Brush.radialGradient(
             listOf(c(w.accent).copy(alpha = 0.20f), Color.Transparent),

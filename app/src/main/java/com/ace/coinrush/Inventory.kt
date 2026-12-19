@@ -71,17 +71,25 @@ fun InventoryScreen(ctl: AppController) {
     }
     Box(Modifier.fillMaxSize()) {
         AmbientBackdrop(Color(0xFF0A0C10), Color(0xFF171D26), Color(0xFFFFB84D), 16)
-        Column(Modifier.fillMaxSize().padding(12.dp)) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("INVENTORY", color = Color(0xFFF2FBFA), fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
-                Spacer(Modifier.width(12.dp))
-                Text("5 SWORD SLOTS - 5 RELIC SLOTS", color = Color(0xFF7E9296), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.weight(1f))
-                Text(Content.masterRouteLine(save), color = routeColor, fontSize = 10.sp, maxLines = 1)
-                Spacer(Modifier.width(12.dp))
-                Text("Coins " + save.coins, color = Color(0xFFFFE08A), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Box(
+                    Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xCC1A1608))
+                        .border(1.dp, Color(0x88FFB84D), RoundedCornerShape(10.dp))
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text("Coins " + save.coins, color = Color(0xFFFFE08A), fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                }
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(2.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("5 SWORD SLOTS  ·  8 RELIC SLOTS", color = Color(0xFF7E9296), fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Spacer(Modifier.weight(1f))
+                Text(Content.masterRouteLine(save), color = routeColor, fontSize = 10.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            }
+            Spacer(Modifier.height(6.dp))
             Row(Modifier.weight(1f).fillMaxWidth()) {
                 val ch = Content.char(save.character)
                 val eqSw = equippedSwordOf(save)
@@ -90,7 +98,7 @@ fun InventoryScreen(ctl: AppController) {
                 }
                 Spacer(Modifier.width(8.dp))
                 Column(
-                    Modifier.weight(0.40f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                    Modifier.weight(0.39f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(bottom = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
                     for (i in 0 until 5) {
@@ -114,10 +122,11 @@ fun InventoryScreen(ctl: AppController) {
                 }
                 Spacer(Modifier.width(8.dp))
                 Column(
-                    Modifier.weight(0.30f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                    Modifier.weight(0.31f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(bottom = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
-                    for (i in 0 until 5) {
+                    val total = Relics.list.size
+                    for (i in 0 until total) {
                         val rel = save.relics.getOrNull(i)
                         if (rel != null) {
                             RelicSlotCard(ctl, rel, save.equippedRelic == rel, i)
@@ -127,17 +136,18 @@ fun InventoryScreen(ctl: AppController) {
                     }
                 }
             }
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                NeonButton("BACK", Color(0xFF9FB2B6), { ctl.go(Screen.WORLDS) }, fontSize = 12.sp)
-                NeonButton("HUB", Color(0xFFB07CFF), { ctl.go(Screen.HUB) }, fontSize = 12.sp)
-                NeonButton("MENU", Color(0xFF9FB2B6), { ctl.go(Screen.MENU) }, fontSize = 12.sp)
-                NeonButton("SHOP", Color(0xFFFFB84D), { ctl.go(Screen.SHOP) }, fontSize = 12.sp)
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                NeonButton("BACK", Color(0xFF9FB2B6), { ctl.go(Screen.WORLDS) }, fontSize = 11.sp)
+                NeonButton("HUB", Color(0xFFB07CFF), { ctl.go(Screen.HUB) }, fontSize = 11.sp)
+                NeonButton("MENU", Color(0xFF9FB2B6), { ctl.go(Screen.MENU) }, fontSize = 11.sp)
+                NeonButton("SHOP", Color(0xFFFFB84D), { ctl.go(Screen.SHOP) }, fontSize = 11.sp)
                 Spacer(Modifier.weight(1f))
                 val eqRel = Relics.bySaveName(save.equippedRelic)
                 Text(
                     if (eqRel != null) "Relic: " + eqRel.name + " - " + eqRel.desc else "No relic equipped",
-                    color = if (eqRel != null) c(eqRel.color) else Color(0xFF7E9296), fontSize = 11.sp, fontWeight = FontWeight.Bold
+                    color = if (eqRel != null) c(eqRel.color) else Color(0xFF7E9296), fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                    maxLines = 2, modifier = Modifier.weight(1f)
                 )
             }
         }
@@ -167,16 +177,18 @@ fun HeroPreviewCard(save: SaveData, ch: CharSpec, sw: SwordSpec) {
         Modifier.fillMaxWidth().fillMaxHeight().clip(RoundedCornerShape(16.dp))
             .background(Brush.verticalGradient(listOf(Color(0xEE10222A), Color(0xEE0A1318))))
             .border(1.4.dp, c(ch.c1).copy(alpha = 0.55f + 0.25f * trans), RoundedCornerShape(16.dp))
-            .padding(10.dp)
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp)
+        ) {
             Text("HERO", color = c(ch.c1), fontSize = 10.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(2.dp))
-            HeroEmblem(ch, 104.dp)
-            Text(ch.name, color = Color(0xFFF2FBFA), fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, textAlign = TextAlign.Center)
-            Text(ch.role, color = Color(0xFF9FB2B6), fontSize = 10.sp)
+            HeroEmblem(ch, 86.dp)
+            Text(ch.name, color = Color(0xFFF2FBFA), fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, textAlign = TextAlign.Center, maxLines = 1)
+            Text(ch.role, color = Color(0xFF9FB2B6), fontSize = 10.sp, maxLines = 1)
             Spacer(Modifier.height(4.dp))
-            Text(ch.passive, color = Color(0xFF57E389), fontSize = 9.sp, textAlign = TextAlign.Center, lineHeight = 11.sp)
+            Text(ch.passive, color = Color(0xFF57E389), fontSize = 9.sp, textAlign = TextAlign.Center, lineHeight = 11.sp, maxLines = 2)
             Spacer(Modifier.height(6.dp))
             Text("EQUIPPED BLADE", color = Color(0xFF7E9296), fontSize = 9.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(2.dp))
@@ -185,12 +197,12 @@ fun HeroPreviewCard(save: SaveData, ch: CharSpec, sw: SwordSpec) {
                     .border(1.dp, c(sw.color).copy(alpha = 0.7f), RoundedCornerShape(12.dp)).padding(8.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    SwordArt(sw.id, c(sw.color), Modifier.size(52.dp))
+                    SwordArt(sw.id, c(sw.color), Modifier.size(44.dp))
                     Spacer(Modifier.width(6.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(sw.name, color = c(sw.color), fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
-                        Text("Hit " + fmt1(swDmg), color = Color(0xFFCFE0E4), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        Text("HP " + hpShown + "  DMG x" + fmt1(ch.dmg * (1f + save.bonusDmg) * (if (eqRel?.id == "ember") 1.2f else 1f)), color = Color(0xFF9FB2B6), fontSize = 9.sp)
+                        Text(sw.name, color = c(sw.color), fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, maxLines = 1)
+                        Text("Hit " + fmt1(swDmg), color = Color(0xFFCFE0E4), fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        Text("HP " + hpShown + "  DMG x" + fmt1(ch.dmg * (1f + save.bonusDmg) * (if (eqRel?.id == "ember") 1.2f else 1f)), color = Color(0xFF9FB2B6), fontSize = 9.sp, maxLines = 1)
                     }
                 }
             }
@@ -208,7 +220,7 @@ fun HeroPreviewCard(save: SaveData, ch: CharSpec, sw: SwordSpec) {
                 Column {
                     Text("EQUIPPED RELIC", color = Color(0xFF7E9296), fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     if (eqRel != null) {
-                        Text(eqRel.name, color = c(eqRel.color), fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+                        Text(eqRel.name, color = c(eqRel.color), fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, maxLines = 1)
                         Text(eqRel.desc, color = Color(0xFFCFE0E4), fontSize = 9.sp, lineHeight = 11.sp)
                     } else {
                         Text("None - equip one from the relic slots", color = Color(0xFF8FA3A8), fontSize = 9.sp, lineHeight = 11.sp)
@@ -232,16 +244,20 @@ private fun rememberPulse(): Float {
 
 @Composable
 fun TierStars(label: String, tier: Int, color: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = Color(0xFF9FB2B6), fontSize = 8.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(28.dp))
-        var i = 0
-        while (i < 5) {
-            Glyph("star", if (i < tier) color else Color(0xFF3A474C), 9.dp)
-            Spacer(Modifier.width(1.dp))
-            i++
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Text(label, color = Color(0xFF9FB2B6), fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.width(26.dp))
+        Canvas(Modifier.width(54.dp).height(10.dp)) {
+            val step = size.width / 5f
+            var i = 0
+            while (i < 5) {
+                val cx = step * i + step * 0.5f
+                if (i < tier) drawStar(cx, size.height * 0.5f, size.height * 0.46f, color)
+                else drawStar(cx, size.height * 0.5f, size.height * 0.42f, Color(0xFF3A474C))
+                i++
+            }
         }
         Spacer(Modifier.width(4.dp))
-        Text(tier.toString() + "/5", color = if (tier >= 5) Color(0xFFFFE08A) else Color(0xFF8FA3A8), fontSize = 8.sp)
+        Text(tier.toString() + "/5", color = if (tier >= 5) Color(0xFFFFE08A) else Color(0xFF8FA3A8), fontSize = 8.sp, maxLines = 1)
     }
 }
 
@@ -255,42 +271,37 @@ fun InvSwordCard(ctl: AppController, id: String, index: Int, active: Boolean, ca
     } else {
         Content.swordDamage(sw, save) * if (save.masterSword && save.masterEnchanted) 1.1f else 1f
     }
-    var shown by remember(id) { mutableStateOf(false) }
-    LaunchedEffect(id) {
-        delay((if (index < 0) 0 else index) * 55L)
-        shown = true
-    }
-    val pop by animateFloatAsState(if (shown) 1f else 0.9f, spring(dampingRatio = 0.42f, stiffness = 420f), label = "swpop")
-    val fade by animateFloatAsState(if (shown) 1f else 0f, tween(260), label = "swfade")
     val pulse = rememberPulse()
     Box(
-        Modifier.fillMaxWidth().graphicsLayer { scaleX = pop; scaleY = pop; alpha = fade }
+        Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .background(if (active) Color(0xEE0F2126) else Color(0xDD0C1418))
             .border(if (active) 2.dp else 1.dp, if (active) col.copy(alpha = 0.7f + 0.3f * pulse) else Color(0x44506A70), RoundedCornerShape(14.dp))
             .padding(8.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            SwordArt(id, col, Modifier.size(54.dp))
-            Spacer(Modifier.width(8.dp))
+            SwordArt(id, col, Modifier.size(42.dp))
+            Spacer(Modifier.width(7.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(sw.name, color = col, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+                    Text(sw.name, color = col, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
                     if (active) {
-                        Spacer(Modifier.width(6.dp))
-                        Text("EQUIPPED", color = Color(0xFF57E389), fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.width(5.dp))
+                        Box(
+                            Modifier.clip(RoundedCornerShape(5.dp)).background(Color(0x2E57E389)).padding(horizontal = 4.dp, vertical = 1.dp)
+                        ) {
+                            Text("EQUIPPED", color = Color(0xFF57E389), fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        }
                     }
                 }
-                Text(sw.desc, color = Color(0xFF8FA3A8), fontSize = 9.sp, maxLines = 1)
-                Text("Hit damage " + fmt1(dmg) + "  -  shop upgrades apply", color = Color(0xFFCFE0E4), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text(sw.desc, color = Color(0xFF8FA3A8), fontSize = 9.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Text("Hit " + fmt1(dmg) + " - upgrades apply", color = Color(0xFFCFE0E4), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 Spacer(Modifier.height(2.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TierStars("DMG", save.upgDmg, Color(0xFF5C9DFF))
-                    TierStars("SPD", save.upgSpd, Color(0xFF35E0C8))
-                }
+                TierStars("DMG", save.upgDmg, Color(0xFF5C9DFF))
+                TierStars("SPD", save.upgSpd, Color(0xFF35E0C8))
                 TierStars("RNG", save.upgRng, Color(0xFFB07CFF))
             }
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(4.dp))
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (!active) {
                     NeonButton("EQUIP", Color(0xFF35E0C8), {
@@ -299,7 +310,7 @@ fun InvSwordCard(ctl: AppController, id: String, index: Int, active: Boolean, ca
                     }, fontSize = 9.sp)
                 }
                 if (canDiscard) {
-                    NeonButton("THROW AWAY", Color(0xFFFF5C7A), onDiscard, fontSize = 9.sp)
+                    NeonButton("THROW AWAY", Color(0xFFFF5C7A), onDiscard, fontSize = 8.sp)
                 }
             }
         }
@@ -316,32 +327,29 @@ fun RelicSlotCard(ctl: AppController, name: String, equipped: Boolean, slot: Int
     }
     val col = c(rel.color)
     val pulse = rememberPulse()
-    var shown by remember(name) { mutableStateOf(false) }
-    LaunchedEffect(name) {
-        delay(slot * 55L)
-        shown = true
-    }
-    val pop by animateFloatAsState(if (shown) 1f else 0.9f, spring(dampingRatio = 0.42f, stiffness = 420f), label = "relpop")
-    val fade by animateFloatAsState(if (shown) 1f else 0f, tween(260), label = "relfade")
     Box(
-        Modifier.fillMaxWidth().graphicsLayer { scaleX = pop; scaleY = pop; alpha = fade }
+        Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .background(if (equipped) Color(0xEE161024) else Color(0xDD0C1418))
             .border(if (equipped) 2.dp else 1.dp, if (equipped) col.copy(alpha = 0.7f + 0.3f * pulse) else Color(0x44506A70), RoundedCornerShape(14.dp))
             .padding(8.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            RelicArt(rel.id, col, Modifier.size(44.dp))
-            Spacer(Modifier.width(8.dp))
+            RelicArt(rel.id, col, Modifier.size(36.dp))
+            Spacer(Modifier.width(7.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(rel.name, color = col, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+                    Text(rel.name, color = col, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
                     if (equipped) {
-                        Spacer(Modifier.width(5.dp))
-                        Text("EQUIPPED", color = Color(0xFF57E389), fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.width(4.dp))
+                        Box(
+                            Modifier.clip(RoundedCornerShape(5.dp)).background(Color(0x2E57E389)).padding(horizontal = 4.dp, vertical = 1.dp)
+                        ) {
+                            Text("EQUIPPED", color = Color(0xFF57E389), fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        }
                     }
                 }
-                Text(rel.effect, color = Color(0xFFFFE08A), fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                Text(rel.effect, color = Color(0xFFFFE08A), fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 Text(rel.desc, color = Color(0xFFCFE0E4), fontSize = 9.sp, lineHeight = 11.sp)
             }
             if (!equipped) {
@@ -349,7 +357,7 @@ fun RelicSlotCard(ctl: AppController, name: String, equipped: Boolean, slot: Int
                 NeonButton("EQUIP", Color(0xFFB07CFF), {
                     ctl.save.equippedRelic = rel.name
                     ctl.touch()
-                }, fontSize = 9.sp)
+                }, fontSize = 8.sp)
             }
         }
     }
@@ -361,11 +369,11 @@ fun EmptyInvSlot(title: String, sub: String) {
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
             .background(Color(0x660A1013))
             .border(1.dp, Color(0x33405A60), RoundedCornerShape(14.dp))
-            .padding(10.dp)
+            .padding(9.dp)
     ) {
         Column {
-            Text(title, color = Color(0xFF7E9296), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            Text(sub, color = Color(0xFF56686C), fontSize = 9.sp)
+            Text(title, color = Color(0xFF7E9296), fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Text(sub, color = Color(0xFF56686C), fontSize = 9.sp, maxLines = 2)
         }
     }
 }

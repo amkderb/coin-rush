@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -112,8 +113,9 @@ fun WorldMapScreen(ctl: AppController) {
                 Text(
                     "tap a world to walk its path - clear all ten to open the boss gate",
                     color = Color(0xFF5C7074), fontSize = 10.sp,
-                    modifier = Modifier.padding(start = 4.dp, bottom = 12.dp)
+                    modifier = Modifier.padding(start = 4.dp)
                 )
+                Spacer(Modifier.height(26.dp))
             }
         }
         if (toast.isNotEmpty()) {
@@ -184,7 +186,7 @@ fun BoxScope.MapBackButton(onClick: () -> Unit) {
 @Composable
 fun MapHeader(save: SaveData) {
     Row(
-        Modifier.fillMaxWidth().padding(start = 82.dp, end = 16.dp, top = 7.dp, bottom = 7.dp),
+        Modifier.fillMaxWidth().padding(start = 116.dp, end = 16.dp, top = 7.dp, bottom = 7.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -248,7 +250,7 @@ fun WorldBanner(
     Box(
         Modifier
             .fillMaxWidth()
-            .height(198.dp)
+            .height(190.dp)
             .clip(RoundedCornerShape(18.dp))
             .background(Color(0xFF08111A))
             .border(1.4.dp, accent.copy(alpha = if (unlocked) 0.55f else 0.26f), RoundedCornerShape(18.dp))
@@ -257,6 +259,14 @@ fun WorldBanner(
         Canvas(Modifier.fillMaxSize()) {
             val sc = scroll.value.toFloat() * 0.22f + w.id * 46f * density
             drawWorldScene(w, sc, tState.value, true)
+            val mx = size.width * 0.60f
+            val my = size.height * 0.40f
+            val mr = 40f * density
+            drawCircle(Color(0xCC081014), radius = mr, center = Offset(mx, my))
+            drawCircle(accent.copy(alpha = if (unlocked) 0.75f else 0.35f), radius = mr, center = Offset(mx, my), style = androidx.compose.ui.graphics.drawscope.Stroke(2.2f * density))
+            if (unlocked) {
+                drawDecorTree(w.id, w.id, mx, my + mr * 0.82f, mr * 1.62f, 0.96f)
+            }
             if (!unlocked) drawSeal(size.width, size.height, tState.value, density)
         }
         Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
@@ -267,33 +277,58 @@ fun WorldBanner(
             )
             Text(w.tagline, color = Color(0xFFAFC0C4), fontSize = 10.sp, maxLines = 1)
             Spacer(Modifier.height(7.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TinyBar(done / 10f, accent)
-                Spacer(Modifier.width(6.dp))
-                Text("$done/10 levels", color = Color(0xFFCFE0E4), fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.width(12.dp))
-                TinyBar(trials / 5f, Color(0xFFFFB84D))
-                Spacer(Modifier.width(6.dp))
-                Text("$trials/5 trials", color = Color(0xFFFFE08A), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            if (unlocked) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TinyBar(done / 10f, accent)
+                    Spacer(Modifier.width(6.dp))
+                    Text("$done/10 levels", color = Color(0xFFCFE0E4), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(12.dp))
+                    TinyBar(trials / 5f, Color(0xFFFFB84D))
+                    Spacer(Modifier.width(6.dp))
+                    Text("$trials/5 trials", color = Color(0xFFFFE08A), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                }
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Glyph("lock", Color(0xFFFFB84D), 14.dp)
+                    Spacer(Modifier.width(5.dp))
+                    Text("LOCKED - needs Gate Key " + prev.roman, color = Color(0xFFFFE08A), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
             }
         }
-        Box(Modifier.align(Alignment.CenterEnd).padding(end = 16.dp).size(64.dp)) {
-            Canvas(Modifier.fillMaxSize()) {
-                drawProgressRing(
-                    size.width * 0.5f, size.height * 0.5f, size.minDimension * 0.45f,
-                    done / 10f, trials / 5f, accent, density
-                )
+        if (unlocked) {
+            Box(Modifier.align(Alignment.CenterEnd).padding(end = 16.dp).size(64.dp)) {
+                Canvas(Modifier.fillMaxSize()) {
+                    drawProgressRing(
+                        size.width * 0.5f, size.height * 0.5f, size.minDimension * 0.45f,
+                        done / 10f, trials / 5f, accent, density
+                    )
+                }
+                Column(
+                    Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        "$done", color = Color(0xFFF2FBFA), fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif
+                    )
+                    Text("/10", color = Color(0xFF9FB2B6), fontSize = 8.sp)
+                }
             }
+        } else {
             Column(
-                Modifier.fillMaxSize(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
+                Modifier.align(Alignment.CenterEnd).padding(end = 18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(
-                    "$done", color = Color(0xFFF2FBFA), fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif
-                )
-                Text("/10", color = Color(0xFF9FB2B6), fontSize = 8.sp)
+                Box(
+                    Modifier.size(48.dp).clip(RoundedCornerShape(24.dp)).background(Color(0xCC0A1418))
+                        .border(1.4.dp, Color(0x88FFB84D), RoundedCornerShape(24.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Glyph("lock", Color(0xFFFFB84D), 24.dp)
+                }
+                Spacer(Modifier.height(3.dp))
+                Text("LOCKED", color = Color(0xFFFFB84D), fontSize = 9.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -314,7 +349,7 @@ fun FinalGateCard(ctl: AppController, save: SaveData, tState: State<Float>, onTa
     Box(
         Modifier
             .fillMaxWidth()
-            .height(176.dp)
+            .height(184.dp)
             .clip(RoundedCornerShape(18.dp))
             .background(Color(0xFF080C10))
             .border(1.4.dp, if (ready) gold.copy(alpha = 0.75f) else Color(0x33405A60), RoundedCornerShape(18.dp))
@@ -355,7 +390,7 @@ fun FinalGateCard(ctl: AppController, save: SaveData, tState: State<Float>, onTa
                     ready -> "tap to enter - bring every blade"
                     else -> "one key from each world boss opens it"
                 },
-                color = if (ready) Color(0xFFFFE08A) else Color(0xFF6F8388), fontSize = 10.sp
+                color = if (ready) Color(0xFFFFE08A) else Color(0xFF6F8388), fontSize = 10.sp, maxLines = 2
             )
         }
     }
@@ -412,13 +447,17 @@ fun FinalGateSheet(ctl: AppController, save: SaveData, tState: State<Float>, onC
     ) {
         Box(
             Modifier
-                .width(470.dp)
+                .width(520.dp)
+                .fillMaxHeight(0.92f)
                 .clip(RoundedCornerShape(18.dp))
                 .background(Color(0xF2080C10))
                 .border(2.dp, if (ready) gold.copy(alpha = 0.55f + 0.35f * pulse) else Color(0x55405A60), RoundedCornerShape(18.dp))
-                .padding(16.dp)
+                .padding(14.dp)
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            ) {
                 Text(
                     if (save.finalCleared) "THE FINAL GATE - CLEARED" else "THE FINAL GATE",
                     color = if (ready) gold else Color(0xFF9FB2B6),
@@ -445,7 +484,7 @@ fun FinalGateSheet(ctl: AppController, save: SaveData, tState: State<Float>, onC
                 Spacer(Modifier.height(6.dp))
                 Text(
                     "Five world bosses, then VESPER the traitor, then the First Hunter who wore all five crowns.",
-                    color = Color(0xFFCFE0E4), fontSize = 11.sp
+                    color = Color(0xFFCFE0E4), fontSize = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(

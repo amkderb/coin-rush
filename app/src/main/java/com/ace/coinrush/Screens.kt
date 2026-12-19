@@ -63,7 +63,7 @@ fun HeroEmblem(ch: CharSpec, size: Dp, facing: Int = 1) {
         drawCircle(c(ch.c1).copy(alpha = 0.14f), radius = w * 0.48f, center = Offset(w * 0.5f, h * 0.5f))
         drawCircle(c(ch.c1).copy(alpha = 0.3f), radius = w * 0.48f, center = Offset(w * 0.5f, h * 0.5f), style = Stroke(2f))
         val sc = w / 52f
-        drawHeroScaled(ch, w * 0.5f, h * 0.82f + sin(bob * PI * 2).toFloat() * 1.5f, facing, bob * 6f, true, sc)
+        drawHeroScaled(ch, w * 0.5f, h * 0.86f + sin(bob * PI * 2).toFloat() * 1.5f, facing, bob * 6f, true, sc, moving = false)
     }
 }
 
@@ -125,45 +125,65 @@ fun MenuScreen(ctl: AppController) {
     val ch = Content.char(save.character)
     Box(Modifier.fillMaxSize()) {
         AmbientBackdrop(Color(0xFF040C0E), Color(0xFF0C2426), Color(0xFF35E0C8), 32)
-        Canvas(Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-            val gx = w * 0.24f
-            drawRoundRect(Color(0x33224748), topLeft = Offset(gx - 110f, h * 0.12f), size = Size(220f, h * 0.9f), cornerRadius = CornerRadius(110f, 110f))
-            drawRoundRect(Color(0x5535E0C8), topLeft = Offset(gx - 110f, h * 0.12f), size = Size(220f, h * 0.9f), cornerRadius = CornerRadius(110f, 110f), style = Stroke(2f))
-            drawRect(Color(0x0D9FF7EA), topLeft = Offset(gx - 34f, h * 0.18f), size = Size(68f, h * 0.8f))
-        }
-        Column(
-            modifier = Modifier.align(Alignment.CenterStart).padding(start = 40.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+        Row(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            GameTitle(360.dp)
-            Spacer(Modifier.height(4.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                HeroEmblem(ch, 96.dp)
-                Spacer(Modifier.width(10.dp))
-                Column {
-                    Text(ch.name, color = c(ch.c1), fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
-                    Text(ch.role, color = Color(0xFF9FB2B6), fontSize = 11.sp)
-                    Spacer(Modifier.height(4.dp))
-                    Text("Coins " + save.coins + "   -   Keys " + save.keyCount() + "/5", color = Color(0xFFFFE08A), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    if (save.finalCleared) Text("Story cleared - Endless Trial open", color = Color(0xFF57E389), fontSize = 11.sp)
-                    else if (save.keyCount() > 0) Text("Gate keys " + save.keyCount() + " of 5", color = Color(0xFF57E389), fontSize = 11.sp)
+            Column(
+                modifier = Modifier.weight(0.56f).fillMaxHeight(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                GameTitle(340.dp)
+                Spacer(Modifier.height(2.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(Color(0xCC0A1519))
+                            .border(1.2.dp, c(ch.c1).copy(alpha = 0.55f), RoundedCornerShape(18.dp))
+                            .padding(6.dp)
+                    ) {
+                        HeroEmblem(ch, 124.dp)
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Column {
+                        Text(ch.name, color = c(ch.c1), fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+                        Text(ch.role, color = Color(0xFF9FB2B6), fontSize = 12.sp)
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            "Coins " + save.coins + "   -   Gate keys " + save.keyCount() + "/5",
+                            color = Color(0xFFFFE08A), fontSize = 12.sp, fontWeight = FontWeight.Bold
+                        )
+                        if (save.finalCleared) {
+                            Spacer(Modifier.height(2.dp))
+                            Text("Story cleared - Endless Trial open", color = Color(0xFF57E389), fontSize = 11.sp)
+                        }
+                    }
                 }
             }
-        }
-        Column(
-            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 44.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            NeonButton(if (save.charChosen) "PLAY" else "START", Color(0xFF35E0C8), {
-                if (!save.charChosen) ctl.go(Screen.CHAR_SELECT) else ctl.go(Screen.WORLDS)
-            }, Modifier.width(220.dp), fontSize = 20.sp)
-            NeonButton("QUEST HUB", Color(0xFFB07CFF), { ctl.go(Screen.HUB) }, Modifier.width(200.dp))
-            NeonButton("SHOP", Color(0xFFFFB84D), { ctl.go(Screen.SHOP) }, Modifier.width(200.dp))
-            NeonButton("INVENTORY", Color(0xFF9FB2B6), { ctl.go(Screen.INVENTORY) }, Modifier.width(200.dp))
-            Text("v" + Content.GAME_VERSION, color = Color(0xFF5C7074), fontSize = 10.sp)
+            Column(
+                modifier = Modifier.weight(0.44f).fillMaxHeight(),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                NeonButton(if (save.charChosen) "PLAY" else "START", Color(0xFF35E0C8), {
+                    if (!save.charChosen) ctl.go(Screen.CHAR_SELECT) else ctl.go(Screen.WORLDS)
+                }, Modifier.fillMaxWidth(0.86f), fontSize = 20.sp)
+                Spacer(Modifier.height(10.dp))
+                NeonButton("QUEST HUB", Color(0xFFB07CFF), { ctl.go(Screen.HUB) }, Modifier.fillMaxWidth(0.78f))
+                Spacer(Modifier.height(10.dp))
+                NeonButton("SHOP", Color(0xFFFFB84D), { ctl.go(Screen.SHOP) }, Modifier.fillMaxWidth(0.78f))
+                Spacer(Modifier.height(10.dp))
+                NeonButton("INVENTORY", Color(0xFF9FB2B6), { ctl.go(Screen.INVENTORY) }, Modifier.fillMaxWidth(0.78f))
+                Spacer(Modifier.height(10.dp))
+                NeonButton("HERO", Color(0xFF8B7CFF), {
+                    ctl.charFrom = Screen.MENU
+                    ctl.go(Screen.CHAR_SELECT)
+                }, Modifier.fillMaxWidth(0.78f))
+                Spacer(Modifier.height(6.dp))
+                Text("v" + Content.GAME_VERSION, color = Color(0xFF5C7074), fontSize = 10.sp)
+            }
         }
     }
 }
@@ -171,21 +191,35 @@ fun MenuScreen(ctl: AppController) {
 @Composable
 fun CharSelectScreen(ctl: AppController) {
     val v = ctl.version
-    var picked by remember { mutableIntStateOf(Content.chars.indexOfFirst { it.id == ctl.save.character }.let { if (it < 0) 1 else it }) }
+    val perPage = 3
+    val pages = (Content.chars.size + perPage - 1) / perPage
+    val initial = Content.chars.indexOfFirst { it.id == ctl.save.character }.let { if (it < 0) 1 else it }
+    var picked by remember { mutableIntStateOf(initial) }
+    var page by remember { mutableIntStateOf(initial / perPage) }
     Box(Modifier.fillMaxSize()) {
         AmbientBackdrop(Color(0xFF050B10), Color(0xFF101C2A), Color(0xFF8B7CFF), 20)
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("CHOOSE YOUR HERO", color = Color(0xFFF2FBFA), fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, modifier = Modifier.weight(1f))
-                Text("Swipe for all 7", color = Color(0xFF7E9296), fontSize = 11.sp)
+                NeonButton("PREV", Color(0xFF9FB2B6), { page = (page - 1 + pages) % pages }, fontSize = 11.sp)
+                Spacer(Modifier.width(8.dp))
+                Text("Page " + (page + 1) + " / " + pages, color = Color(0xFF9FB2B6), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(8.dp))
+                NeonButton("NEXT", Color(0xFF35E0C8), { page = (page + 1) % pages }, fontSize = 11.sp)
             }
             Spacer(Modifier.height(8.dp))
             Row(
-                modifier = Modifier.weight(1f).fillMaxWidth().horizontalScroll(rememberScrollState()),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                for ((i, ch) in Content.chars.withIndex()) {
-                    HeroCard(ch, i == picked, { picked = i }, Modifier.width(238.dp).fillMaxHeight())
+                for (slot in 0 until perPage) {
+                    val idx = page * perPage + slot
+                    if (idx < Content.chars.size) {
+                        val ch = Content.chars[idx]
+                        HeroCard(ch, idx == picked, { picked = idx }, Modifier.weight(1f).fillMaxHeight())
+                    } else {
+                        Spacer(Modifier.weight(1f))
+                    }
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -193,7 +227,10 @@ fun CharSelectScreen(ctl: AppController) {
                 NeonButton("BACK", Color(0xFF9FB2B6), { ctl.go(if (ctl.save.charChosen) Screen.WORLDS else Screen.MENU) })
                 Spacer(Modifier.width(12.dp))
                 val ch = Content.chars[picked]
-                Text("Selected: " + ch.name + " - " + ch.passive, color = c(ch.c1), fontSize = 12.sp, modifier = Modifier.weight(1f))
+                Text(
+                    "Selected: " + ch.name + " - " + ch.passive,
+                    color = c(ch.c1), fontSize = 12.sp, modifier = Modifier.weight(1f), maxLines = 2
+                )
                 NeonButton(if (ctl.save.charChosen) "CONFIRM HERO" else "BEGIN", Color(0xFF35E0C8), {
                     ctl.save.character = ch.id
                     ctl.save.charChosen = true
@@ -207,39 +244,52 @@ fun CharSelectScreen(ctl: AppController) {
 
 @Composable
 fun HeroCard(ch: CharSpec, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val border = if (selected) c(ch.c1) else Color(0x334E6368)
+    val border = if (selected) c(ch.c1) else Color(0x44506A70)
     val bg = if (selected) Color(0xEE102229) else Color(0xCC0A1418)
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
             .background(bg)
-            .border(if (selected) 2.5.dp else 1.dp, border, RoundedCornerShape(16.dp))
+            .border(if (selected) 3.dp else 1.dp, border, RoundedCornerShape(16.dp))
             .clickable { onClick() }
-            .padding(10.dp)
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                HeroEmblem(ch, 58.dp)
-                Spacer(Modifier.width(6.dp))
-                Column {
-                    Text(ch.name, color = if (selected) c(ch.c1) else Color(0xFFE8F4F3), fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, lineHeight = 15.sp)
-                    Text(ch.role, color = Color(0xFF8FA3A8), fontSize = 9.sp)
-                }
+        Column(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                HeroEmblem(ch, 92.dp)
             }
-            Spacer(Modifier.height(6.dp))
+            Text(
+                ch.name, color = if (selected) c(ch.c1) else Color(0xFFE8F4F3),
+                fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif,
+                lineHeight = 17.sp, textAlign = TextAlign.Center, maxLines = 1
+            )
+            Text(ch.role, color = Color(0xFF8FA3A8), fontSize = 10.sp, maxLines = 1)
+            Spacer(Modifier.height(5.dp))
             StatBar("HP", ch.hp / 170f, c(ch.c1))
             StatBar("SPD", ch.speed / 225f, c(ch.c1))
             StatBar("DMG", (ch.dmg + (if (ch.crit > 0f) 0.15f else 0f)) / 1.3f, c(ch.c1))
             StatBar("ATK", (0.58f - ch.atkCd) / 0.36f, c(ch.c1))
             StatBar("JMP", ch.jump / 660f, c(ch.c1))
             Spacer(Modifier.height(4.dp))
-            Text(ch.passive, color = Color(0xFF57E389), fontSize = 10.sp, lineHeight = 12.sp, textAlign = TextAlign.Center)
-            Text(ch.weakness, color = Color(0xFFFF8478), fontSize = 10.sp, lineHeight = 12.sp, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(2.dp))
-            Text("Favoured: " + ch.favoured.joinToString(", ") { Content.world(it).name }, color = Color(0xFFFFD98A), fontSize = 9.sp, textAlign = TextAlign.Center)
+            Text(ch.passive, color = Color(0xFF57E389), fontSize = 10.sp, lineHeight = 12.sp, textAlign = TextAlign.Center, maxLines = 2)
+            Text(ch.weakness, color = Color(0xFFFF8478), fontSize = 9.sp, lineHeight = 11.sp, textAlign = TextAlign.Center, maxLines = 2)
             if (ch.weakWorlds.isNotEmpty()) {
-                Text("Weak in: " + ch.weakWorlds.joinToString(", ") { Content.world(it).name }, color = Color(0xFFFF8478), fontSize = 9.sp, textAlign = TextAlign.Center)
+                Text("Weak in: " + ch.weakWorlds.joinToString(", ") { Content.world(it).name }, color = Color(0xFFFF8478), fontSize = 9.sp, textAlign = TextAlign.Center, maxLines = 1)
+            }
+        }
+        if (selected) {
+            Box(
+                Modifier.align(Alignment.TopEnd).padding(8.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(c(ch.c1).copy(alpha = 0.22f))
+                    .border(1.2.dp, c(ch.c1), RoundedCornerShape(8.dp))
+                    .padding(horizontal = 7.dp, vertical = 3.dp)
+            ) {
+                Text("SELECTED", color = c(ch.c1), fontSize = 9.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
 }
+

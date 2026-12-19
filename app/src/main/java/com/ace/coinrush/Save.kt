@@ -63,7 +63,7 @@ object SaveStore {
             val loadedRelics = strSet(j, "relics")
             for (r in loadedRelics) {
                 val canon = Relics.canonicalRelicName(r)
-                if (canon != null && canon !in d.relics && d.relics.size < 5) d.relics.add(canon)
+                if (canon != null && canon !in d.relics && d.relics.size < Relics.list.size) d.relics.add(canon)
             }
             d.equippedRelic = j.optString("equippedRelic", "")
             if (d.equippedRelic.isNotEmpty()) {

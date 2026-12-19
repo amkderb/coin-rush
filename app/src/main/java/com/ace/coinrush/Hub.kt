@@ -23,7 +23,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -143,6 +145,7 @@ fun VesperScene(accent: Color, gone: Boolean = false) {
         drawCircle(Color(0xFFFFF3D0).copy(alpha = 0.7f), radius = 1.6f, center = Offset(cx - w * 0.033f, eyeY))
         drawCircle(Color(0xFFFFF3D0).copy(alpha = 0.7f), radius = 1.6f, center = Offset(cx + w * 0.029f, eyeY))
         drawCircle(base.copy(alpha = 0.85f), radius = w * 0.010f, center = Offset(cx, headY - h * 0.062f), style = Stroke(1.8f))
+        drawVesperSprite(cx, vy + h * 0.38f, h * 0.68f)
         var hi = -1
         while (hi <= 1) {
             val hx = cx + hi * w * 0.21f + sway
@@ -240,49 +243,51 @@ fun HubScreen(ctl: AppController) {
                             Text(
                                 "MYTHIC READY",
                                 color = Color(0xFFFFE08A), fontSize = 10.sp, fontWeight = FontWeight.Bold,
-                                modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp)
+                                modifier = Modifier.align(Alignment.TopCenter).padding(top = 6.dp)
                                     .clip(RoundedCornerShape(8.dp)).background(Color(0xCC1A1030))
                                     .border(1.dp, Color(0xFFB07CFF), RoundedCornerShape(8.dp))
                                     .padding(horizontal = 8.dp, vertical = 3.dp)
                             )
                         }
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Box(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xCC0A1418))
+                            .border(1.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(10.dp)).padding(7.dp)
+                    ) {
                         Text(
                             if (gone) "VESPER - TRAITOR. He turned on you at the third gate and vanished."
                             else Content.vesperLine(save),
                             color = Color(0xFFE8F4F3),
-                            fontSize = 11.sp,
+                            fontSize = 10.sp,
                             fontFamily = FontFamily.Serif,
                             textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .padding(8.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(Color(0xCC0A1418))
-                                .border(1.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
-                                .padding(8.dp)
+                            maxLines = 3,
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
-                    Spacer(Modifier.height(6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        NeonButton("MAP", Color(0xFF9FB2B6), { ctl.go(Screen.WORLDS) }, fontSize = 12.sp)
+                    Spacer(Modifier.height(5.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        NeonButton("MAP", Color(0xFF9FB2B6), { ctl.go(Screen.WORLDS) }, Modifier.weight(1f), fontSize = 12.sp)
                         NeonButton("HERO", Color(0xFF8B7CFF), {
                             ctl.charFrom = Screen.HUB
                             ctl.go(Screen.CHAR_SELECT)
-                        }, fontSize = 12.sp)
+                        }, Modifier.weight(1f), fontSize = 12.sp)
                     }
                     Spacer(Modifier.height(5.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        NeonButton("SHOP", Color(0xFFFFB84D), { ctl.go(Screen.SHOP) }, fontSize = 12.sp)
-                        NeonButton("INVENTORY", Color(0xFF9FB2B6), { ctl.go(Screen.INVENTORY) }, fontSize = 12.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        NeonButton("SHOP", Color(0xFFFFB84D), { ctl.go(Screen.SHOP) }, Modifier.weight(1f), fontSize = 12.sp)
+                        NeonButton("INVENTORY", Color(0xFF9FB2B6), { ctl.go(Screen.INVENTORY) }, Modifier.weight(1f), fontSize = 12.sp)
                     }
                     Spacer(Modifier.height(5.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        NeonButton("MENU", Color(0xFF9FB2B6), { ctl.go(Screen.MENU) }, fontSize = 12.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        NeonButton("MENU", Color(0xFF9FB2B6), { ctl.go(Screen.MENU) }, Modifier.weight(1f), fontSize = 12.sp)
+                        Spacer(Modifier.weight(1f))
                     }
                 }
                 Spacer(Modifier.width(10.dp))
                 Panel(Modifier.weight(0.63f).fillMaxHeight()) {
-                    Column(Modifier.fillMaxSize()) {
+                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 if (gone) "THE SYSTEM - no emissary, no trials" else "VESPER - Emissary of the System",
@@ -332,7 +337,7 @@ fun HubScreen(ctl: AppController) {
                         } else {
                             Text("Every open trial is complete.", color = Color(0xFFCFE0E4), fontSize = 13.sp)
                         }
-                        Spacer(Modifier.weight(1f))
+                        Spacer(Modifier.height(8.dp))
                         if (save.keyCount() >= 5) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 NeonButton("ENTER THE FINAL GATE", Color(0xFFFFB84D), { ctl.launchLevel(Content.FINAL_ID) }, fontSize = 12.sp)
@@ -347,7 +352,7 @@ fun HubScreen(ctl: AppController) {
                             Spacer(Modifier.width(6.dp))
                             Text("Gate keys: " + save.keyCount() + "/5", color = Color(0xFFFFB84D), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.width(12.dp))
-                            Text("Relics: " + save.relics.size + "/5", color = Color(0xFFB07CFF), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("Relics: " + save.relics.size + "/8", color = Color(0xFFB07CFF), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.width(12.dp))
                             Text("Bonus HP +" + save.bonusHp + "  -  DMG +" + (save.bonusDmg * 100).toInt() + "%", color = Color(0xFF57E389), fontSize = 11.sp)
                         }

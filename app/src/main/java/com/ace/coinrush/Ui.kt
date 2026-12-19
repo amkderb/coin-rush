@@ -20,8 +20,11 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -287,9 +290,12 @@ fun AmbientBackdrop(color1: Color, color2: Color, accent: Color, emberCount: Int
 
 @Composable
 fun StatBar(label: String, value: Float, color: Color, modifier: Modifier = Modifier) {
-    androidx.compose.foundation.layout.Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = Color(0xFF9FB2B6), fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.size(width = 40.dp, height = 14.dp))
-        Canvas(Modifier.size(width = 96.dp, height = 8.dp)) {
+    androidx.compose.foundation.layout.Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            label, color = Color(0xFF9FB2B6), fontSize = 10.sp, fontWeight = FontWeight.Bold,
+            maxLines = 1, softWrap = false, modifier = Modifier.width(36.dp)
+        )
+        Canvas(Modifier.weight(1f).height(8.dp)) {
             drawRoundRect(Color(0xFF1B2A2E), size = size, cornerRadius = androidx.compose.ui.geometry.CornerRadius(4f, 4f))
             drawRoundRect(color, size = Size(size.width * value.coerceIn(0.05f, 1f), size.height), cornerRadius = androidx.compose.ui.geometry.CornerRadius(4f, 4f))
         }

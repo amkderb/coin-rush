@@ -11,6 +11,7 @@ import java.util.Date
 import java.util.Locale
 
 class AppController(val ctx: Context) {
+    init { SpriteBank.init(ctx) }
     val save: SaveData = SaveStore.load(ctx)
     var version by mutableIntStateOf(0)
     var screen by mutableStateOf(Screen.MENU)
@@ -154,7 +155,7 @@ class AppController(val ctx: Context) {
     fun grantRelic(name: String): Boolean {
         val canon = Relics.canonicalRelicName(name) ?: return false
         if (save.relics.any { Relics.canonicalRelicName(it) == canon }) return false
-        if (save.relics.size >= 5) return false
+        if (save.relics.size >= Relics.list.size) return false
         save.relics.add(canon)
         if (save.equippedRelic.isEmpty() || Relics.bySaveName(save.equippedRelic) == null) save.equippedRelic = canon
         touch()

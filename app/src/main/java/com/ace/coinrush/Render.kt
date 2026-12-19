@@ -3,7 +3,10 @@ package com.ace.coinrush
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -16,6 +19,8 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -144,6 +149,7 @@ private fun DrawScope.drawBackground(e: GameEngine, cache: RenderCache, viewW: F
     val stoneTop = c(w.stoneTop)
 
     drawRect(cache.sky[wid], topLeft = Offset.Zero, size = Size(viewW, VIEW_H))
+    drawBackdrop(w.id, e.camFocus, viewW, VIEW_H, 0.90f)
     drawRect(cache.skyTop[wid], topLeft = Offset.Zero, size = Size(viewW, 220f))
     drawThemeBack(e, viewW, time, stone, accent, glow)
 
@@ -186,6 +192,16 @@ private fun DrawScope.drawBackground(e: GameEngine, cache: RenderCache, viewW: F
         drawPath(p, stone.copy(alpha = 0.55f))
         drawRect(accent.copy(alpha = 0.16f), topLeft = Offset(x + tw * 0.35f, GROUND_Y - h + 28f), size = Size(12f, 22f))
         x += step1
+    }
+
+    val parT = e.camFocus * 0.24f
+    val stepT = 390f
+    var tx = -modf(parT, stepT) - stepT
+    while (tx < viewW + stepT) {
+        val tidx = ((tx + parT) / stepT).toInt()
+        val th = 150f + ((tidx * 41) % 80).toFloat()
+        drawDecorTree(w.id, tidx, tx + 70f, GROUND_Y + 8f, th, 0.82f)
+        tx += stepT
     }
 
     val par2 = e.camFocus * 0.32f
@@ -771,7 +787,7 @@ private fun DrawScope.drawPlayer(e: GameEngine) {
     val heroCol = c(ch.c1)
     drawCircle(heroCol.copy(alpha = 0.13f), radius = 46f, center = Offset(e.px, e.py - 24f))
     drawCircle(heroCol.copy(alpha = 0.10f), radius = 30f, center = Offset(e.px, e.py - 24f))
-    drawHeroScaled(ch, e.px, e.py, e.facing, e.walkAnim, e.pOnGround, 1.14f, sx, sy, e.pFlash)
+    drawHeroScaled(ch, e.px, e.py, e.facing, e.walkAnim, e.pOnGround, 1.14f, sx, sy, e.pFlash, e.atkTimer > 0f, e.swingAge, e.vy, abs(e.pvx) > 15f)
     val sw = e.equippedSword()
     val swordCol = c(sw.color)
     val cy = e.py - 28f
@@ -837,17 +853,58 @@ fun DrawScope.drawHeroScaled(
     scale: Float = 1f,
     sx: Float = 1f,
     sy: Float = 1f,
-    flash: Float = 0f
+    flash: Float = 0f,
+    attack: Boolean = false,
+    swing: Float = 1f,
+    vy: Float = 0f,
+    moving: Boolean = true
 ) {
     withTransform({
         translate(x, y)
         scale(scale * sx * facing, scale * sy, pivot = Offset.Zero)
     }) {
-        drawHeroBody(ch, walk, onGround, flash)
+        drawHeroBody(ch, walk, onGround, flash, attack, swing, vy, moving)
     }
 }
 
-private fun DrawScope.drawHeroBody(ch: CharSpec, walk: Float, onGround: Boolean, flash: Float) {
+private fun DrawScope.drawHeroBody(ch: CharSpec, walk: Float, onGround: Boolean, flash: Float, attack: Boolean = false, swing: Float = 1f, vy: Float = 0f, moving: Boolean = true) {
+    val img = SpriteBank.image(SpriteBank.heroRes(ch.id))
+    if (img != null) {
+        val frame = when {
+            attack -> 8 + (swing.coerceIn(0f, 0.999f) * 4f).toInt()
+            !onGround -> if (vy < -20f) 12 else 13
+            moving -> 2 + (((walk * 0.85f) % 6f + 6f) % 6f).toInt()
+            else -> 0
+        }
+        val cell = 64
+        val col = frame % 8
+        val row = frame / 8
+        val side = 58f
+        val left = -side * 0.5f
+        val top = -side * (58f / 64f)
+        drawOval(Color(0x55000000), topLeft = Offset(-15f, -5f), size = Size(30f, 8f))
+        if (flash > 0f) {
+            drawImage(
+                image = img,
+                srcOffset = IntOffset(col * cell, row * cell),
+                srcSize = IntSize(cell, cell),
+                dstOffset = Offset(left, top),
+                dstSize = Size(side, side),
+                colorFilter = ColorFilter.tint(Color.White, BlendMode.SrcIn),
+                filterQuality = FilterQuality.None
+            )
+            return
+        }
+        drawImage(
+            image = img,
+            srcOffset = IntOffset(col * cell, row * cell),
+            srcSize = IntSize(cell, cell),
+            dstOffset = Offset(left, top),
+            dstSize = Size(side, side),
+            filterQuality = FilterQuality.None
+        )
+        return
+    }
     val c1 = if (flash > 0f) Color.White else c(ch.c1)
     val c2 = if (flash > 0f) Color.White else c(ch.c2)
     val bob = if (onGround) sin(walk) * 1.6f else 0f

@@ -95,10 +95,7 @@ fun AppContent(ctl: AppController) {
         }
     ) {
         when (scr) {
-            Screen.MENU -> {
-                MenuScreen(ctl)
-                MenuHeroButton(ctl)
-            }
+            Screen.MENU -> MenuScreen(ctl)
             Screen.CHAR_SELECT -> CharSelectScreen(ctl)
             Screen.WORLDS -> WorldMapScreen(ctl)
             Screen.HUB -> HubScreen(ctl)

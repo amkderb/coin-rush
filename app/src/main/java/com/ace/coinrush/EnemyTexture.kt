@@ -93,6 +93,7 @@ private fun DrawScope.drawCheckpointPolish(e: GameEngine, left: Float, right: Fl
 
 fun DrawScope.drawEnemyDetailOverlay(eng: GameEngine, en: Enemy) {
     if (en.flash > 0f) return
+    if (SpriteBank.hasEnemySprite(en.kind)) return
     val x = en.x
     val y = en.y
     val ww = en.kind.w
