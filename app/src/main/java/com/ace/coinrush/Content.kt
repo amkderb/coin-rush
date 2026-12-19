@@ -91,11 +91,116 @@ object Content {
 
     fun sword(id: String): SwordSpec = swords.firstOrNull { it.id == id } ?: swords[0]
 
-    const val MAX_TIER = 3
+    const val MAX_UPG = 5
 
-    fun swordDamage(sw: SwordSpec, tier: Int): Float = sw.base * (1f + 0.25f * tier)
+    // Shop upgrade multiplier tables, indexed by tier 0..5.
+    // TEMPERED EDGE: +20% sword damage per tier (compounding), 1.2^tier
+    val EDGE_MUL: FloatArray = floatArrayOf(1f, 1.2f, 1.44f, 1.728f, 2.0736f, 2.48832f)
+    // QUICK DRAW: -12% swing cooldown per tier (compounding), 0.88^tier
+    val DRAW_CD: FloatArray = floatArrayOf(1f, 0.88f, 0.7744f, 0.681472f, 0.59969536f, 0.52773192f)
+    // LONG REACH: +12% sword reach per tier (compounding), 1.12^tier
+    val REACH_MUL: FloatArray = floatArrayOf(1f, 1.12f, 1.2544f, 1.404928f, 1.5735194f, 1.7623417f)
 
-    fun upgradeCost(sw: SwordSpec, tier: Int): Int = sw.cost.getOrElse(tier) { 0 }
+    data class UpgradeSpec(
+        val id: String,
+        val name: String,
+        val stat: String,
+        val color: Long,
+        val costs: List<Int>,
+        val blurb: String
+    )
+
+    val upgrades: List<UpgradeSpec> = listOf(
+        UpgradeSpec(
+            "edge", "TEMPERED EDGE", "DAMAGE", 0xFF5C9DFF,
+            listOf(30, 60, 110, 180, 280),
+            "+20% sword damage per tier. Every strike lands harder."
+        ),
+        UpgradeSpec(
+            "draw", "QUICK DRAW", "ATTACK SPEED", 0xFF35E0C8,
+            listOf(25, 50, 90, 150, 230),
+            "-12% swing cooldown per tier. Faster follow-ups."
+        ),
+        UpgradeSpec(
+            "reach", "LONG REACH", "SWORD RANGE", 0xFFB07CFF,
+            listOf(25, 50, 90, 150, 230),
+            "+12% sword reach per tier. A longer swing."
+        )
+    )
+
+    fun upgradeTier(save: SaveData, id: String): Int = when (id) {
+        "edge" -> save.upgDmg
+        "draw" -> save.upgSpd
+        "reach" -> save.upgRng
+        else -> 0
+    }
+
+    fun upgradeTierSet(save: SaveData, id: String, tier: Int) {
+        val t = tier.coerceIn(0, MAX_UPG)
+        when (id) {
+            "edge" -> save.upgDmg = t
+            "draw" -> save.upgSpd = t
+            "reach" -> save.upgRng = t
+        }
+    }
+
+    // Cost to go from this tier to the next one; -1 when already maxed.
+    fun upgradeCost(u: UpgradeSpec, tier: Int): Int = u.costs.getOrElse(tier) { -1 }
+
+    fun edgeMul(save: SaveData): Float = EDGE_MUL[save.upgDmg.coerceIn(0, MAX_UPG)]
+
+    fun drawMul(save: SaveData): Float = DRAW_CD[save.upgSpd.coerceIn(0, MAX_UPG)]
+
+    fun reachMul(save: SaveData): Float = REACH_MUL[save.upgRng.coerceIn(0, MAX_UPG)]
+
+    fun swordDamage(sw: SwordSpec, save: SaveData): Float = sw.base * edgeMul(save)
+
+    private fun pct(v: Float): Int = ((v * 100f) + 0.5f).toInt()
+
+    fun upgradeEffectLine(id: String, tier: Int, hero: CharSpec): String = when (id) {
+        "edge" -> {
+            val m = EDGE_MUL[tier.coerceIn(0, MAX_UPG)]
+            if (tier <= 0) "Sword damage x1.00 (base)"
+            else "Sword damage x" + fmt2(m) + " (+" + pct(m - 1f) + "%)"
+        }
+        "draw" -> {
+            val m = DRAW_CD[tier.coerceIn(0, MAX_UPG)]
+            if (tier <= 0) "Swing cooldown " + fmt2(hero.atkCd) + "s (base)"
+            else "Swing cooldown " + fmt2(hero.atkCd * m) + "s (-" + pct(1f - m) + "%)"
+        }
+        else -> {
+            val m = REACH_MUL[tier.coerceIn(0, MAX_UPG)]
+            if (tier <= 0) "Sword reach +0% (base)"
+            else "Sword reach +" + pct(m - 1f) + "%"
+        }
+    }
+
+    fun upgradeNextLine(id: String, tier: Int, hero: CharSpec): String {
+        if (tier >= MAX_UPG) return "MAXED"
+        val n = (tier + 1).coerceIn(0, MAX_UPG)
+        return when (id) {
+            "edge" -> "Next: x" + fmt2(EDGE_MUL[n]) + " damage"
+            "draw" -> "Next: " + fmt2(hero.atkCd * DRAW_CD[n]) + "s per swing"
+            else -> "Next: +" + pct(REACH_MUL[n] - 1f) + "% reach"
+        }
+    }
+
+    // Master Sword route. Upgrades live in the shop now, so the route reads the
+    // shop tracks: untouched = normal blade, all three maxed to tier 5 = enchanted
+    // blade. Throwing a sword away cuts the route for good.
+    enum class MasterRoute { LOST, NORMAL, OPEN, ENCHANTED }
+
+    fun masterRoute(save: SaveData): MasterRoute {
+        if (save.discardedOld) return MasterRoute.LOST
+        val legacy = save.swords.maxOfOrNull { it.tier } ?: 0
+        val any = save.upgDmg > 0 || save.upgSpd > 0 || save.upgRng > 0 || legacy > 0
+        val maxed = save.upgDmg >= MAX_UPG && save.upgSpd >= MAX_UPG && save.upgRng >= MAX_UPG
+        return when {
+            maxed -> MasterRoute.ENCHANTED
+            any -> MasterRoute.OPEN
+            else -> MasterRoute.NORMAL
+        }
+    }
 
     private val world1Titles = listOf(
         "Cracked Threshold", "Hall of Ash", "Broken Aqueduct", "Whispering Stair", "Teal Hollow",
