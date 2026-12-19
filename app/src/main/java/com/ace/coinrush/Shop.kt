@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -37,9 +38,29 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// The forge sells upgrades for ONE blade at a time: the one in your hand. Coins spent
-// on the Flame Edge never improve the Forest Blade, and the Master Sword carries the
-// best tier of every track its five parents ever earned.
+// A blocky blade for the forge cards, drawn from rectangles so it matches the tiles.
+fun DrawScope.drawPixelSword(id: String, col: Color, cx: Float, cy: Float, r: Float) {
+    val u = r / 8f
+    drawRect(col.copy(alpha = 0.18f), Offset(cx - r, cy - r), Size(r * 2f, r * 2f))
+    // blade
+    drawRect(Color(0xFFDDE6EA), Offset(cx - u, cy - r * 0.95f), Size(u * 2f, r * 1.3f))
+    drawRect(col, Offset(cx - u * 0.5f, cy - r * 0.95f), Size(u, r * 1.3f))
+    // tip
+    drawRect(Color(0xFFDDE6EA), Offset(cx - u * 0.5f, cy - r * 1.25f), Size(u, u * 1.4f))
+    // guard
+    drawRect(Color(0xFF1B2A2E), Offset(cx - u * 2.6f, cy + r * 0.35f), Size(u * 5.2f, u * 1.1f))
+    drawRect(col, Offset(cx - u * 2.6f, cy + r * 0.35f), Size(u * 5.2f, u * 0.5f))
+    // grip
+    drawRect(Color(0xFF2E1A12), Offset(cx - u * 0.8f, cy + r * 0.5f), Size(u * 1.6f, u * 2.6f))
+    drawRect(col.copy(alpha = 0.7f), Offset(cx - u * 0.8f, cy + r * 0.5f), Size(u * 0.6f, u * 2.6f))
+    if (id == "master") {
+        drawRect(Color(0xFFFFE08A), Offset(cx - u * 1.2f, cy - r * 0.55f), Size(u * 2.4f, u * 1.2f))
+    }
+    if (id == "shadow") {
+        drawRect(col.copy(alpha = 0.40f), Offset(cx - u * 3.2f, cy - r * 0.7f), Size(u * 6.4f, u * 0.6f))
+    }
+}
+
 @Composable
 fun ShopScreen(ctl: AppController) {
     val v = ctl.version
@@ -155,12 +176,11 @@ fun ShopCard(
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.fillMaxSize()) {
-                    val r = size.minDimension * 0.42f
+                    val r = size.minDimension * 0.40f
                     val cx = size.width * 0.5f
                     val cy = size.height * 0.5f
-                    pxRect(col.copy(alpha = 0.16f + 0.3f * flash), Offset(cx - r, cy - r), Size(r * 2f, r * 2f))
                     pxFrame(cx - r, cy - r, r * 2f, r * 2f, col.copy(alpha = 0.75f), Color.Transparent, 3f)
-                    drawSwordEmblem(swordId, c(Content.sword(swordId).color), cx, cy, r * 0.86f)
+                    drawPixelSword(swordId, col, cx, cy, r * 0.82f)
                 }
             }
             Spacer(Modifier.height(3.dp))
