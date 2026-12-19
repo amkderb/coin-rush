@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,13 +58,14 @@ fun HeroEmblem(ch: CharSpec, size: Dp, facing: Int = 1) {
         0f, 1f,
         infiniteRepeatable(tween(1800, easing = LinearEasing), RepeatMode.Reverse), label = "bob"
     )
-    Canvas(Modifier.size(size)) {
+    Canvas(Modifier.size(size).clip(CircleShape)) {
         val w = this.size.width
         val h = this.size.height
         drawCircle(c(ch.c1).copy(alpha = 0.14f), radius = w * 0.48f, center = Offset(w * 0.5f, h * 0.5f))
         drawCircle(c(ch.c1).copy(alpha = 0.3f), radius = w * 0.48f, center = Offset(w * 0.5f, h * 0.5f), style = Stroke(2f))
-        val sc = w / 52f
-        drawHeroScaled(ch, w * 0.5f, h * 0.86f + sin(bob * PI * 2).toFloat() * 1.5f, facing, bob * 6f, true, sc, moving = false)
+        // Fit the whole hero (and its class overlay) inside the circle with margin on every side.
+        val sc = w / 76f
+        drawHeroScaled(ch, w * 0.5f, h * 0.86f + sin(bob * PI * 2).toFloat() * 1.2f, facing, bob * 6f, true, sc, moving = false)
     }
 }
 
@@ -212,15 +214,15 @@ fun CharSelectScreen(ctl: AppController) {
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                for (slot in 0 until perPage) {
-                    val idx = page * perPage + slot
-                    if (idx < Content.chars.size) {
-                        val ch = Content.chars[idx]
-                        HeroCard(ch, idx == picked, { picked = idx }, Modifier.weight(1f).fillMaxHeight())
-                    } else {
-                        Spacer(Modifier.weight(1f))
-                    }
+                val first = page * perPage
+                val count = minOf(perPage, Content.chars.size - first)
+                if (count == 1) Spacer(Modifier.weight(1f))
+                for (slot in 0 until count) {
+                    val idx = first + slot
+                    val ch = Content.chars[idx]
+                    HeroCard(ch, idx == picked, { picked = idx }, Modifier.weight(1f).fillMaxHeight())
                 }
+                if (count == 1) Spacer(Modifier.weight(1f))
             }
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {

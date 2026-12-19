@@ -18,7 +18,7 @@ class AppController(val ctx: Context) {
     var levelId by mutableIntStateOf(1)
     var script: List<Line> = emptyList()
     var onScriptDone: () -> Unit = {}
-    var animKind: String = ""
+    var animKind by mutableStateOf("")
     var onAnimDone: () -> Unit = {}
     var engine: GameEngine? = null
     var mapWorld by mutableIntStateOf(-1)
@@ -73,8 +73,10 @@ class AppController(val ctx: Context) {
             if (anim == "w1_intro") save.seenIntro = true
             anims.add(anim)
         }
-        if (spec.world in 0..4 && spec.num == 1 && spec.id < 60 && spec.world !in save.seenSwordCuts) {
+        val firstOfWorld = spec.world in 0..4 && Content.levelsOf(spec.world).firstOrNull()?.id == spec.id
+        if (firstOfWorld && spec.id < 60 && spec.world !in save.seenSwordCuts) {
             save.seenSwordCuts.add(spec.world)
+            grantSwordForWorld(spec.world)
             anims.add(swordAnimKind(spec.world))
         }
         touch()

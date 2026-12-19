@@ -74,6 +74,17 @@ object SaveStore {
             d.claimQuest = j.optString("claimQuest", "")
             if (d.claimQuest.isNotEmpty() && Content.questById(d.claimQuest) == null) d.claimQuest = ""
             d.seenSwordCuts.addAll(intSet(j, "seenSwordCuts"))
+            // Old saves from the broken handover still load: a world marked seen without
+            // its blade gets the blade now, and the handover scene can play once more.
+            for (w in 0..4) {
+                if (w !in d.seenSwordCuts) continue
+                val sid = Content.swordForWorld(w).id
+                if (sid == "ashen") continue
+                if (d.swords.any { it.id == sid }) continue
+                if (d.discardedOld || d.swords.size >= 5) continue
+                d.swords.add(SwordInst(sid, 0))
+                d.seenSwordCuts.remove(w)
+            }
             d.bonusHp = j.optInt("bonusHp", 0).coerceIn(0, 400)
             d.bonusDmg = j.optDouble("bonusDmg", 0.0).toFloat().coerceIn(0f, 2f)
             d.seenIntro = j.optBoolean("seenIntro", false)

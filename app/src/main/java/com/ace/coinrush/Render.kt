@@ -883,26 +883,31 @@ private fun DrawScope.drawHeroBody(ch: CharSpec, walk: Float, onGround: Boolean,
         val left = -side * 0.5f
         val top = -side * (58f / 64f)
         drawOval(Color(0x55000000), topLeft = Offset(-15f, -5f), size = Size(30f, 8f))
-        if (flash > 0f) {
-            drawImage(
-                image = img,
-                srcOffset = IntOffset(col * cell, row * cell),
-                srcSize = IntSize(cell, cell),
-                dstOffset = Offset(left, top),
-                dstSize = Size(side, side),
-                colorFilter = ColorFilter.tint(Color.White, BlendMode.SrcIn),
-                filterQuality = FilterQuality.None
-            )
-            return
+        withTransform({
+            scale(heroBodyScaleX(ch.id), heroBodyScaleY(ch.id), pivot = Offset.Zero)
+        }) {
+            if (flash > 0f) {
+                drawImage(
+                    image = img,
+                    srcOffset = IntOffset(col * cell, row * cell),
+                    srcSize = IntSize(cell, cell),
+                    dstOffset = Offset(left, top),
+                    dstSize = Size(side, side),
+                    colorFilter = ColorFilter.tint(Color.White, BlendMode.SrcIn),
+                    filterQuality = FilterQuality.None
+                )
+            } else {
+                drawImage(
+                    image = img,
+                    srcOffset = IntOffset(col * cell, row * cell),
+                    srcSize = IntSize(cell, cell),
+                    dstOffset = Offset(left, top),
+                    dstSize = Size(side, side),
+                    filterQuality = FilterQuality.None
+                )
+                drawHeroClassOverlay(ch.id, c(ch.c1), c(ch.c2), walk, moving)
+            }
         }
-        drawImage(
-            image = img,
-            srcOffset = IntOffset(col * cell, row * cell),
-            srcSize = IntSize(cell, cell),
-            dstOffset = Offset(left, top),
-            dstSize = Size(side, side),
-            filterQuality = FilterQuality.None
-        )
         return
     }
     val c1 = if (flash > 0f) Color.White else c(ch.c1)

@@ -262,11 +262,7 @@ fun WorldBanner(
             val mx = size.width * 0.60f
             val my = size.height * 0.40f
             val mr = 40f * density
-            drawCircle(Color(0xCC081014), radius = mr, center = Offset(mx, my))
-            drawCircle(accent.copy(alpha = if (unlocked) 0.75f else 0.35f), radius = mr, center = Offset(mx, my), style = androidx.compose.ui.graphics.drawscope.Stroke(2.2f * density))
-            if (unlocked) {
-                drawDecorTree(w.id, w.id, mx, my + mr * 0.82f, mr * 1.62f, 0.96f)
-            }
+            drawWorldBadge(w, mx, my, mr, tState.value, density)
             if (!unlocked) drawSeal(size.width, size.height, tState.value, density)
         }
         Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {

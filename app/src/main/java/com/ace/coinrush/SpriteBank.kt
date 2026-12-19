@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -157,37 +158,61 @@ fun DrawScope.drawEnemySprite(eng: GameEngine, en: Enemy): Boolean {
     val res = SpriteBank.enemyRes(k)
     if (res == 0) return false
     val img = SpriteBank.image(res) ?: return false
-    val cell = img.height.coerceAtLeast(1)
-    val count = (img.width / cell).coerceAtLeast(1)
-    val tf = en.walkT * 7f + en.index * 1.7f
-    val frame = ((tf.toInt() % count) + count) % count
     val fly = k.ai == Ai.FLYER
-    // art is about 1.25x the hitbox, feet on the ground line
-    val side = maxOf(k.h * 1.28f, 44f)
-    val feet = (cell - 2f) / cell
+    // Flyer sheets are two rows of wide frames (3x2 or 4x2 in 64px strips); every other
+    // sheet is one row of square frames. Slice the real grid so a flyer draws ONE frame
+    // instead of two stacked copies, and keep each frame's aspect ratio.
+    val cols: Int
+    val rows: Int
+    if (fly && img.height == 64 && img.width % 64 == 0) {
+        cols = (img.width / 64).coerceAtLeast(1)
+        rows = 2
+    } else {
+        cols = (img.width / img.height.coerceAtLeast(1)).coerceAtLeast(1)
+        rows = 1
+    }
+    val cellW = img.width / cols
+    val cellH = img.height / rows
+    val total = cols * rows
+    val tf = en.walkT * 7f + en.index * 1.7f
+    val frame = ((tf.toInt() % total) + total) % total
+    val col = frame % cols
+    val row = frame / cols
     val bob = if (fly) kotlin.math.sin(eng.time * 6f + en.index) * 4f else 0f
-    val left = en.x - side * 0.5f
-    val top = en.y - side * feet + bob
-    drawCircle(Color(0x22000000), radius = side * 0.40f, center = Offset(en.x, en.y - side * 0.42f))
-    drawImage(
-        image = img,
-        srcOffset = IntOffset(frame * cell, 0),
-        srcSize = IntSize(cell, cell),
-        dstOffset = Offset(left, top),
-        dstSize = Size(side, side),
-        filterQuality = FilterQuality.None
-    )
-    if (en.flash > 0f) {
+    // fit the frame to about 1.28x the hitbox, preserving its aspect ratio
+    val artScale = maxOf(k.h * 1.28f / cellH.toFloat(), 44f / cellH.toFloat())
+    val drawW = cellW * artScale
+    val drawH = cellH * artScale
+    val left = en.x - drawW * 0.5f
+    val top = if (fly) {
+        (en.y - k.h * 0.5f + bob) - drawH * 0.5f
+    } else {
+        en.y - drawH * ((cellH - 2f) / cellH.toFloat())
+    }
+    // soft ground shadow under the body, never a second sprite
+    drawCircle(Color(0x22000000), radius = drawW * 0.34f, center = Offset(en.x, en.y - k.h * 0.5f))
+    val mirror = if (en.dir < 0) -1f else 1f
+    withTransform({ scale(mirror, 1f, pivot = Offset(en.x, 0f)) }) {
         drawImage(
             image = img,
-            srcOffset = IntOffset(frame * cell, 0),
-            srcSize = IntSize(cell, cell),
+            srcOffset = IntOffset(col * cellW, row * cellH),
+            srcSize = IntSize(cellW, cellH),
             dstOffset = Offset(left, top),
-            dstSize = Size(side, side),
-            alpha = en.flash.coerceIn(0f, 1f) * 0.8f,
-            colorFilter = ColorFilter.tint(Color.White, BlendMode.SrcIn),
+            dstSize = Size(drawW, drawH),
             filterQuality = FilterQuality.None
         )
+        if (en.flash > 0f) {
+            drawImage(
+                image = img,
+                srcOffset = IntOffset(col * cellW, row * cellH),
+                srcSize = IntSize(cellW, cellH),
+                dstOffset = Offset(left, top),
+                dstSize = Size(drawW, drawH),
+                alpha = en.flash.coerceIn(0f, 1f) * 0.8f,
+                colorFilter = ColorFilter.tint(Color.White, BlendMode.SrcIn),
+                filterQuality = FilterQuality.None
+            )
+        }
     }
     return true
 }

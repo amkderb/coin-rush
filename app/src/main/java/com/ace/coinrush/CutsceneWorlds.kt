@@ -16,7 +16,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 fun worldOfKind(kind: String): Int {
-    val d = kind.lastOrNull()?.digitToIntOrNull() ?: 1
+    val d = kind.firstOrNull { it.isDigit() }?.digitToIntOrNull() ?: 1
     return (d - 1).coerceIn(0, 4)
 }
 

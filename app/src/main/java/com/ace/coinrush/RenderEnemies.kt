@@ -25,7 +25,9 @@ fun DrawScope.drawEnemyArt(eng: GameEngine, en: Enemy) {
     val eye = c(k.eye)
     val ww = k.w
     val hh = k.h
-    drawOval(Color(0x77000000), topLeft = Offset(x - ww * 0.55f, y - 7f), size = Size(ww * 1.1f, 12f))
+    if (k.ai != Ai.FLYER && k.ai != Ai.CASTER) {
+        drawOval(Color(0x77000000), topLeft = Offset(x - ww * 0.55f, y - 7f), size = Size(ww * 1.1f, 12f))
+    }
     if (k.boss) {
         drawCircle(Color(0xFFFF5C7A).copy(alpha = 0.12f), radius = maxOf(ww, hh) * 0.9f, center = Offset(x, y - hh * 0.5f))
         drawCircle(acc.copy(alpha = 0.10f), radius = maxOf(ww, hh) * 0.62f, center = Offset(x, y - hh * 0.5f))

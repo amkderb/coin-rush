@@ -198,6 +198,8 @@ private fun aiFlyer(eng: GameEngine, e: Enemy, dt: Float) {
     e.timer += dt
     e.x = e.homeX + sin(e.timer * 1.25f + e.index) * 55f
     e.y = e.homeY + sin(e.timer * 2.05f + e.index) * 18f
+    val travel = cos(e.timer * 1.25f + e.index) * 55f * 1.25f
+    if (travel > 6f) e.dir = 1 else if (travel < -6f) e.dir = -1
     e.vx = 0f
     e.vy = 0f
     e.shootCd -= dt
@@ -267,6 +269,7 @@ private fun aiCharger(eng: GameEngine, e: Enemy, dt: Float) {
 
 private fun aiCaster(eng: GameEngine, e: Enemy, dt: Float) {
     e.timer += dt
+    e.dir = if (eng.px > e.x) 1 else -1
     val want = if (eng.px > e.x) -150f else 150f
     e.x = e.homeX + want * 0.35f + sin(e.timer * 1.1f) * 26f
     e.y = e.homeY - 40f + sin(e.timer * 1.9f) * 16f
