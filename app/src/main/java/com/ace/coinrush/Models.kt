@@ -67,8 +67,7 @@ data class SwordSpec(
     val world: Int,
     val base: Float,
     val desc: String,
-    val color: Long,
-    val cost: List<Int>
+    val color: Long
 )
 
 data class LevelSpec(
@@ -115,6 +114,7 @@ class SaveData {
     var discardedOld: Boolean = false
     var loginCount: Int = 0
     var lastLogin: String = ""
+    var todayLogins: Int = 0
     var mythicAt: Int = 0
     var mythicReady: Boolean = false
     var activeQuest: String = ""
@@ -125,19 +125,33 @@ class SaveData {
     var bonusDmg: Float = 0f
     var seenIntro: Boolean = false
     var totalKills: Int = 0
-    // Shop upgrades, each 0..Content.MAX_UPG (tier 0 = not bought)
     var upgDmg: Int = 0
     var upgSpd: Int = 0
     var upgRng: Int = 0
     val bestTimes: MutableMap<Int, Float> = mutableMapOf()
-    // Map records. Both are keyed by level id and are safe to be missing in an
-    // old save: they load as empty and the map just shows no stars yet.
     val attempts: MutableMap<Int, Int> = mutableMapOf()
     val bestCoins: MutableMap<Int, Int> = mutableMapOf()
+    val seenIntros: MutableSet<Int> = mutableSetOf()
+    val seenBossIntros: MutableSet<Int> = mutableSetOf()
+    var betrayalSeen: Boolean = false
+    var betrayalPending: Boolean = false
+    var finalCleared: Boolean = false
+    var endingSeen: Boolean = false
+    var endingPending: Boolean = false
+    var masterSword: Boolean = false
+    var masterEnchanted: Boolean = false
+    var endlessDepth: Int = 0
+    var lastLevel: Int = 0
 
     fun attemptsOf(id: Int): Int = attempts[id] ?: 0
 
     fun starsOf(id: Int): Int = MapContent.stars(attemptsOf(id))
+
+    fun worldCleared(w: Int): Boolean = (w * 10 + 10) in completed
+
+    fun hasKey(w: Int): Boolean = (keysMask and (1 shl w)) != 0
+
+    fun keyCount(): Int = Integer.bitCount(keysMask and 0x1F)
 }
 
 data class RectX(val x: Float, val y: Float, val w: Float, val h: Float)

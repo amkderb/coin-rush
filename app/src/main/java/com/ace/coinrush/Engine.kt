@@ -6,21 +6,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.util.Random
 import kotlin.math.abs
-import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
-
-enum class EnemyKind(val w: Float, val h: Float, val hp: Float, val dmg: Int, val speed: Float, val coins: Int, val boss: Boolean) {
-    SLIME(36f, 30f, 27f, 8, 55f, 4, false),
-    BONE(34f, 48f, 44f, 11, 72f, 6, false),
-    WRAITH(36f, 42f, 24f, 8, 40f, 6, false),
-    WARDEN(70f, 88f, 140f, 12, 65f, 45, true),
-    HOUND(90f, 56f, 180f, 14, 130f, 60, true),
-    COLOSSUS(114f, 130f, 320f, 16, 50f, 120, true)
-}
 
 enum class GameState { PLAY, PAUSED, DEAD, CLEARED }
 
@@ -33,8 +23,8 @@ class Enemy(
     var dmg: Int,
     var coins: Int,
     val index: Int,
-    val homeX: Float,
-    val homeY: Float
+    var homeX: Float,
+    var homeY: Float
 ) {
     var dir: Int = -1
     var vx: Float = 0f
@@ -56,6 +46,9 @@ class Enemy(
     var actionCount: Int = 0
     var hitT: Float = 0f
     var walkT: Float = 0f
+    var introT: Float = 0f
+    var stuckT: Float = 0f
+    var throwCd: Float = 3.5f
 }
 
 class Coin(var x: Float, var y: Float, var vx: Float, var vy: Float, var value: Int) {
@@ -63,7 +56,17 @@ class Coin(var x: Float, var y: Float, var vx: Float, var vy: Float, var value: 
     var age: Float = 0f
 }
 
-class Shot(var x: Float, var y: Float, var vx: Float, var vy: Float, var r: Float, var dmg: Int, var life: Float = 4f, var ground: Boolean = false)
+class Shot(
+    var x: Float,
+    var y: Float,
+    var vx: Float,
+    var vy: Float,
+    var r: Float,
+    var dmg: Int,
+    var life: Float = 4f,
+    var ground: Boolean = false,
+    var kind: Int = 0
+)
 
 class Particle(var x: Float, var y: Float, var vx: Float, var vy: Float, var life: Float, var maxLife: Float, var size: Float, var color: Long, var gravity: Float = 0f)
 
@@ -77,6 +80,22 @@ class Corpse(val kind: EnemyKind, val x: Float, val y: Float, val dir: Int, val 
 
 class SpawnDef(val kind: EnemyKind, val x: Float, val y: Float, val hpMul: Float, val dmg: Int, val coins: Int, val triggerX: Float = -1f)
 
+class ThrownPlat(
+    val w: Float,
+    val h: Float,
+    var x: Float,
+    var y: Float,
+    val homeX: Float,
+    val homeY: Float,
+    var vx: Float = 0f,
+    var vy: Float = 0f,
+    var rot: Float = 0f,
+    var state: Int = 0,
+    var timer: Float = 0.75f,
+    var hitPlayer: Boolean = false,
+    val dmg: Int = 10
+)
+
 class GameEngine(val ctl: AppController, val spec: LevelSpec) {
     var tick by mutableIntStateOf(0)
     var state by mutableStateOf(GameState.PLAY)
@@ -85,11 +104,14 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
     val rnd = Random(spec.seed + 99)
 
     val solids = ArrayList<RectX>()
+    val hazards = ArrayList<RectX>()
     val checkpoints = ArrayList<Float>()
     val spawns = ArrayList<SpawnDef>()
     val enemies = ArrayList<Enemy>()
+    val pendingAdds = ArrayList<Enemy>()
     val coins = ArrayList<Coin>()
     val shots = ArrayList<Shot>()
+    val thrown = ArrayList<ThrownPlat>()
     val particles = ArrayList<Particle>()
     val fxRnd = Random(spec.seed * 31L + 17L)
     val floatTexts = ArrayList<FloatText>()
@@ -103,6 +125,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
     var bossPhaseT = 0f
     var checkpointFxIdx = -1
     var checkpointFxT = 0f
+    var addIndex = 0
 
     var levelW = spec.length
     var exitX = spec.length - 84f
@@ -116,6 +139,8 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
     var bossDead = false
     var bossDeathTimer = 0f
     var keyGiven = false
+    var keysGot = 0
+    var swordGot = ""
     var completed = false
     var hitFlash = 0f
     var shake = 0f
@@ -128,6 +153,10 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
     var checkpointIdx = -1
     var deadAtCheckpoint: Set<Int> = emptySet()
     var fallCount = 0
+
+    var rush: List<EnemyKind> = emptyList()
+    var rushIdx = 0
+    var awaitingRush = false
 
     var px = 130f
     var py = GROUND_Y
@@ -162,41 +191,69 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
 
     fun equipped(): SwordInst? = ctl.save.swords.getOrNull(ctl.save.activeSword) ?: ctl.save.swords.firstOrNull()
 
-    fun equippedSword(): SwordSpec = Content.sword(equipped()?.id ?: "ashen")
+    fun usingMaster(): Boolean = ctl.save.masterSword && ctl.save.activeSword < 0
 
-    // The shop TEMPERED EDGE tier is read here, so the tier actually lands in the hit.
+    fun equippedSword(): SwordSpec {
+        if (usingMaster()) return Content.sword("master")
+        return Content.sword(equipped()?.id ?: "ashen")
+    }
+
     fun swordDamage(): Float {
-        val base = Content.swordDamage(equippedSword(), ctl.save)
+        var base = if (usingMaster()) {
+            (if (ctl.save.masterEnchanted) 52f else 34f) * Content.edgeMul(ctl.save)
+        } else {
+            Content.swordDamage(equippedSword(), ctl.save)
+        }
+        if (!usingMaster() && ctl.save.masterSword && ctl.save.masterEnchanted) base *= 1.1f
         val aff = if (spec.world in ch.favoured) 1.15f else 1f
         return base * ch.dmg * (1f + ctl.save.bonusDmg) * aff
     }
 
     fun attackCooldown(): Float = ch.atkCd * Content.drawMul(ctl.save)
 
-    fun bossName(k: EnemyKind): String = when (k) {
-        EnemyKind.WARDEN -> "GATE WARDEN"
-        EnemyKind.HOUND -> "TWIN FANG"
-        EnemyKind.COLOSSUS -> "THE GATE COLOSSUS"
-        else -> ""
-    }
+    fun bossName(k: EnemyKind): String = k.title()
 
     private fun addGround(x: Float, w: Float) {
-        solids.add(RectX(x, GROUND_Y, w, 70f))
+        solids.add(RectX(x, GROUND_Y, w, 90f))
     }
 
     private fun addPlat(x: Float, y: Float, w: Float) {
-        solids.add(RectX(x, y, w, 16f))
+        solids.add(RectX(x, y, w, 18f))
     }
 
     private fun buildLevel() {
         checkpoints.clear()
         spawns.clear()
+        hazards.clear()
         when (spec.kind) {
             LevelKind.NORMAL -> buildNormal()
             LevelKind.MINI -> buildArena(false)
             LevelKind.BOSS -> buildArena(true)
-            else -> buildNormal()
+            LevelKind.FINAL -> buildFinal()
         }
+    }
+
+    fun solidAt(x: Float, y: Float): Boolean {
+        for (s in solids) {
+            if (x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.h) return true
+        }
+        return false
+    }
+
+    // Never spawn inside a wall or a platform: lift the body onto the top of the
+    // block it landed in.
+    private fun safeY(x: Float, y: Float, h: Float): Float {
+        var yy = y
+        var guard = 0
+        while (guard < 6 && solidAt(x, yy - h * 0.5f)) {
+            var top = Float.MAX_VALUE
+            for (s in solids) {
+                if (x >= s.x && x <= s.x + s.w && yy - h * 0.5f >= s.y && yy - h * 0.5f <= s.y + s.h) top = min(top, s.y)
+            }
+            yy = if (top < Float.MAX_VALUE) top else yy - 40f
+            guard++
+        }
+        return yy
     }
 
     private fun snapToGround(x: Float): Float {
@@ -207,8 +264,8 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         var bestD = 99999f
         for (s in solids) {
             if (abs(s.y - GROUND_Y) < 1f) {
-                val c = s.x + s.w * 0.5f
-                val d = abs(c - x)
+                val cc = s.x + s.w * 0.5f
+                val d = abs(cc - x)
                 if (d < bestD) {
                     bestD = d
                     best = clampf(x, s.x + 30f, s.x + s.w - 30f)
@@ -251,18 +308,30 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
                 addPlat(pxx, pyy, pw)
             }
         }
+        if (spec.world == 2 || spec.world == 4) {
+            for (i in 1 until segs.size) {
+                val sx = segs[i].first
+                val ex = segs[i].second
+                if (i % 2 == 0 && ex - sx > 260f) {
+                    val hw = 70f + rnd.nextFloat() * 40f
+                    val hx = sx + 70f + rnd.nextFloat() * max(10f, ex - sx - hw - 120f)
+                    hazards.add(RectX(hx, GROUND_Y - 6f, hw, 12f))
+                }
+            }
+        }
         checkpoints.add(snapToGround(levelW * 0.34f))
         checkpoints.add(snapToGround(levelW * 0.67f))
+        val roster = MapContent.roster(spec.world)
         val count = 5 + spec.num / 2
         for (i in 0 until count) {
             val k = when {
-                spec.num >= 4 && i % 4 == 3 -> EnemyKind.WRAITH
-                spec.num >= 2 && i % 2 == 1 -> EnemyKind.BONE
-                else -> EnemyKind.SLIME
+                spec.num >= 4 && i % 4 == 3 -> roster[2]
+                spec.num >= 2 && i % 2 == 1 -> roster[1]
+                else -> roster[0]
             }
             val seg = segs[min(segs.size - 1, i + 1)]
             val gx = seg.first + 40f + rnd.nextFloat() * max(10f, seg.second - seg.first - 90f)
-            if (k == EnemyKind.WRAITH) {
+            if (k.ai == Ai.FLYER) {
                 spawns.add(SpawnDef(k, gx, 300f, spec.hpMul, spec.dmg, 4 + spec.num / 3))
             } else {
                 spawns.add(SpawnDef(k, gx, GROUND_Y, spec.hpMul, spec.dmg, 3 + rnd.nextInt(3) + spec.num / 3))
@@ -271,26 +340,81 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         bossTriggerX = -1f
     }
 
+    // Every world and every boss gets its own arena shape, so no two fights read
+    // the same: hall, forest clearing, lava gap, ice pillars, citadel stairs.
     private fun buildArena(isBoss: Boolean) {
         addGround(0f, levelW)
-        checkpoints.add(if (isBoss) 280f else 560f)
-        addPlat(880f, 378f, 150f)
-        addPlat(1180f, 378f, 130f)
-        val bossKind = when (spec.boss) {
-            "warden" -> EnemyKind.WARDEN
-            "hound" -> EnemyKind.HOUND
-            else -> EnemyKind.COLOSSUS
+        checkpoints.add(if (isBoss) 280f else 540f)
+        when (spec.world) {
+            1 -> {
+                addPlat(700f, 384f, 190f)
+                addPlat(980f, 336f, 160f)
+                addPlat(1280f, 384f, 170f)
+                hazards.add(RectX(880f, GROUND_Y - 6f, 150f, 12f))
+                hazards.add(RectX(1330f, GROUND_Y - 6f, 130f, 12f))
+            }
+            2 -> {
+                addPlat(640f, 366f, 170f)
+                addPlat(900f, 312f, 150f)
+                addPlat(1200f, 366f, 170f)
+                hazards.add(RectX(830f, GROUND_Y - 6f, 330f, 12f))
+            }
+            3 -> {
+                addPlat(620f, 392f, 120f)
+                addPlat(810f, 320f, 120f)
+                addPlat(1030f, 252f, 130f)
+                addPlat(1250f, 320f, 120f)
+                addPlat(1440f, 392f, 120f)
+            }
+            4 -> {
+                var i = 0
+                while (i < 5) {
+                    addPlat(600f + i * 180f, 404f - i * 34f, 150f)
+                    i++
+                }
+                hazards.add(RectX(920f, GROUND_Y - 6f, 170f, 12f))
+            }
+            else -> {
+                addPlat(760f, 372f, 150f)
+                addPlat(1060f, 330f, 130f)
+                addPlat(1360f, 372f, 140f)
+            }
         }
+        val bossKind = MapContent.bossOf(spec)
         if (!isBoss) {
-            spawns.add(SpawnDef(EnemyKind.SLIME, 340f, GROUND_Y, spec.hpMul, spec.dmg, 5))
-            spawns.add(SpawnDef(EnemyKind.BONE, 460f, GROUND_Y, spec.hpMul, spec.dmg, 6))
+            val roster = MapContent.roster(spec.world)
+            spawns.add(SpawnDef(roster[0], 340f, GROUND_Y, spec.hpMul, spec.dmg, 5))
+            spawns.add(SpawnDef(roster[1], 470f, GROUND_Y, spec.hpMul, spec.dmg, 6))
         }
-        val bx = if (isBoss) 1520f else 1420f
-        val mul = if (isBoss) 1.0f else (1f + 0.15f * (spec.num - 8))
-        val dmg = bossKind.dmg + (spec.num - 8) * 2
-        bossTriggerX = if (isBoss) 680f else 700f
-        arenaLockX = if (isBoss) 640f else 680f
+        val bx = if (isBoss) 1500f else 1380f
+        val mul = if (isBoss) 1f else (1f + 0.12f * (spec.num - 8))
+        val dmg = bossKind.dmg + (spec.num - 8) * 2 + spec.world
+        bossTriggerX = if (isBoss) 700f else 720f
+        arenaLockX = if (isBoss) 660f else 700f
         spawns.add(SpawnDef(bossKind, bx, GROUND_Y, mul, dmg, bossKind.coins, bossTriggerX))
+    }
+
+    private fun buildFinal() {
+        addGround(0f, levelW)
+        addPlat(520f, 360f, 130f)
+        addPlat(900f, 316f, 120f)
+        addPlat(1280f, 360f, 130f)
+        addPlat(1660f, 316f, 120f)
+        checkpoints.add(300f)
+        rush = listOf(
+            EnemyKind.COLOSSUS,
+            EnemyKind.DROWNED_OVERLORD,
+            EnemyKind.MAGMA_TYRANT,
+            EnemyKind.WINTER_SOVEREIGN,
+            EnemyKind.SHADOW_WARLORD,
+            EnemyKind.VESPER,
+            EnemyKind.FINAL
+        )
+        rushIdx = 0
+        bossTriggerX = 430f
+        arenaLockX = 380f
+        val first = rush[0]
+        spawns.add(SpawnDef(first, 1400f, GROUND_Y, 0.85f, 14 + spec.world, first.coins, bossTriggerX))
     }
 
     private fun spawnEnemies() {
@@ -298,22 +422,132 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         boss = null
         for ((i, s) in spawns.withIndex()) {
             if (i in deadAtCheckpoint) continue
+            val sy = if (s.kind.ai == Ai.FLYER || s.kind.ai == Ai.CASTER) s.y else safeY(s.x, s.y, s.kind.h)
             val e = Enemy(
-                s.kind, s.x, s.y, s.kind.hp * s.hpMul, s.kind.hp * s.hpMul, s.dmg,
-                max(1, (s.coins * spec.rarity.coinMul).toInt()), i, s.x, s.y
+                s.kind, s.x, sy, s.kind.hp * s.hpMul, s.kind.hp * s.hpMul, s.dmg,
+                max(1, (s.coins * spec.rarity.coinMul).toInt()), i, s.x, sy
             )
             e.active = s.triggerX < 0f
-            if (s.kind == EnemyKind.WRAITH) e.dir = 1
+            if (s.kind.ai == Ai.FLYER) e.dir = 1
             if (s.kind.boss) {
                 boss = e
                 e.dir = -1
                 e.timer = 1.8f
             }
             enemies.add(e)
+            addIndex = max(addIndex, i + 1)
         }
     }
 
-    private fun ang(dy: Float, dx: Float): Float = atan2(dy, dx)
+    fun spawnAdd(kind: EnemyKind, x: Float, y: Float, hpMul: Float, dmg: Int) {
+        if (kind.boss) return
+        val sx = clampf(x, 40f, levelW - 40f)
+        val e = Enemy(
+            kind, sx, safeY(sx, y, kind.h), kind.hp * hpMul, kind.hp * hpMul, dmg,
+            max(1, (kind.coins * spec.rarity.coinMul).toInt()), addIndex, sx, y
+        )
+        addIndex++
+        e.active = true
+        pendingAdds.add(e)
+    }
+
+    fun groundWave(e: Enemy, dir: Int, power: Float) {
+        val r = 18f * power
+        shots.add(Shot(e.x + dir * 40f, GROUND_Y - 16f, dir * 280f * power, 0f, r, e.dmg, 2.4f, true))
+    }
+
+    fun bossTelegraph(e: Enemy, atk: Atk) {
+        val col = e.kind.eye
+        when (atk) {
+            Atk.SLAM -> {
+                addRing(e.x, GROUND_Y - 4f, 12f, 120f, 0.4f, col, 4f)
+                addRing(e.x, e.y - e.kind.h * 0.5f, 10f, 70f, 0.35f, e.kind.accent, 3f)
+            }
+            Atk.PILLARS -> {
+                for (i in -1..1) {
+                    val ex = clampf(px + i * 150f, 60f, levelW - 60f)
+                    addRing(ex, GROUND_Y - 6f, 6f, 46f, 0.35f, col, 3f)
+                }
+            }
+            Atk.TELEPORT -> burst(e.x, e.y - e.kind.h * 0.5f, 14, e.kind.accent)
+            else -> addRing(e.x, e.y - e.kind.h * 0.5f, 10f, 78f, 0.32f, col, 3f)
+        }
+    }
+
+    // A boss rips a platform out of the floor and hurls it. It shakes first, flies
+    // as a spinning slab, then drops back where it came from.
+    fun tryThrowPlatform(e: Enemy): Boolean {
+        if (thrown.isNotEmpty()) return false
+        var best: RectX? = null
+        var bestD = 760f
+        for (s in solids) {
+            if (s.h > 30f) continue
+            if (s.w < 90f || s.w > 220f) continue
+            val d = abs((s.x + s.w * 0.5f) - e.x)
+            if (d < bestD) {
+                bestD = d
+                best = s
+            }
+        }
+        val p = best ?: return false
+        solids.remove(p)
+        thrown.add(ThrownPlat(p.w, p.h, p.x + p.w * 0.5f, p.y, p.x, p.y, dmg = e.dmg))
+        msg = e.kind.title() + " RIPS THE FLOOR UP"
+        msgTimer = 1.6f
+        msgColor = e.kind.eye
+        addRing(p.x + p.w * 0.5f, p.y, 10f, 120f, 0.45f, e.kind.eye, 4f)
+        shake = max(shake, 6f)
+        return true
+    }
+
+    private fun updateThrown(dt: Float) {
+        var i = 0
+        while (i < thrown.size) {
+            val t = thrown[i]
+            when (t.state) {
+                0 -> {
+                    t.timer -= dt
+                    if (t.timer <= 0f) {
+                        t.state = 1
+                        t.timer = 1.5f
+                        val dx = px - t.x
+                        t.vx = clampf(dx * 1.5f, -720f, 720f)
+                        t.vy = -300f
+                        burst(t.x, t.y, 12, world.accent)
+                    }
+                }
+                1 -> {
+                    t.timer -= dt
+                    t.vy += 1000f * dt
+                    t.x += t.vx * dt
+                    t.y += t.vy * dt
+                    t.rot += 420f * dt
+                    if (!t.hitPlayer && abs(t.x - px) < t.w * 0.5f + 16f && abs(t.y - (py - 22f)) < t.h + 34f) {
+                        t.hitPlayer = true
+                        hurt(t.dmg, t.x)
+                        shake = max(shake, 10f)
+                    }
+                    if (t.timer <= 0f || t.y > GROUND_Y + 40f) {
+                        t.state = 2
+                        t.timer = 0.55f
+                    }
+                }
+                else -> {
+                    t.timer -= dt
+                    t.x = moveToward(t.x, t.homeX + t.w * 0.5f, 900f * dt)
+                    t.y = moveToward(t.y, t.homeY, 900f * dt)
+                    t.rot = moveToward(t.rot, 0f, 720f * dt)
+                    if (t.timer <= 0f) {
+                        solids.add(RectX(t.homeX, t.homeY, t.w, t.h))
+                        burst(t.homeX + t.w * 0.5f, t.homeY, 10, world.accent)
+                        thrown.removeAt(i)
+                        continue
+                    }
+                }
+            }
+            i++
+        }
+    }
 
     fun update(dt: Float) {
         tick++
@@ -347,9 +581,12 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
             bossDeathTimer -= dt
             if (bossDeathTimer <= 0f) {
                 bossDeathTimer = 0f
-                if (!keyGiven) {
+                if (awaitingRush) {
+                    awaitingRush = false
+                    advanceRush()
+                } else if (!keyGiven && spec.kind == LevelKind.BOSS && !ctl.save.hasKey(spec.world)) {
                     keyGiven = true
-                    ctl.playAnimThen("key_w1") { completeLevel() }
+                    ctl.playAnimThen(Content.keyAnimKind(spec.world)) { completeLevel() }
                     return
                 }
             }
@@ -357,10 +594,12 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
 
         updatePlayer(dt)
         updateEnemies(dt)
+        updateThrown(dt)
         updateShots(dt)
         updateCoins(dt)
         updateParticles(dt)
         updateFx(dt)
+        drainAdds()
         val lookAhead = facing * 42f + clampf(pvx, -260f, 260f) * 0.18f
         camFocus += (px + lookAhead - camFocus) * min(1f, dt * 5.2f)
 
@@ -372,7 +611,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
                 msgTimer = 1.5f
                 msgColor = world.accent
                 hp = min(hpMax, hp + hpMax * 0.35f)
-                deadAtCheckpoint = enemies.filter { !it.alive }.map { it.index }.toSet()
+                deadAtCheckpoint = enemies.filter { !it.alive && it.index < spawns.size }.map { it.index }.toSet()
                 burst(px, py - 20f, 14, world.accent)
                 checkpointFxIdx = i
                 checkpointFxT = 0.001f
@@ -383,7 +622,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
 
         if (!completed && px > exitX - 24f) {
             val b = boss
-            val bossBlocks = b != null && !bossDead && spec.kind != LevelKind.NORMAL
+            val bossBlocks = b != null && b.alive && spec.kind != LevelKind.NORMAL
             if (!bossBlocks) completeLevel()
         }
 
@@ -391,19 +630,55 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         if (b != null && b.alive && b.active && px < arenaLockX) px = arenaLockX
     }
 
+    private fun drainAdds() {
+        if (pendingAdds.isEmpty()) return
+        for (e in pendingAdds) {
+            if (enemies.size < 40) enemies.add(e)
+        }
+        pendingAdds.clear()
+    }
+
+    private fun advanceRush() {
+        rushIdx++
+        if (rushIdx >= rush.size) {
+            completeLevel()
+            return
+        }
+        val kind = rush[rushIdx]
+        val mul = 0.85f + 0.08f * rushIdx
+        val e = Enemy(kind, 1400f, GROUND_Y, kind.hp * mul, kind.hp * mul, kind.dmg + spec.world + rushIdx, kind.coins, addIndex, 1400f, GROUND_Y)
+        addIndex++
+        e.active = true
+        e.dir = -1
+        e.timer = 1.6f
+        e.throwCd = 3f
+        enemies.add(e)
+        boss = e
+        bossDead = false
+        bossIntroT = 1f
+        shake = max(shake, 12f)
+        msg = kind.title()
+        msgTimer = 2.2f
+        msgColor = if (kind === EnemyKind.VESPER || kind === EnemyKind.FINAL) 0xFFFF5C7A else 0xFFFFB84D
+        addRing(e.x, e.y - kind.h * 0.5f, 24f, 200f, 0.6f, msgColor, 7f)
+    }
+
     private fun updatePlayer(dt: Float) {
         val affSpd = if (spec.world in ch.favoured) 1.08f else 1f
         var moveSpeed = ch.speed * affSpd
         if (inSprint) moveSpeed *= 1.55f
+        val icy = spec.world == 3 && pOnGround
+        if (icy) moveSpeed *= 1.14f
         var dirIn = 0
         if (inLeft) dirIn -= 1
         if (inRight) dirIn += 1
         if (stun <= 0f) {
+            val accel = if (icy) 1100f else 2600f
             if (dirIn != 0) {
-                pvx = moveToward(pvx, dirIn * moveSpeed, 2600f * dt)
+                pvx = moveToward(pvx, dirIn * moveSpeed, accel * dt)
                 if (atkTimer <= 0f) facing = dirIn
             } else {
-                pvx = moveToward(pvx, 0f, 3000f * dt)
+                pvx = moveToward(pvx, 0f, (if (icy) 620f else 3000f) * dt)
             }
         } else {
             pvx = moveToward(pvx, 0f, 700f * dt)
@@ -454,6 +729,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         val wasGround = pOnGround
         py += pvy * dt
         pOnGround = false
+        var onHazard = false
         for (sol in solids) {
             if (aabb(px, py, w, h, sol)) {
                 if (pvy > 0f) {
@@ -465,6 +741,13 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
                     pvy = 0f
                 }
             }
+        }
+        for (hz in hazards) {
+            if (px + w * 0.4f > hz.x && px - w * 0.4f < hz.x + hz.w && abs(py - hz.y) < 16f) onHazard = true
+        }
+        if (onHazard && invuln <= 0f) {
+            hurt(max(6, spec.dmg - 2), px - facing * 20f)
+            burst(px, GROUND_Y - 8f, 10, if (spec.world == 2) 0xFFFF7A3C else 0xFFB07CFF)
         }
         if (pOnGround) {
             if (!wasGround) {
@@ -500,8 +783,8 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
     }
 
     private fun doSwordHit() {
-        // LONG REACH multiplies the whole swing, hero and sword bonuses included.
-        val reach = (66f * ch.reachMul + equippedSword().world * 3f) * Content.reachMul(ctl.save)
+        val reach = (66f * ch.reachMul + equippedSword().world * 2f) * Content.reachMul(ctl.save) *
+            (if (usingMaster()) 1.18f else 1f)
         val left = if (facing > 0) px + 2f else px - 2f - reach
         val right = left + reach
         val top = py - 76f
@@ -541,7 +824,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
                 }
                 if (!e.kind.boss) {
                     e.vx = facing * 300f * ch.knockbackMul
-                    if (e.kind == EnemyKind.WRAITH) e.vy = -80f
+                    if (e.kind.ai == Ai.FLYER) e.vy = -80f
                 } else {
                     e.vx += facing * 34f
                 }
@@ -563,7 +846,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         ctl.save.totalKills++
         burst(e.x, e.y - e.kind.h * 0.5f, 18, world.accent)
         corpses.add(Corpse(e.kind, e.x, e.y, e.dir, e.phase, 0.42f, 0.42f, world.stone, world.accent))
-        while (corpses.size > 12) corpses.removeAt(0)
+        while (corpses.size > 14) corpses.removeAt(0)
         addRing(
             e.x, e.y - e.kind.h * 0.5f, 8f, if (e.kind.boss) 130f else 46f,
             if (e.kind.boss) 0.5f else 0.3f, world.accent, if (e.kind.boss) 7f else 3.5f
@@ -578,26 +861,34 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         if (ch.lifesteal > 0f) hp = min(hpMax, hp + ch.lifesteal)
         if (e.kind.boss) {
             bossDead = true
-            bossDeathTimer = if (e.kind == EnemyKind.COLOSSUS) 1.1f else 0.7f
             shake = 16f
             hitFlash = 0.5f
             burst(e.x, e.y - e.kind.h * 0.5f, 36, 0xFF9FF7EA)
-            if (e.kind != EnemyKind.COLOSSUS) {
-                msg = bossName(e.kind) + " DEFEATED"
-                msgTimer = 2.2f
-                msgColor = 0xFFFFB84D
+            msg = e.kind.title() + " DEFEATED"
+            msgTimer = 2.2f
+            msgColor = 0xFFFFB84D
+            if (spec.kind == LevelKind.FINAL) {
+                if (rushIdx < rush.size - 1) {
+                    awaitingRush = true
+                    bossDeathTimer = 1.5f
+                } else {
+                    bossDeathTimer = 1.2f
+                }
+            } else if (spec.kind == LevelKind.BOSS) {
+                bossDeathTimer = 1.1f
+            } else {
+                bossDeathTimer = 0.8f
+            }
+            for (o in enemies) {
+                if (o !== e && o.alive && !o.kind.boss) {
+                    o.alive = false
+                    burst(o.x, o.y - o.kind.h * 0.5f, 6, world.accent)
+                }
             }
         }
     }
 
-    private fun solidAt(x: Float, y: Float): Boolean {
-        for (s in solids) {
-            if (x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.h) return true
-        }
-        return false
-    }
-
-    private fun moveEnemy(e: Enemy, dt: Float) {
+    fun moveEnemy(e: Enemy, dt: Float) {
         e.vy += 1500f * dt
         if (e.vy > 1100f) e.vy = 1100f
         val w = e.kind.w
@@ -616,6 +907,8 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
             if (e.x < arenaLockX + w * 0.5f) e.x = arenaLockX + w * 0.5f
             if (e.x > levelW - w * 0.5f) e.x = levelW - w * 0.5f
         }
+        if (e.x < w * 0.5f) e.x = w * 0.5f
+        if (e.x > levelW - w * 0.5f) e.x = levelW - w * 0.5f
         e.y += e.vy * dt
         e.onGround = false
         for (sol in solids) {
@@ -630,16 +923,19 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
                 }
             }
         }
-        if (e.kind != EnemyKind.WRAITH && e.y > 640f) e.alive = false
+        if (e.kind.ai != Ai.FLYER && e.kind.ai != Ai.CASTER && e.y > 640f) e.alive = false
     }
 
     private fun updateEnemies(dt: Float) {
-        for (e in enemies) {
+        var i = 0
+        while (i < enemies.size) {
+            val e = enemies[i]
+            i++
             if (!e.alive) continue
             if (!e.active) {
                 if (e.kind.boss && px > bossTriggerX) {
                     e.active = true
-                    msg = bossName(e.kind)
+                    msg = e.kind.title()
                     msgTimer = 2.0f
                     msgColor = 0xFFFF5C7A
                     shake = max(shake, 9f)
@@ -652,6 +948,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
             }
             if (e.flash > 0f) e.flash -= dt
             if (e.hitT > 0f) e.hitT = max(0f, e.hitT - dt)
+            if (e.introT > 0f) e.introT = max(0f, e.introT - dt)
             e.walkT += dt
             if (e.vuln > 0f) e.vuln -= dt
             if (e.burn > 0f) {
@@ -667,14 +964,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
                     }
                 }
             }
-            when (e.kind) {
-                EnemyKind.SLIME -> updateSlime(e, dt)
-                EnemyKind.BONE -> updateBone(e, dt)
-                EnemyKind.WRAITH -> updateWraith(e, dt)
-                EnemyKind.WARDEN -> updateWarden(e, dt)
-                EnemyKind.HOUND -> updateHound(e, dt)
-                EnemyKind.COLOSSUS -> updateColossus(e, dt)
-            }
+            stepEnemy(this, e, dt)
             if (e.alive) {
                 val cy = e.y - e.kind.h * 0.5f
                 if (abs(px - e.x) < (e.kind.w * 0.7f + 28f) * 0.5f && abs((py - 22f) - cy) < (e.kind.h * 0.8f + 44f) * 0.5f) {
@@ -684,250 +974,41 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         }
     }
 
-    private fun updateSlime(e: Enemy, dt: Float) {
-        if (e.onGround) {
-            if (e.hitWall) e.dir = -e.dir
-            if (!solidAt(e.x + e.dir * (e.kind.w * 0.5f + 6f), e.y + 6f)) e.dir = -e.dir
-            e.vx = e.dir * e.kind.speed
-            e.timer -= dt
-            if (e.timer <= 0f) {
-                e.timer = 1.4f
-                e.vy = -300f
-                e.onGround = false
-            }
-        }
-        moveEnemy(e, dt)
-    }
-
-    private fun updateBone(e: Enemy, dt: Float) {
-        if (e.onGround) {
-            if (abs(px - e.x) < 260f) e.dir = if (px > e.x) 1 else -1
-            if (e.hitWall) e.dir = -e.dir
-            if (!solidAt(e.x + e.dir * (e.kind.w * 0.5f + 6f), e.y + 6f)) e.dir = -e.dir
-            e.vx = e.dir * e.kind.speed
-        }
-        moveEnemy(e, dt)
-    }
-
-    private fun updateWraith(e: Enemy, dt: Float) {
-        e.timer += dt
-        e.x = e.homeX + sin(e.timer * 1.3f + e.index) * 55f
-        e.y = e.homeY + sin(e.timer * 2.1f + e.index) * 18f
-        e.vx = 0f
-        e.vy = 0f
-        e.shootCd -= dt
-        if (e.shootCd <= 0f && abs(px - e.x) < 560f) {
-            e.shootCd = 2.4f
-            val a = ang((py - 26f) - e.y, px - e.x)
-            val sp = 190f + spec.num * 6f
-            shots.add(Shot(e.x, e.y - 10f, cos(a) * sp, sin(a) * sp, 9f, max(4, spec.dmg - 2)))
-            burst(e.x, e.y - 10f, 4, 0xFF9FF7EA)
-        }
-    }
-
-    private fun updateWarden(e: Enemy, dt: Float) {
-        if (e.state == 0) {
-            e.dir = if (px > e.x) 1 else -1
-            e.vx = e.dir * (if (e.vuln > 0f) 20f else e.kind.speed)
-            e.timer -= dt
-            if (e.onGround && e.timer <= 0f) {
-                e.actionCount++
-                if (abs(px - e.x) < 210f) {
-                    e.state = 1
-                    e.timer = 0.55f
-                    e.vx = 0f
-                } else {
-                    e.state = 2
-                    e.timer = 0.85f
-                }
-            }
-        } else if (e.state == 1) {
-            e.vx = 0f
-            e.timer -= dt
-            if (e.timer <= 0f) {
-                shots.add(Shot(e.x - 30f, GROUND_Y - 16f, -260f, 0f, 16f, e.dmg, 2.2f, true))
-                shots.add(Shot(e.x + 30f, GROUND_Y - 16f, 260f, 0f, 16f, e.dmg, 2.2f, true))
-                shake = max(shake, 12f)
-                burst(e.x, GROUND_Y, 22, 0xFF59F2DE)
-                addRing(e.x, GROUND_Y - 4f, 14f, 130f, 0.34f, 0xFF59F2DE, 5f)
-                e.vuln = 1.5f
-                e.state = 4
-                e.timer = 1.3f
-            }
-        } else if (e.state == 2) {
-            e.vx = e.dir * 310f
-            e.timer -= dt
-            if (e.timer <= 0f || e.hitWall) {
-                e.state = 4
-                e.timer = 0.9f
-                e.vx = 0f
-            }
-        } else {
-            e.vx = moveToward(e.vx, 0f, 1200f * dt)
-            e.timer -= dt
-            if (e.timer <= 0f) {
-                e.state = 0
-                e.timer = 2.0f
-            }
-        }
-        moveEnemy(e, dt)
-    }
-
-    private fun updateHound(e: Enemy, dt: Float) {
-        if (e.state == 0) {
-            e.dir = if (px > e.x) 1 else -1
-            e.vx = e.dir * e.kind.speed * (if (e.vuln > 0f) 0.3f else 1f)
-            e.timer -= dt
-            if (e.timer <= 0f && e.onGround && abs(px - e.x) < 520f) {
-                e.state = 1
-                e.timer = 0.32f
-                e.vx = 0f
-            }
-        } else if (e.state == 1) {
-            e.vx = 0f
-            e.timer -= dt
-            if (e.timer <= 0f) {
-                e.state = 2
-                e.dir = if (px > e.x) 1 else -1
-                val dx = clampf((px - e.x) * 1.1f, -260f, 260f)
-                e.vx = dx * 1.15f
-                e.vy = -520f
-                e.onGround = false
-            }
-        } else if (e.state == 2) {
-            if (e.onGround) {
-                e.state = 4
-                e.timer = 0.7f
-                e.vx = 0f
-                shake = max(shake, 5f)
-                burst(e.x, GROUND_Y, 8, world.accent)
-                addRing(e.x, GROUND_Y - 4f, 10f, 86f, 0.3f, world.accent, 4f)
-            }
-        } else {
-            e.vx = moveToward(e.vx, 0f, 1500f * dt)
-            e.timer -= dt
-            if (e.timer <= 0f) {
-                e.state = 0
-                e.timer = 1.5f
-            }
-        }
-        moveEnemy(e, dt)
-    }
-
-    private fun updateColossus(e: Enemy, dt: Float) {
-        val enraged = e.hp < e.maxHp * 0.5f
-        if (enraged && e.phase == 0) {
-            e.phase = 1
-            msg = "THE COLOSSUS RAGES"
-            msgTimer = 1.8f
-            msgColor = 0xFFFF5C7A
-            shake = max(shake, 12f)
-            burst(e.x, e.y - e.kind.h * 0.5f, 26, 0xFFFF5C7A)
-            bossPhaseT = 1f
-            addRing(e.x, e.y - e.kind.h * 0.5f, 24f, 210f, 0.65f, 0xFFFF5C7A, 8f)
-        }
-        val spd = e.kind.speed * (if (enraged) 1.5f else 1f)
-        if (e.state == 0) {
-            e.dir = if (px > e.x) 1 else -1
-            e.vx = e.dir * spd
-            e.timer -= dt
-            if (e.timer <= 0f && e.onGround) {
-                val gap = abs(px - e.x)
-                e.actionCount++
-                if (gap > 300f) {
-                    e.state = 2
-                    e.timer = 0.75f
-                } else if (e.actionCount % 2 == 0) {
-                    e.state = 3
-                    e.timer = 0.45f
-                    e.vx = 0f
-                } else {
-                    e.state = 1
-                    e.timer = 0.5f
-                    e.vx = 0f
-                    e.slamCount = if (enraged) 2 else 1
-                }
-            }
-        } else if (e.state == 1) {
-            e.vx = 0f
-            e.timer -= dt
-            if (e.timer <= 0f) {
-                e.vy = -470f
-                e.vx = clampf((px - e.x) * 0.5f, -120f, 120f)
-                e.onGround = false
-                e.state = 5
-            }
-        } else if (e.state == 5) {
-            if (e.onGround) {
-                shots.add(Shot(e.x - 40f, GROUND_Y - 16f, -280f, 0f, 18f, e.dmg, 2.4f, true))
-                shots.add(Shot(e.x + 40f, GROUND_Y - 16f, 280f, 0f, 18f, e.dmg, 2.4f, true))
-                shake = max(shake, 15f)
-                burst(e.x, GROUND_Y, 30, 0xFFFFB84D)
-                addRing(e.x, GROUND_Y - 4f, 18f, 190f, 0.44f, 0xFFFFB84D, 7f)
-                e.slamCount--
-                if (e.slamCount > 0) {
-                    e.state = 1
-                    e.timer = 0.35f
-                    e.vx = 0f
-                } else {
-                    e.vuln = if (enraged) 1.7f else 2.1f
-                    e.state = 4
-                    e.timer = 1.2f
-                    e.vx = 0f
-                }
-            }
-        } else if (e.state == 2) {
-            e.vx = e.dir * (if (enraged) 330f else 250f)
-            e.timer -= dt
-            if (e.timer <= 0f || e.hitWall) {
-                e.state = 4
-                e.timer = 0.9f
-                e.vx = 0f
-            }
-        } else if (e.state == 3) {
-            e.vx = 0f
-            e.timer -= dt
-            if (e.timer <= 0f) {
-                val n = if (enraged) 5 else 3
-                val baseA = ang((py - 24f) - (e.y - 74f), px - e.x)
-                for (i in 0 until n) {
-                    val a = baseA + (i - (n - 1) / 2f) * 0.22f
-                    shots.add(Shot(e.x, e.y - 74f, cos(a) * 210f, sin(a) * 210f, 11f, max(5, e.dmg - 3)))
-                }
-                burst(e.x, e.y - 74f, 12, 0xFFFF5C7A)
-                e.state = 4
-                e.timer = 0.85f
-            }
-        } else {
-            e.vx = moveToward(e.vx, 0f, 1400f * dt)
-            e.timer -= dt
-            if (e.timer <= 0f) {
-                e.state = 0
-                e.timer = if (enraged) 1.1f else 1.8f
-            }
-        }
-        moveEnemy(e, dt)
-    }
-
     private fun updateShots(dt: Float) {
         var i = 0
         while (i < shots.size) {
             val s = shots[i]
             s.life -= dt
-            s.x += s.vx * dt
-            if (!s.ground) s.y += s.vy * dt
-            var dead = s.life <= 0f || s.x < -40f || s.x > levelW + 40f
-            if (!dead && !s.ground) {
-                for (sol in solids) {
-                    if (s.x > sol.x && s.x < sol.x + sol.w && s.y > sol.y && s.y < sol.y + sol.h) {
-                        dead = true
-                        break
+            var dead = s.life <= 0f
+            if (s.kind == 2) {
+                s.y += s.vy * dt
+                if (s.y > GROUND_Y + 6f) {
+                    dead = true
+                    burst(s.x, GROUND_Y - 6f, 8, if (spec.world == 3) 0xFFB5ECFF else 0xFFFF7A3C)
+                }
+            } else {
+                s.x += s.vx * dt
+                if (!s.ground) s.y += s.vy * dt
+                if (s.x < -40f || s.x > levelW + 40f) dead = true
+                if (!dead && !s.ground) {
+                    for (sol in solids) {
+                        if (s.x > sol.x && s.x < sol.x + sol.w && s.y > sol.y && s.y < sol.y + sol.h) {
+                            dead = true
+                            break
+                        }
                     }
                 }
             }
-            if (!dead && abs(s.x - px) < s.r + 14f && abs(s.y - (py - 22f)) < s.r + 22f) {
-                hurt(s.dmg, s.x)
-                dead = true
+            if (!dead) {
+                val hit = if (s.kind == 2) {
+                    abs(s.x - px) < s.r + 14f && s.y > py - 96f && s.y < py + 10f
+                } else {
+                    abs(s.x - px) < s.r + 14f && abs(s.y - (py - 22f)) < s.r + 22f
+                }
+                if (hit) {
+                    hurt(s.dmg, s.x)
+                    dead = true
+                }
             }
             if (dead) shots.removeAt(i) else i++
         }
@@ -936,37 +1017,37 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
     private fun updateCoins(dt: Float) {
         var i = 0
         while (i < coins.size) {
-            val c = coins[i]
-            c.age += dt
-            val dx = px - c.x
-            val dy = (py - 24f) - c.y
+            val coin = coins[i]
+            coin.age += dt
+            val dx = px - coin.x
+            val dy = (py - 24f) - coin.y
             val d = sqrt(dx * dx + dy * dy)
-            if (d < 150f && c.age > 0.25f) {
+            if (d < 150f && coin.age > 0.25f) {
                 val pull = 620f * dt
-                c.vx = moveToward(c.vx, dx / max(d, 1f) * 430f, pull)
-                c.vy = moveToward(c.vy, dy / max(d, 1f) * 430f, pull)
-                c.x += c.vx * dt
-                c.y += c.vy * dt
+                coin.vx = moveToward(coin.vx, dx / max(d, 1f) * 430f, pull)
+                coin.vy = moveToward(coin.vy, dy / max(d, 1f) * 430f, pull)
+                coin.x += coin.vx * dt
+                coin.y += coin.vy * dt
             } else {
-                c.vy += 1100f * dt
-                c.x += c.vx * dt
-                c.y += c.vy * dt
-                if (c.y > GROUND_Y - 8f) {
-                    c.y = GROUND_Y - 8f
-                    c.vy = -c.vy * 0.35f
-                    c.vx *= 0.7f
+                coin.vy += 1100f * dt
+                coin.x += coin.vx * dt
+                coin.y += coin.vy * dt
+                if (coin.y > GROUND_Y - 8f) {
+                    coin.y = GROUND_Y - 8f
+                    coin.vy = -coin.vy * 0.35f
+                    coin.vx *= 0.7f
                 }
             }
             if (d < 26f) {
-                coinsRun += c.value
-                ctl.save.coins += c.value
-                burst(c.x, c.y, 3, 0xFFFFD54A)
-                coinFlies.add(CoinFly(c.x, c.y, 0f))
+                coinsRun += coin.value
+                ctl.save.coins += coin.value
+                burst(coin.x, coin.y, 3, 0xFFFFD54A)
+                coinFlies.add(CoinFly(coin.x, coin.y, 0f))
                 while (coinFlies.size > 16) coinFlies.removeAt(0)
                 coins.removeAt(i)
                 continue
             }
-            if (c.age > 16f || c.y > 720f) {
+            if (coin.age > 16f || coin.y > 720f) {
                 coins.removeAt(i)
                 continue
             }
@@ -996,9 +1077,9 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         }
         i = 0
         while (i < corpses.size) {
-            val c = corpses[i]
-            c.life -= dt
-            if (c.life <= 0f) corpses.removeAt(i) else i++
+            val cc = corpses[i]
+            cc.life -= dt
+            if (cc.life <= 0f) corpses.removeAt(i) else i++
         }
     }
 
@@ -1068,10 +1149,20 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         stun = 0f
         shots.clear()
         coins.clear()
+        pendingAdds.clear()
         bossDead = false
         bossDeathTimer = 0f
+        awaitingRush = false
         keyGiven = false
+        if (spec.kind == LevelKind.FINAL) {
+            deadAtCheckpoint = emptySet()
+            rushIdx = 0
+        }
         spawnEnemies()
+        if (spec.kind == LevelKind.FINAL) {
+            boss = enemies.firstOrNull { it.kind.boss }
+            boss?.active = true
+        }
         state = GameState.PLAY
         jumpQueued = false
         atkTimer = 0f
@@ -1102,6 +1193,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         coinsRun = 0
         bossDead = false
         bossDeathTimer = 0f
+        awaitingRush = false
         keyGiven = false
         completed = false
         questDoneLine = ""
@@ -1109,6 +1201,10 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         shots.clear()
         coins.clear()
         particles.clear()
+        pendingAdds.clear()
+        thrown.clear()
+        addIndex = 0
+        if (spec.kind == LevelKind.FINAL) rushIdx = 0
         spawnEnemies()
         hp = hpMax
         px = 130f
@@ -1130,10 +1226,23 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         completed = true
         val s = ctl.save
         s.completed.add(spec.id)
-        if (spec.id == s.unlockedLevel && spec.id < 50) s.unlockedLevel = spec.id + 1
-        if (spec.kind == LevelKind.BOSS && (s.keysMask and (1 shl spec.world)) == 0) {
+        if (spec.id < 50 && spec.id == s.unlockedLevel) s.unlockedLevel = spec.id + 1
+        if (spec.kind == LevelKind.BOSS && spec.num == 10 && spec.id < 60 && !s.hasKey(spec.world)) {
             s.keysMask = s.keysMask or (1 shl spec.world)
-            s.keys += 1
+            s.keys = s.keyCount()
+            keysGot = 1
+            if (ctl.grantSwordForWorld(spec.world)) swordGot = Content.swordForWorld(spec.world).id
+        }
+        if (spec.id == Content.FINAL_ID && !s.finalCleared) {
+            s.finalCleared = true
+            s.endingPending = true
+            ctl.grantMasterSword()
+        }
+        if (spec.id == Content.ENDLESS_ID) {
+            s.endlessDepth = s.endlessDepth + 1
+        }
+        if (spec.id == 35 && !s.betrayalSeen) {
+            s.betrayalPending = true
         }
         val prev = s.bestTimes[spec.id]
         if (prev == null || time < prev) s.bestTimes[spec.id] = time
@@ -1157,7 +1266,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
                     s.coins += q.rewardCoins
                     s.bonusHp += q.rewardHp
                     s.bonusDmg += q.rewardDmg
-                    if (q.relic != null) s.relics.add(q.relic)
+                    if (q.relic != null && s.relics.size < 5) s.relics.add(q.relic)
                     if (q.id == "mythic") {
                         s.mythicReady = false
                         s.mythicAt = s.loginCount
