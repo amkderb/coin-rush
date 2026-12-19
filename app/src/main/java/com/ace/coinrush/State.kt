@@ -192,10 +192,16 @@ class AppController(val ctx: Context) {
     // The Master Sword is forged, not awarded: MERGE appears once all five blades are held.
     fun mergeMasterSword(): Boolean {
         if (!save.hasAllSwords() || save.masterSword) return false
-        save.masterEnchanted = Content.allTracksMaxed(save)
+        save.masterEnchanted = Swords.allTracksMaxed(save)
         save.masterSword = true
         save.activeSword = -1
         touch()
         return true
+    }
+
+    // Kept so older callers stay harmless: clearing the final gate no longer hands out
+    // the Master Sword, the merge does.
+    fun grantMasterSword() {
+        if (save.hasAllSwords()) mergeMasterSword()
     }
 }
