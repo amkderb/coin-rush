@@ -206,11 +206,11 @@ fun LoreScreen(ctl: AppController) {
 fun BestiaryScreen(ctl: AppController) {
     val v = ctl.version
     val save = ctl.save
-    val seen = EnemyKind.all.count { save.seenEnemies.contains(it.name) }
+    val seen = EnemyKind.all.count { save.seenEnemies.contains(it.key()) }
     SubScreenFrame("BESTIARY  " + seen + "/" + EnemyKind.all.size, Color(0xFFFF7A3C), { ctl.go(Screen.MENU) }) {
         for (k in EnemyKind.all) {
-            val open = save.seenEnemies.contains(k.name)
-            val nm = if (k.title().isNotEmpty()) k.title() else k.name.replace('_', ' ')
+            val open = save.seenEnemies.contains(k.key())
+            val nm = if (k.title().isNotEmpty()) k.title() else k.key().replace('_', ' ')
             Box(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
                     .background(if (open) Color(0xDD0B1519) else Color(0x88081013))

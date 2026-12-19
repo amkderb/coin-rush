@@ -71,7 +71,7 @@ class AppController(val ctx: Context) {
         val fresh = Achievements.newlyUnlocked(save)
         if (fresh.isEmpty()) return
         for (a in fresh) save.unlockedAch.add(a.id)
-        achToast = fresh.joinToString("  ·  ") { a.name }
+        achToast = fresh.joinToString("  ·  ") { it.name }
         achToastT++
         touch()
     }

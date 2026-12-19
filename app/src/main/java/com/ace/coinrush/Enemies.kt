@@ -47,6 +47,41 @@ class EnemyKind(
         else -> ""
     }
 
+    fun key(): String = when (this) {
+        SLIME -> "SLIME"
+        BONE -> "BONE"
+        WRAITH -> "WRAITH"
+        WARDEN -> "WARDEN"
+        HOUND -> "HOUND"
+        COLOSSUS -> "COLOSSUS"
+        VINE -> "VINE"
+        BOG -> "BOG"
+        BEAST -> "BEAST"
+        ROOT_WARDEN -> "ROOT_WARDEN"
+        MARSH_HYDRA -> "MARSH_HYDRA"
+        DROWNED_OVERLORD -> "DROWNED_OVERLORD"
+        IMP -> "IMP"
+        MAGMA_HOUND -> "MAGMA_HOUND"
+        ASH_ARCHER -> "ASH_ARCHER"
+        EMBER_GOLEM -> "EMBER_GOLEM"
+        TWIN_ASH -> "TWIN_ASH"
+        MAGMA_TYRANT -> "MAGMA_TYRANT"
+        FROST -> "FROST"
+        ICE_GOLEM -> "ICE_GOLEM"
+        SNOW_STALKER -> "SNOW_STALKER"
+        GLACIAL_SENTINEL -> "GLACIAL_SENTINEL"
+        FROZEN_TWIN -> "FROZEN_TWIN"
+        WINTER_SOVEREIGN -> "WINTER_SOVEREIGN"
+        SHADOW_KNIGHT -> "SHADOW_KNIGHT"
+        VOID_CASTER -> "VOID_CASTER"
+        NIGHT_HOUND -> "NIGHT_HOUND"
+        SHADOW_CHAMPION -> "SHADOW_CHAMPION"
+        CITADEL_KEEPER -> "CITADEL_KEEPER"
+        SHADOW_WARLORD -> "SHADOW_WARLORD"
+        VESPER -> "VESPER"
+        else -> "FINAL"
+    }
+
     fun isWorldBoss(): Boolean = this === COLOSSUS || this === DROWNED_OVERLORD || this === MAGMA_TYRANT ||
         this === WINTER_SOVEREIGN || this === SHADOW_WARLORD
 

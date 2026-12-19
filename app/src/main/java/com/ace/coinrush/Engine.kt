@@ -1157,8 +1157,8 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
                     continue
                 }
             }
-            if (!ctl.save.seenEnemies.contains(e.kind.name)) {
-                ctl.save.seenEnemies.add(e.kind.name)
+            if (!ctl.save.seenEnemies.contains(e.kind.key())) {
+                ctl.save.seenEnemies.add(e.kind.key())
                 ctl.touch()
             }
             if (e.stunT > 0f) e.stunT = max(0f, e.stunT - dt)
