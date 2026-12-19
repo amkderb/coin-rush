@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -68,16 +69,28 @@ fun GameScreen(ctl: AppController) {
         onDispose { Sound.stopMusic() }
     }
     var showQuest by remember { mutableStateOf(false) }
+    val version = ctl.version
     val fxCache = remember(eng) { RenderCache() }
-    val btnS = ctl.save.btnScale
+    val btnS = remember(eng, version) { ctl.save.btnScale }
     val bandH = (72f * maxOf(1f, btnS)).dp
     Box(Modifier.fillMaxSize().background(Color(0xFF05090C))) {
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 Canvas(Modifier.fillMaxSize()) {
-                    drawGame(eng, fxCache)
-                    drawEnemyBars(eng)
-                    drawHudBig(eng, fxCache)
+                    // These snapshot reads MUST stay inside the draw scope. eng.tick is bumped
+                    // every frame by the game loop above, so reading it here invalidates the
+                    // canvas and repaints each tick. Removing them freezes the game (the 2.2 bug).
+                    val frameTick = eng.tick
+                    val gameState = eng.state
+                    if (frameTick >= 0) {
+                        when (gameState) {
+                            GameState.PLAY, GameState.PAUSED, GameState.DEAD, GameState.CLEARED -> {
+                                drawGame(eng, fxCache)
+                                drawEnemyBars(eng)
+                                drawHudBig(eng, fxCache)
+                            }
+                        }
+                    }
                 }
                 Box(Modifier.align(Alignment.TopCenter).padding(top = 6.dp)) {
                     StarButton { showQuest = !showQuest }
@@ -114,7 +127,8 @@ fun GameScreen(ctl: AppController) {
 
 @Composable
 fun TutorialHint(ctl: AppController, eng: GameEngine, modifier: Modifier = Modifier) {
-    val step = eng.tutorialStep
+    // tutorialStep is a plain var on the engine; observe it through tick so the card advances.
+    val step by remember(eng) { derivedStateOf { if (eng.tick >= 0) eng.tutorialStep else 0 } }
     val title = when (step) {
         0 -> "MOVE"
         1 -> "JUMP"
