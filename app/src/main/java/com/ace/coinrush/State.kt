@@ -21,6 +21,7 @@ class AppController(val ctx: Context) {
     var onAnimDone: () -> Unit = {}
     var engine: GameEngine? = null
     var mapWorld by mutableIntStateOf(-1)
+    var charFrom: Screen = Screen.MENU
     val mapScroll = ScrollState(0)
     val pathScroll = ScrollState(0)
 
@@ -62,27 +63,36 @@ class AppController(val ctx: Context) {
         save.lastLevel = id
         touch()
         engine = GameEngine(this, spec)
-        var step: () -> Unit = { screen = Screen.GAME }
         val lines = Content.introText(id, save)
+        val anims = ArrayList<String>()
+        val anim = Content.introAnim(id, save)
+        if (anim != null) {
+            if (anim.startsWith("w") && anim.endsWith("_intro")) save.seenIntros.add(spec.world)
+            if (anim.startsWith("boss_w")) save.seenBossIntros.add(spec.world)
+            if (anim == "w1_intro") save.seenIntro = true
+            anims.add(anim)
+        }
+        if (spec.world in 0..4 && spec.num == 1 && spec.id < 60 && spec.world !in save.seenSwordCuts) {
+            save.seenSwordCuts.add(spec.world)
+            anims.add(swordAnimKind(spec.world))
+        }
+        touch()
+        var step: () -> Unit = { screen = Screen.GAME }
+        for (k in anims.indices.reversed()) {
+            val kind = anims[k]
+            val after = step
+            step = {
+                animKind = kind
+                onAnimDone = after
+                screen = Screen.ANIM
+            }
+        }
         if (lines.isNotEmpty()) {
             val after = step
             step = {
                 script = lines
                 onScriptDone = after
                 screen = Screen.TEXT
-            }
-        }
-        val anim = Content.introAnim(id, save)
-        if (anim != null) {
-            if (anim.startsWith("w") && anim.endsWith("_intro")) save.seenIntros.add(spec.world)
-            if (anim.startsWith("boss_w")) save.seenBossIntros.add(spec.world)
-            if (anim == "w1_intro") save.seenIntro = true
-            touch()
-            val after = step
-            step = {
-                animKind = anim
-                onAnimDone = after
-                screen = Screen.ANIM
             }
         }
         step()
@@ -139,6 +149,38 @@ class AppController(val ctx: Context) {
         save.swords.add(SwordInst(sw.id, 0))
         save.activeSword = save.swords.size - 1
         return true
+    }
+
+    fun grantRelic(name: String): Boolean {
+        val canon = Relics.canonicalRelicName(name) ?: return false
+        if (save.relics.any { Relics.canonicalRelicName(it) == canon }) return false
+        if (save.relics.size >= 5) return false
+        save.relics.add(canon)
+        if (save.equippedRelic.isEmpty() || Relics.bySaveName(save.equippedRelic) == null) save.equippedRelic = canon
+        touch()
+        return true
+    }
+
+    fun claimQuestReward(): String {
+        val id = save.claimQuest
+        if (id.isEmpty()) return ""
+        val q = Content.questById(id)
+        if (q == null) {
+            save.claimQuest = ""
+            touch()
+            return ""
+        }
+        save.coins += q.rewardCoins
+        save.bonusHp += q.rewardHp
+        save.bonusDmg += q.rewardDmg
+        if (q.relic != null) grantRelic(q.relic)
+        if (q.id == "mythic") {
+            save.mythicReady = false
+            save.mythicAt = save.loginCount
+        }
+        save.claimQuest = ""
+        touch()
+        return q.rewardLine
     }
 
     fun grantMasterSword() {

@@ -123,6 +123,7 @@ fun animDuration(kind: String): Float = when {
     kind == "ending" -> 15f
     kind.startsWith("boss_w") -> 7f
     kind.startsWith("key_w") -> 5.6f
+    kind.startsWith("sword_w") -> 8.2f
     kind.endsWith("_intro") -> 10f
     else -> 8f
 }
@@ -172,6 +173,7 @@ private fun DrawScope.drawAnimScene(kind: String, t: Float, dur: Float) {
             kind == "ending" -> sceneEnding(t, viewW)
             kind.startsWith("boss_w") -> sceneBossIntroFor(t, viewW, worldOfKind(kind))
             kind.startsWith("key_w") -> sceneKeyFor(t, viewW, worldOfKind(kind))
+            kind.startsWith("sword_w") -> sceneSwordFor(t, viewW, worldOfKind(kind))
             kind.endsWith("_intro") -> sceneWorldIntro(t, viewW, worldOfKind(kind))
             else -> sceneWorldIntro(t, viewW, 0)
         }

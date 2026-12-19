@@ -1,0 +1,580 @@
+package com.ace.coinrush
+
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+
+@Composable
+fun InventoryScreen(ctl: AppController) {
+    val v = ctl.version
+    val save = ctl.save
+    var discardIdx by remember { mutableIntStateOf(-1) }
+    val route = Content.masterRoute(save)
+    val routeColor = when (route) {
+        Content.MasterRoute.LOST -> Color(0xFFFF7A8A)
+        Content.MasterRoute.NORMAL -> Color(0xFF57E389)
+        Content.MasterRoute.ENCHANTED -> Color(0xFFFFE08A)
+        else -> Color(0xFF8FA3A8)
+    }
+    Box(Modifier.fillMaxSize()) {
+        AmbientBackdrop(Color(0xFF0A0C10), Color(0xFF171D26), Color(0xFFFFB84D), 16)
+        Column(Modifier.fillMaxSize().padding(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("INVENTORY", color = Color(0xFFF2FBFA), fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+                Spacer(Modifier.width(12.dp))
+                Text("5 SWORD SLOTS - 5 RELIC SLOTS", color = Color(0xFF7E9296), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.weight(1f))
+                Text(Content.masterRouteLine(save), color = routeColor, fontSize = 10.sp, maxLines = 1)
+                Spacer(Modifier.width(12.dp))
+                Text("Coins " + save.coins, color = Color(0xFFFFE08A), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.weight(1f).fillMaxWidth()) {
+                val ch = Content.char(save.character)
+                val eqSw = equippedSwordOf(save)
+                Column(Modifier.weight(0.30f).fillMaxHeight()) {
+                    HeroPreviewCard(save, ch, eqSw)
+                }
+                Spacer(Modifier.width(8.dp))
+                Column(
+                    Modifier.weight(0.40f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    for (i in 0 until 5) {
+                        val inst = save.swords.getOrNull(i)
+                        if (inst != null) {
+                            InvSwordCard(ctl, inst.id, i, i == save.activeSword && save.activeSword >= 0, save.swords.size > 1 && i != save.activeSword) {
+                                discardIdx = i
+                            }
+                        } else {
+                            EmptyInvSlot(
+                                "World " + Content.world(i).roman + " sword - " + Content.world(i).name,
+                                "Beat that world's boss to claim it"
+                            )
+                        }
+                    }
+                    if (save.masterSword) {
+                        InvSwordCard(ctl, "master", -1, save.activeSword < 0, false) {}
+                    } else {
+                        EmptyInvSlot("Master Sword", if (route == Content.MasterRoute.LOST) "Forfeited - a blade was thrown away" else "Clear the final gate with every blade kept")
+                    }
+                }
+                Spacer(Modifier.width(8.dp))
+                Column(
+                    Modifier.weight(0.30f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    for (i in 0 until 5) {
+                        val rel = save.relics.getOrNull(i)
+                        if (rel != null) {
+                            RelicSlotCard(ctl, rel, save.equippedRelic == rel, i)
+                        } else {
+                            EmptyInvSlot("Relic slot " + (i + 1), "Bosses, secret trials and legendary quests drop relics")
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                NeonButton("BACK", Color(0xFF9FB2B6), { ctl.go(Screen.WORLDS) }, fontSize = 12.sp)
+                NeonButton("HUB", Color(0xFFB07CFF), { ctl.go(Screen.HUB) }, fontSize = 12.sp)
+                NeonButton("MENU", Color(0xFF9FB2B6), { ctl.go(Screen.MENU) }, fontSize = 12.sp)
+                NeonButton("SHOP", Color(0xFFFFB84D), { ctl.go(Screen.SHOP) }, fontSize = 12.sp)
+                Spacer(Modifier.weight(1f))
+                val eqRel = Relics.bySaveName(save.equippedRelic)
+                Text(
+                    if (eqRel != null) "Relic: " + eqRel.name + " - " + eqRel.desc else "No relic equipped",
+                    color = if (eqRel != null) c(eqRel.color) else Color(0xFF7E9296), fontSize = 11.sp, fontWeight = FontWeight.Bold
+                )
+            }
+        }
+        if (discardIdx in save.swords.indices) {
+            DiscardConfirm(ctl, discardIdx) { discardIdx = -1 }
+        }
+    }
+}
+
+private fun equippedSwordOf(save: SaveData): SwordSpec {
+    if (save.activeSword < 0 && save.masterSword) return Content.sword("master")
+    val inst = save.swords.getOrNull(save.activeSword) ?: save.swords.firstOrNull()
+    return Content.sword(inst?.id ?: "ashen")
+}
+
+@Composable
+fun HeroPreviewCard(save: SaveData, ch: CharSpec, sw: SwordSpec) {
+    val eqRel = Relics.bySaveName(save.equippedRelic)
+    val swDmg = if (sw.id == "master") {
+        (if (save.masterEnchanted) 52f else 34f) * Content.edgeMul(save)
+    } else {
+        Content.swordDamage(sw, save) * if (save.masterSword && save.masterEnchanted) 1.1f else 1f
+    }
+    val hpShown = ((ch.hp + save.bonusHp).toFloat() * (if (eqRel?.id == "forest") 1.25f else 1f)).toInt()
+    val trans = rememberPulse()
+    Box(
+        Modifier.fillMaxWidth().fillMaxHeight().clip(RoundedCornerShape(16.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xEE10222A), Color(0xEE0A1318))))
+            .border(1.4.dp, c(ch.c1).copy(alpha = 0.55f + 0.25f * trans), RoundedCornerShape(16.dp))
+            .padding(10.dp)
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+            Text("HERO", color = c(ch.c1), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(2.dp))
+            HeroEmblem(ch, 104.dp)
+            Text(ch.name, color = Color(0xFFF2FBFA), fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, textAlign = TextAlign.Center)
+            Text(ch.role, color = Color(0xFF9FB2B6), fontSize = 10.sp)
+            Spacer(Modifier.height(4.dp))
+            Text(ch.passive, color = Color(0xFF57E389), fontSize = 9.sp, textAlign = TextAlign.Center, lineHeight = 11.sp)
+            Spacer(Modifier.height(6.dp))
+            Text("EQUIPPED BLADE", color = Color(0xFF7E9296), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(2.dp))
+            Box(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xB30A1418))
+                    .border(1.dp, c(sw.color).copy(alpha = 0.7f), RoundedCornerShape(12.dp)).padding(8.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SwordArt(sw.id, c(sw.color), Modifier.size(52.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(sw.name, color = c(sw.color), fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+                        Text("Hit " + fmt1(swDmg), color = Color(0xFFCFE0E4), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text("HP " + hpShown + "  DMG x" + fmt1(ch.dmg * (1f + save.bonusDmg) * (if (eqRel?.id == "ember") 1.2f else 1f)), color = Color(0xFF9FB2B6), fontSize = 9.sp)
+                    }
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            Text("SHOP TIERS (3 TRACKS)", color = Color(0xFF7E9296), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(2.dp))
+            TierStars("DMG", save.upgDmg, Color(0xFF5C9DFF))
+            TierStars("SPD", save.upgSpd, Color(0xFF35E0C8))
+            TierStars("RNG", save.upgRng, Color(0xFFB07CFF))
+            Spacer(Modifier.height(6.dp))
+            Box(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xCC0A1418))
+                    .border(1.dp, if (eqRel != null) c(eqRel.color).copy(alpha = 0.7f) else Color(0x33405A60), RoundedCornerShape(12.dp)).padding(8.dp)
+            ) {
+                Column {
+                    Text("EQUIPPED RELIC", color = Color(0xFF7E9296), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    if (eqRel != null) {
+                        Text(eqRel.name, color = c(eqRel.color), fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+                        Text(eqRel.desc, color = Color(0xFFCFE0E4), fontSize = 9.sp, lineHeight = 11.sp)
+                    } else {
+                        Text("None - equip one from the relic slots", color = Color(0xFF8FA3A8), fontSize = 9.sp, lineHeight = 11.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun rememberPulse(): Float {
+    val tr = rememberInfiniteTransition(label = "pulse")
+    val x by tr.animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1600, easing = LinearEasing), RepeatMode.Reverse),
+        label = "p"
+    )
+    return x
+}
+
+@Composable
+fun TierStars(label: String, tier: Int, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = Color(0xFF9FB2B6), fontSize = 8.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(28.dp))
+        var i = 0
+        while (i < 5) {
+            Glyph("star", if (i < tier) color else Color(0xFF3A474C), 9.dp)
+            Spacer(Modifier.width(1.dp))
+            i++
+        }
+        Spacer(Modifier.width(4.dp))
+        Text(tier.toString() + "/5", color = if (tier >= 5) Color(0xFFFFE08A) else Color(0xFF8FA3A8), fontSize = 8.sp)
+    }
+}
+
+@Composable
+fun InvSwordCard(ctl: AppController, id: String, index: Int, active: Boolean, canDiscard: Boolean, onDiscard: () -> Unit) {
+    val save = ctl.save
+    val sw = Content.sword(id)
+    val col = c(sw.color)
+    val dmg = if (id == "master") {
+        (if (save.masterEnchanted) 52f else 34f) * Content.edgeMul(save)
+    } else {
+        Content.swordDamage(sw, save) * if (save.masterSword && save.masterEnchanted) 1.1f else 1f
+    }
+    var shown by remember(id) { mutableStateOf(false) }
+    LaunchedEffect(id) {
+        delay((if (index < 0) 0 else index) * 55L)
+        shown = true
+    }
+    val pop by animateFloatAsState(if (shown) 1f else 0.9f, spring(dampingRatio = 0.42f, stiffness = 420f), label = "swpop")
+    val fade by animateFloatAsState(if (shown) 1f else 0f, tween(260), label = "swfade")
+    val pulse = rememberPulse()
+    Box(
+        Modifier.fillMaxWidth().graphicsLayer { scaleX = pop; scaleY = pop; alpha = fade }
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (active) Color(0xEE0F2126) else Color(0xDD0C1418))
+            .border(if (active) 2.dp else 1.dp, if (active) col.copy(alpha = 0.7f + 0.3f * pulse) else Color(0x44506A70), RoundedCornerShape(14.dp))
+            .padding(8.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SwordArt(id, col, Modifier.size(54.dp))
+            Spacer(Modifier.width(8.dp))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(sw.name, color = col, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+                    if (active) {
+                        Spacer(Modifier.width(6.dp))
+                        Text("EQUIPPED", color = Color(0xFF57E389), fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Text(sw.desc, color = Color(0xFF8FA3A8), fontSize = 9.sp, maxLines = 1)
+                Text("Hit damage " + fmt1(dmg) + "  -  shop upgrades apply", color = Color(0xFFCFE0E4), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(2.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TierStars("DMG", save.upgDmg, Color(0xFF5C9DFF))
+                    TierStars("SPD", save.upgSpd, Color(0xFF35E0C8))
+                }
+                TierStars("RNG", save.upgRng, Color(0xFFB07CFF))
+            }
+            Spacer(Modifier.width(6.dp))
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (!active) {
+                    NeonButton("EQUIP", Color(0xFF35E0C8), {
+                        ctl.save.activeSword = index
+                        ctl.touch()
+                    }, fontSize = 9.sp)
+                }
+                if (canDiscard) {
+                    NeonButton("THROW AWAY", Color(0xFFFF5C7A), onDiscard, fontSize = 9.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun RelicSlotCard(ctl: AppController, name: String, equipped: Boolean, slot: Int) {
+    val save = ctl.save
+    val rel = Relics.bySaveName(name)
+    if (rel == null) {
+        EmptyInvSlot("Relic slot " + (slot + 1), "Bosses, secret trials and legendary quests drop relics")
+        return
+    }
+    val col = c(rel.color)
+    val pulse = rememberPulse()
+    var shown by remember(name) { mutableStateOf(false) }
+    LaunchedEffect(name) {
+        delay(slot * 55L)
+        shown = true
+    }
+    val pop by animateFloatAsState(if (shown) 1f else 0.9f, spring(dampingRatio = 0.42f, stiffness = 420f), label = "relpop")
+    val fade by animateFloatAsState(if (shown) 1f else 0f, tween(260), label = "relfade")
+    Box(
+        Modifier.fillMaxWidth().graphicsLayer { scaleX = pop; scaleY = pop; alpha = fade }
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (equipped) Color(0xEE161024) else Color(0xDD0C1418))
+            .border(if (equipped) 2.dp else 1.dp, if (equipped) col.copy(alpha = 0.7f + 0.3f * pulse) else Color(0x44506A70), RoundedCornerShape(14.dp))
+            .padding(8.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            RelicArt(rel.id, col, Modifier.size(44.dp))
+            Spacer(Modifier.width(8.dp))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(rel.name, color = col, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+                    if (equipped) {
+                        Spacer(Modifier.width(5.dp))
+                        Text("EQUIPPED", color = Color(0xFF57E389), fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Text(rel.effect, color = Color(0xFFFFE08A), fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                Text(rel.desc, color = Color(0xFFCFE0E4), fontSize = 9.sp, lineHeight = 11.sp)
+            }
+            if (!equipped) {
+                Spacer(Modifier.width(4.dp))
+                NeonButton("EQUIP", Color(0xFFB07CFF), {
+                    ctl.save.equippedRelic = rel.name
+                    ctl.touch()
+                }, fontSize = 9.sp)
+            }
+        }
+    }
+}
+
+@Composable
+fun EmptyInvSlot(title: String, sub: String) {
+    Box(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+            .background(Color(0x660A1013))
+            .border(1.dp, Color(0x33405A60), RoundedCornerShape(14.dp))
+            .padding(10.dp)
+    ) {
+        Column {
+            Text(title, color = Color(0xFF7E9296), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text(sub, color = Color(0xFF56686C), fontSize = 9.sp)
+        }
+    }
+}
+
+@Composable
+fun DiscardConfirm(ctl: AppController, idx: Int, onClose: () -> Unit) {
+    val save = ctl.save
+    val sw = Content.sword(save.swords.getOrNull(idx)?.id ?: "ashen")
+    val isrc = remember { MutableInteractionSource() }
+    Box(
+        Modifier.fillMaxSize().background(Color(0xD2030709)).clickable(interactionSource = isrc, indication = null) { onClose() },
+        contentAlignment = Alignment.Center
+    ) {
+        Panel(Modifier.width(320.dp)) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("THROW AWAY " + sw.name.uppercase() + "?", color = Color(0xFFFF5C7A), fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(6.dp))
+                Text("This forfeits the Master Sword route for good.", color = Color(0xFFCFE0E4), fontSize = 12.sp, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NeonButton("KEEP IT", Color(0xFF35E0C8), onClose)
+                    NeonButton("THROW AWAY", Color(0xFFFF5C7A), {
+                        if (idx in save.swords.indices && idx != save.activeSword) {
+                            save.swords.removeAt(idx)
+                            if (save.activeSword > idx) save.activeSword -= 1
+                            if (save.activeSword >= save.swords.size) save.activeSword = save.swords.size - 1
+                            save.discardedOld = true
+                            ctl.touch()
+                        }
+                        onClose()
+                    })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SwordArt(id: String, color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        drawSwordEmblem(id, color, size.width * 0.5f, size.height * 0.5f, size.minDimension * 0.48f)
+    }
+}
+
+@Composable
+fun RelicArt(id: String, color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        drawRelicEmblem(id, color, size.width * 0.5f, size.height * 0.5f, size.minDimension * 0.46f)
+    }
+}
+
+private fun DrawScope.drawSwordEmblem(id: String, col: Color, cx: Float, cy: Float, r: Float) {
+    drawCircle(col.copy(alpha = 0.16f), radius = r, center = Offset(cx, cy))
+    drawCircle(col.copy(alpha = 0.35f), radius = r, center = Offset(cx, cy), style = Stroke(1.6f))
+    withTransform({
+        translate(cx, cy)
+        rotate(-38f, pivot = Offset.Zero)
+        scale(r / 60f, r / 60f, pivot = Offset.Zero)
+    }) {
+        val blade = Path()
+        when (id) {
+            "ashen" -> {
+                blade.moveTo(-4f, 16f); blade.lineTo(-8f, -8f); blade.lineTo(-5f, -42f); blade.lineTo(0f, -52f)
+                blade.lineTo(5f, -42f); blade.lineTo(8f, -8f); blade.lineTo(4f, 16f); blade.close()
+            }
+            "forest" -> {
+                blade.moveTo(-4f, 16f); blade.quadraticTo(-18f, -12f, -5f, -36f); blade.lineTo(0f, -52f)
+                blade.quadraticTo(17f, -18f, 4f, 16f); blade.close()
+            }
+            "flame" -> {
+                blade.moveTo(-5f, 16f); blade.quadraticTo(-13f, 0f, -3f, -12f); blade.quadraticTo(-12f, -28f, -2f, -40f)
+                blade.lineTo(0f, -54f); blade.quadraticTo(12f, -32f, 4f, -18f); blade.quadraticTo(12f, -2f, 5f, 16f); blade.close()
+            }
+            "frost" -> {
+                blade.moveTo(-5f, 16f); blade.lineTo(-10f, -8f); blade.lineTo(-4f, -30f); blade.lineTo(0f, -54f)
+                blade.lineTo(6f, -28f); blade.lineTo(11f, -6f); blade.lineTo(5f, 16f); blade.close()
+            }
+            "shadow" -> {
+                blade.moveTo(-6f, 16f); blade.lineTo(-13f, -10f); blade.lineTo(-9f, -40f); blade.lineTo(4f, -52f)
+                blade.lineTo(15f, -34f); blade.lineTo(9f, -8f); blade.lineTo(6f, 16f); blade.close()
+            }
+            else -> {
+                blade.moveTo(-5f, 16f); blade.lineTo(-10f, -8f); blade.lineTo(-6f, -42f); blade.lineTo(0f, -56f)
+                blade.lineTo(6f, -42f); blade.lineTo(10f, -8f); blade.lineTo(5f, 16f); blade.close()
+            }
+        }
+        drawPath(blade, col)
+        drawPath(blade, Color.White.copy(alpha = 0.55f), style = Stroke(1.6f))
+        drawLine(Color.White.copy(alpha = 0.8f), Offset(0f, 8f), Offset(0f, -42f), strokeWidth = 1.8f, cap = StrokeCap.Round)
+        drawRoundRect(Color(0xFF1B2A2E), topLeft = Offset(-3f, 16f), size = Size(6f, 20f), cornerRadius = CornerRadius(2f, 2f))
+        if (id == "shadow") {
+            drawArc(col, 180f, 180f, false, topLeft = Offset(-17f, 8f), size = Size(34f, 26f), style = Stroke(4f, cap = StrokeCap.Round))
+        } else if (id == "master") {
+            drawLine(col, Offset(-18f, 16f), Offset(0f, 8f), strokeWidth = 4.5f, cap = StrokeCap.Round)
+            drawLine(col, Offset(18f, 16f), Offset(0f, 8f), strokeWidth = 4.5f, cap = StrokeCap.Round)
+            drawCircle(Color(0xFFFFE08A), radius = 4f, center = Offset(0f, 8f))
+        } else {
+            drawRoundRect(col, topLeft = Offset(-14f, 12f), size = Size(28f, 5f), cornerRadius = CornerRadius(2.5f, 2.5f))
+        }
+        if (id == "forest") {
+            drawCircle(col.copy(alpha = 0.65f), radius = 2.6f, center = Offset(0f, -22f))
+        }
+        if (id == "flame") {
+            drawCircle(Color(0xFFFFC46A), radius = 2.2f, center = Offset(0f, -30f))
+        }
+        if (id == "frost") {
+            drawLine(Color.White.copy(alpha = 0.7f), Offset(-3f, -10f), Offset(3f, -30f), strokeWidth = 1.2f)
+        }
+    }
+}
+
+private fun DrawScope.drawRelicEmblem(id: String, col: Color, cx: Float, cy: Float, r: Float) {
+    drawCircle(col.copy(alpha = 0.15f), radius = r, center = Offset(cx, cy))
+    drawCircle(col.copy(alpha = 0.35f), radius = r, center = Offset(cx, cy), style = Stroke(1.6f))
+    val rr = r * 0.62f
+    when (id) {
+        "colossus" -> {
+            val p = Path()
+            var i = 0
+            while (i < 6) {
+                val a = i * 1.047f - 1.57f
+                val px = cx + kotlin.math.cos(a) * rr
+                val py = cy + kotlin.math.sin(a) * rr
+                if (i == 0) p.moveTo(px, py) else p.lineTo(px, py)
+                i++
+            }
+            p.close()
+            drawPath(p, col.copy(alpha = 0.45f))
+            drawPath(p, col, style = Stroke(2f))
+            drawCircle(col, radius = rr * 0.32f, center = Offset(cx, cy))
+        }
+        "forest" -> {
+            val p = Path()
+            p.moveTo(cx, cy + rr)
+            p.quadraticTo(cx - rr * 1.2f, cy - rr * 0.1f, cx, cy - rr)
+            p.quadraticTo(cx + rr * 1.2f, cy - rr * 0.1f, cx, cy + rr)
+            p.close()
+            drawPath(p, col.copy(alpha = 0.5f))
+            drawPath(p, col, style = Stroke(2f))
+            drawLine(Color.White.copy(alpha = 0.75f), Offset(cx, cy + rr * 0.7f), Offset(cx, cy - rr * 0.7f), strokeWidth = 1.6f, cap = StrokeCap.Round)
+        }
+        "ember" -> {
+            val p = Path()
+            p.moveTo(cx, cy - rr)
+            p.quadraticTo(cx + rr * 0.9f, cy - rr * 0.1f, cx + rr * 0.35f, cy + rr * 0.6f)
+            p.quadraticTo(cx, cy + rr, cx - rr * 0.35f, cy + rr * 0.6f)
+            p.quadraticTo(cx - rr * 0.9f, cy - rr * 0.1f, cx, cy - rr)
+            p.close()
+            drawPath(p, col.copy(alpha = 0.55f))
+            drawPath(p, col, style = Stroke(2f))
+            drawCircle(Color(0xFFFFF1C4), radius = rr * 0.28f, center = Offset(cx, cy + rr * 0.15f))
+        }
+        "frost" -> {
+            val p = Path()
+            p.moveTo(cx - rr * 0.9f, cy + rr * 0.4f)
+            p.lineTo(cx - rr * 0.6f, cy - rr * 0.2f)
+            p.lineTo(cx - rr * 0.2f, cy - rr * 0.7f)
+            p.lineTo(cx, cy - rr)
+            p.lineTo(cx + rr * 0.2f, cy - rr * 0.7f)
+            p.lineTo(cx + rr * 0.6f, cy - rr * 0.2f)
+            p.lineTo(cx + rr * 0.9f, cy + rr * 0.4f)
+            p.close()
+            drawPath(p, col.copy(alpha = 0.45f))
+            drawPath(p, col, style = Stroke(2f))
+            drawLine(Color.White.copy(alpha = 0.7f), Offset(cx - rr * 0.5f, cy + rr * 0.3f), Offset(cx + rr * 0.5f, cy + rr * 0.3f), strokeWidth = 1.6f)
+        }
+        "shadow" -> {
+            val p = Path()
+            p.moveTo(cx, cy - rr)
+            p.lineTo(cx + rr * 0.85f, cy)
+            p.lineTo(cx, cy + rr)
+            p.lineTo(cx - rr * 0.85f, cy)
+            p.close()
+            drawPath(p, Color(0xCC0A0614))
+            drawPath(p, col, style = Stroke(2.2f))
+            drawCircle(col, radius = rr * 0.26f, center = Offset(cx, cy))
+            drawCircle(Color.White.copy(alpha = 0.85f), radius = rr * 0.10f, center = Offset(cx - rr * 0.06f, cy - rr * 0.06f))
+        }
+        "system" -> {
+            drawCircle(col.copy(alpha = 0.35f), radius = rr, center = Offset(cx, cy), style = Stroke(3f))
+            drawCircle(col, radius = rr * 0.45f, center = Offset(cx, cy), style = Stroke(2.4f))
+            drawCircle(col, radius = rr * 0.18f, center = Offset(cx, cy))
+            var i = 0
+            while (i < 4) {
+                val a = i * 1.571f + 0.6f
+                drawCircle(Color.White.copy(alpha = 0.7f), radius = 1.6f, center = Offset(cx + kotlin.math.cos(a) * rr * 0.72f, cy + kotlin.math.sin(a) * rr * 0.72f))
+                i++
+            }
+        }
+        "gale" -> {
+            val p = Path()
+            p.moveTo(cx - rr * 0.5f, cy + rr)
+            p.quadraticTo(cx - rr * 0.1f, cy + rr * 0.1f, cx + rr * 0.7f, cy - rr)
+            p.quadraticTo(cx + rr * 0.2f, cy + rr * 0.2f, cx - rr * 0.5f, cy + rr)
+            p.close()
+            drawPath(p, col.copy(alpha = 0.55f))
+            drawPath(p, col, style = Stroke(1.8f))
+            drawLine(Color.White.copy(alpha = 0.75f), Offset(cx - rr * 0.3f, cy + rr * 0.6f), Offset(cx + rr * 0.45f, cy - rr * 0.65f), strokeWidth = 1.4f, cap = StrokeCap.Round)
+        }
+        else -> {
+            val p = Path()
+            p.moveTo(cx - rr * 0.55f, cy - rr * 0.8f)
+            p.lineTo(cx + rr * 0.55f, cy - rr * 0.8f)
+            p.quadraticTo(cx + rr * 0.25f, cy + rr * 0.3f, cx, cy + rr)
+            p.quadraticTo(cx - rr * 0.25f, cy + rr * 0.3f, cx - rr * 0.55f, cy - rr * 0.8f)
+            p.close()
+            drawPath(p, col.copy(alpha = 0.55f))
+            drawPath(p, col, style = Stroke(2f))
+            drawCircle(Color(0xFFFFF1F3), radius = rr * 0.14f, center = Offset(cx - rr * 0.12f, cy - rr * 0.35f))
+        }
+    }
+}

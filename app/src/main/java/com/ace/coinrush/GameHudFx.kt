@@ -16,8 +16,8 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
-// Small health bar above every active enemy (always visible; brighter once damaged).
 fun DrawScope.drawEnemyBars(e: GameEngine) {
+    drawWorldPolishOverlay(e)
     val sc = size.height / VIEW_H
     val viewW = size.width / sc
     val camX = (e.camFocus - viewW * 0.40f).coerceIn(0f, maxOf(0f, e.levelW - viewW))
@@ -64,7 +64,6 @@ fun DrawScope.drawEnemyBars(e: GameEngine) {
     }
 }
 
-// Scaled-up HUD drawn in its own virtual space so hearts, numbers and boss text stay readable on any screen.
 fun DrawScope.drawHudBig(e: GameEngine, cache: RenderCache) {
     val playH = size.height.coerceAtLeast(1f)
     val u = (playH / VIEW_H) * 1.45f
@@ -90,7 +89,6 @@ fun DrawScope.drawHudBig(e: GameEngine, cache: RenderCache) {
     }
 
     scale(u, u, pivot = Offset.Zero) {
-        // hearts
         val frac = (e.hp / e.hpMax).coerceIn(0f, 1f)
         val shakeX = if (e.hpPulse > 0f) sin(time * 62f) * 2.6f * e.hpPulse else 0f
         var hi = 0
@@ -120,7 +118,6 @@ fun DrawScope.drawHudBig(e: GameEngine, cache: RenderCache) {
             hi++
         }
 
-        // hp bar
         drawRoundRect(Color(0xCC0A1418), topLeft = Offset(16f, 56f), size = Size(220f, 13f), cornerRadius = CornerRadius(6.5f, 6.5f))
         if (frac > 0f) {
             drawRoundRect(Color(0xFFFF4D6D), topLeft = Offset(16f, 56f), size = Size(220f * frac, 13f), cornerRadius = CornerRadius(6.5f, 6.5f))
@@ -134,7 +131,6 @@ fun DrawScope.drawHudBig(e: GameEngine, cache: RenderCache) {
             tk++
         }
 
-        // coin icon + tick-up counter
         val pop = 1f + cache.coinPop * 0.22f
         val coinSpin = 0.68f + 0.32f * abs(cos(time * 4f))
         withTransform({ translate(34f, 98f); scale(pop, pop, pivot = Offset.Zero) }) {
@@ -145,14 +141,12 @@ fun DrawScope.drawHudBig(e: GameEngine, cache: RenderCache) {
         }
         drawStr(cache.coinText, 58f, 106f, 22f + cache.coinPop * 2.5f, Color(0xFFFFE08A), 0, true)
 
-        // stage title
         if (cache.titleId != e.spec.id) {
             cache.titleId = e.spec.id
             cache.titleText = "WORLD " + e.world.roman + "  ·  " + e.spec.num + "/10  ·  " + e.spec.title
         }
         drawStr(cache.titleText, hudW * 0.5f, 96f, 16f, c(e.world.accent).copy(alpha = 0.92f), 1, true)
 
-        // boss bar
         val b = e.boss
         if (b != null && b.alive && b.active) {
             val bwFull = 340f
@@ -176,7 +170,6 @@ fun DrawScope.drawHudBig(e: GameEngine, cache: RenderCache) {
             }
         }
 
-        // message banner
         if (e.msg.isNotEmpty() && e.msgTimer > 0f) {
             val a = (e.msgTimer * 2f).coerceIn(0f, 1f)
             val tx = hudW * 0.5f

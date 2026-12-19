@@ -70,6 +70,14 @@ data class SwordSpec(
     val color: Long
 )
 
+data class RelicSpec(
+    val id: String,
+    val name: String,
+    val effect: String,
+    val desc: String,
+    val color: Long
+)
+
 data class LevelSpec(
     val id: Int,
     val world: Int,
@@ -121,6 +129,9 @@ class SaveData {
     var questProgress: Int = 0
     val doneQuests: MutableSet<String> = mutableSetOf()
     val relics: MutableList<String> = mutableListOf()
+    var equippedRelic: String = ""
+    var claimQuest: String = ""
+    val seenSwordCuts: MutableSet<Int> = mutableSetOf()
     var bonusHp: Int = 0
     var bonusDmg: Float = 0f
     var seenIntro: Boolean = false

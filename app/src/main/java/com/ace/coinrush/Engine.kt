@@ -101,6 +101,9 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
     var state by mutableStateOf(GameState.PLAY)
     val world = Content.world(spec.world)
     val ch = Content.char(ctl.save.character)
+    val relic: RelicSpec? = Relics.bySaveName(ctl.save.equippedRelic)
+    var reviveUsed = false
+    var relicGot = ""
     val rnd = Random(spec.seed + 99)
 
     val solids = ArrayList<RectX>()
@@ -183,7 +186,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
     var jumpQueued = false
 
     init {
-        hpMax = (ch.hp + ctl.save.bonusHp).toFloat()
+        hpMax = ((ch.hp + ctl.save.bonusHp).toFloat() * (if (relic?.id == "forest") 1.25f else 1f)).coerceAtLeast(1f)
         hp = hpMax
         buildLevel()
         spawnEnemies()
@@ -206,10 +209,20 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         }
         if (!usingMaster() && ctl.save.masterSword && ctl.save.masterEnchanted) base *= 1.1f
         val aff = if (spec.world in ch.favoured) 1.15f else 1f
-        return base * ch.dmg * (1f + ctl.save.bonusDmg) * aff
+        return base * ch.dmg * (1f + ctl.save.bonusDmg) * aff * relicDamageMul()
     }
 
-    fun attackCooldown(): Float = ch.atkCd * Content.drawMul(ctl.save)
+    private fun relicDamageMul(): Float = if (relic?.id == "ember") 1.2f else 1f
+
+    private fun relicDefenseMul(): Float = if (relic?.id == "colossus") 0.85f else 1f
+
+    private fun relicCooldownMul(): Float = if (relic?.id == "frost") 0.85f else 1f
+
+    private fun relicCoinMul(): Float = if (relic?.id == "shadow") 1.3f else 1f
+
+    private fun hasDoubleJump(): Boolean = ch.doubleJump || relic?.id == "gale"
+
+    fun attackCooldown(): Float = ch.atkCd * Content.drawMul(ctl.save) * relicCooldownMul()
 
     fun bossName(k: EnemyKind): String = k.title()
 
@@ -240,8 +253,6 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         return false
     }
 
-    // Never spawn inside a wall or a platform: lift the body onto the top of the
-    // block it landed in.
     private fun safeY(x: Float, y: Float, h: Float): Float {
         var yy = y
         var guard = 0
@@ -340,8 +351,6 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         bossTriggerX = -1f
     }
 
-    // Every world and every boss gets its own arena shape, so no two fights read
-    // the same: hall, forest clearing, lava gap, ice pillars, citadel stairs.
     private fun buildArena(isBoss: Boolean) {
         addGround(0f, levelW)
         checkpoints.add(if (isBoss) 280f else 540f)
@@ -474,8 +483,6 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         }
     }
 
-    // A boss rips a platform out of the floor and hurls it. It shakes first, flies
-    // as a spinning slab, then drops back where it came from.
     fun tryThrowPlatform(e: Enemy): Boolean {
         if (thrown.isNotEmpty()) return false
         var best: RectX? = null
@@ -693,7 +700,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
                 jumps = 1
                 pSquash = 1f
                 burst(px, py, 6, 0xFF8FA3A8)
-            } else if (ch.doubleJump && jumps < 2) {
+            } else if (hasDoubleJump() && jumps < 2) {
                 pvy = -ch.jump * 0.92f
                 jumps = 2
                 pSquash = 1f
@@ -778,7 +785,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         burst(px, py - 20f, 12, 0xFFFF5C7A)
         if (hp <= 0f) {
             hp = 0f
-            die()
+            if (!tryRelicRevive()) die()
         }
     }
 
@@ -859,6 +866,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
             coins.add(Coin(e.x, e.y - e.kind.h * 0.5f, (rnd.nextFloat() - 0.5f) * 190f, -160f - rnd.nextFloat() * 130f, v))
         }
         if (ch.lifesteal > 0f) hp = min(hpMax, hp + ch.lifesteal)
+        if (relic?.id == "vamp") hp = min(hpMax, hp + 2f)
         if (e.kind.boss) {
             bossDead = true
             shake = 16f
@@ -1039,8 +1047,9 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
                 }
             }
             if (d < 26f) {
-                coinsRun += coin.value
-                ctl.save.coins += coin.value
+                val gain = max(1, (coin.value * relicCoinMul()).toInt())
+                coinsRun += gain
+                ctl.save.coins += gain
                 burst(coin.x, coin.y, 3, 0xFFFFD54A)
                 coinFlies.add(CoinFly(coin.x, coin.y, 0f))
                 while (coinFlies.size > 16) coinFlies.removeAt(0)
@@ -1115,6 +1124,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         var dmg = amount * ch.dmgTakenMul
         if (spec.world in ch.weakWorlds) dmg *= 1.2f
         if (spec.world in ch.favoured) dmg *= 0.92f
+        dmg *= relicDefenseMul()
         hp -= dmg
         invuln = 0.95f
         stun = 0.16f
@@ -1128,8 +1138,24 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         addRing(px, py - 22f, 8f, 52f, 0.28f, 0xFFFF4D6D, 4f)
         if (hp <= 0f) {
             hp = 0f
-            die()
+            if (!tryRelicRevive()) die()
         }
+    }
+
+    private fun tryRelicRevive(): Boolean {
+        if (relic?.id != "system" || reviveUsed) return false
+        reviveUsed = true
+        hp = hpMax * 0.5f
+        invuln = 2.2f
+        stun = 0f
+        pvy = -220f
+        msg = "SYSTEM CORE - REVIVED"
+        msgTimer = 2.4f
+        msgColor = 0xFFFF5C7A
+        burst(px, py - 24f, 28, 0xFFFF5C7A)
+        addRing(px, py - 22f, 12f, 130f, 0.55f, 0xFFFF5C7A, 5f)
+        addRing(px, py - 22f, 8f, 80f, 0.4f, 0xFFFFE27A, 3f)
+        return true
     }
 
     private fun die() {
@@ -1233,6 +1259,14 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
             keysGot = 1
             if (ctl.grantSwordForWorld(spec.world)) swordGot = Content.swordForWorld(spec.world).id
         }
+        if (spec.kind == LevelKind.BOSS && spec.num == 10 && spec.id < 60) {
+            val rel = Content.worldRelic(spec.world)
+            if (ctl.grantRelic(rel)) relicGot = rel
+        }
+        if (MapContent.isSecret(spec.id)) {
+            val rel = Relics.legendaryHuntRelic(spec.world)
+            if (ctl.grantRelic(rel)) relicGot = rel
+        }
         if (spec.id == Content.FINAL_ID && !s.finalCleared) {
             s.finalCleared = true
             s.endingPending = true
@@ -1263,17 +1297,10 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
                 }
                 if (done) {
                     s.doneQuests.add(q.id)
-                    s.coins += q.rewardCoins
-                    s.bonusHp += q.rewardHp
-                    s.bonusDmg += q.rewardDmg
-                    if (q.relic != null && s.relics.size < 5) s.relics.add(q.relic)
-                    if (q.id == "mythic") {
-                        s.mythicReady = false
-                        s.mythicAt = s.loginCount
-                    }
+                    s.claimQuest = q.id
                     s.activeQuest = ""
                     s.questProgress = 0
-                    questDoneLine = q.rewardLine
+                    questDoneLine = q.rewardLine + " - claim it in the Hub"
                     questTitleDone = q.title
                 }
             }

@@ -15,6 +15,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -59,6 +60,7 @@ fun WorldMapScreen(ctl: AppController) {
     var shown by remember { mutableIntStateOf(ctl.mapWorld) }
     val zoom = remember { Animatable(if (ctl.mapWorld >= 0) 1f else 0f) }
     var toast by remember { mutableStateOf("") }
+    var finalOpen by remember { mutableStateOf(false) }
 
     val trans = rememberInfiniteTransition(label = "map")
     val tState = trans.animateFloat(
@@ -102,7 +104,7 @@ fun WorldMapScreen(ctl: AppController) {
                     }
                 }
                 FinalGateCard(ctl, save, tState) {
-                    toast = if (Content.finalUnlocked(save)) "the final gate opens on its own" else "the final gate needs all five gate keys, you hold " + save.keyCount()
+                    finalOpen = true
                 }
                 if (save.finalCleared) {
                     EndlessCard(ctl, save, tState)
@@ -136,13 +138,53 @@ fun WorldMapScreen(ctl: AppController) {
                 }
             }
         }
+        if (finalOpen && shown < 0) {
+            FinalGateSheet(ctl, save, tState) { finalOpen = false }
+        }
+        MapBackButton {
+            if (shown >= 0) {
+                scope.launch {
+                    zoom.animateTo(0f, tween(240, easing = FastOutSlowInEasing))
+                    shown = -1
+                    ctl.mapWorld = -1
+                }
+            } else if (finalOpen) {
+                finalOpen = false
+            } else {
+                ctl.go(Screen.MENU)
+            }
+        }
+    }
+}
+
+@Composable
+fun BoxScope.MapBackButton(onClick: () -> Unit) {
+    Box(
+        Modifier
+            .align(Alignment.TopStart)
+            .padding(start = 10.dp, top = 7.dp)
+    ) {
+        Box(
+            Modifier
+                .clip(RoundedCornerShape(10.dp))
+                .background(Color(0xFF0A1418))
+                .border(1.5.dp, Color(0x9935E0C8), RoundedCornerShape(10.dp))
+                .clickable { onClick() }
+                .padding(horizontal = 16.dp, vertical = 11.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Glyph("left", Color(0xFF35E0C8), 14.dp)
+                Spacer(Modifier.width(5.dp))
+                Text("BACK", color = Color(0xFFF2FBFA), fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+            }
+        }
     }
 }
 
 @Composable
 fun MapHeader(save: SaveData) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp),
+        Modifier.fillMaxWidth().padding(start = 82.dp, end = 16.dp, top = 7.dp, bottom = 7.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -276,9 +318,7 @@ fun FinalGateCard(ctl: AppController, save: SaveData, tState: State<Float>, onTa
             .clip(RoundedCornerShape(18.dp))
             .background(Color(0xFF080C10))
             .border(1.4.dp, if (ready) gold.copy(alpha = 0.75f) else Color(0x33405A60), RoundedCornerShape(18.dp))
-            .clickable {
-                if (ready) ctl.launchLevel(Content.FINAL_ID) else onTap()
-            }
+            .clickable { onTap() }
     ) {
         Canvas(Modifier.fillMaxSize()) {
             val u = density
@@ -356,6 +396,77 @@ fun EndlessCard(ctl: AppController, save: SaveData, tState: State<Float>) {
             Text("THE ENDLESS TRIAL", color = red, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
             Text("depth " + save.endlessDepth + " cleared - every run hits harder", color = Color(0xFFCFE0E4), fontSize = 10.sp)
             Text("tap to go deeper", color = Color(0xFFFFE08A), fontSize = 10.sp)
+        }
+    }
+}
+
+@Composable
+fun FinalGateSheet(ctl: AppController, save: SaveData, tState: State<Float>, onClose: () -> Unit) {
+    val keys = save.keyCount()
+    val ready = Content.finalUnlocked(save)
+    val gold = Color(0xFFFFB84D)
+    val pulse = 0.55f + 0.45f * kotlin.math.sin(tState.value * 6.283f)
+    Box(
+        Modifier.fillMaxSize().background(Color(0xB8030709)),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            Modifier
+                .width(470.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(Color(0xF2080C10))
+                .border(2.dp, if (ready) gold.copy(alpha = 0.55f + 0.35f * pulse) else Color(0x55405A60), RoundedCornerShape(18.dp))
+                .padding(16.dp)
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    if (save.finalCleared) "THE FINAL GATE - CLEARED" else "THE FINAL GATE",
+                    color = if (ready) gold else Color(0xFF9FB2B6),
+                    fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif
+                )
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    for (i in 0 until 5) {
+                        val has = (save.keysMask and (1 shl i)) != 0
+                        val col = if (has) gold else Color(0xFF44565B)
+                        Box(
+                            Modifier.padding(horizontal = 4.dp).size(34.dp)
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(if (has) Color(0x2EFFB84D) else Color(0x220A1418))
+                                .border(1.2.dp, col, RoundedCornerShape(9.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Glyph("key", col, 20.dp)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Text("$keys of 5 gate keys held", color = Color(0xFFFFE08A), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Five world bosses, then VESPER the traitor, then the First Hunter who wore all five crowns.",
+                    color = Color(0xFFCFE0E4), fontSize = 11.sp
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    when {
+                        save.finalCleared -> "The story is done. The Endless Trial waits on the map."
+                        ready -> "All five keys answer. Every blade you kept goes in with you."
+                        else -> "One key from each world boss opens this gate."
+                    },
+                    color = if (ready) Color(0xFFFFE08A) else Color(0xFF6F8388), fontSize = 11.sp
+                )
+                Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (ready) {
+                        NeonButton("ENTER THE FINAL GATE", gold, {
+                            onClose()
+                            ctl.launchLevel(Content.FINAL_ID)
+                        }, fontSize = 13.sp)
+                    }
+                    NeonButton("CLOSE", Color(0xFF9FB2B6), onClose, fontSize = 12.sp)
+                }
+            }
         }
     }
 }

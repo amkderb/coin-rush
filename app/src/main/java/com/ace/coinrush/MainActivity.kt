@@ -62,8 +62,6 @@ fun App(ctl: AppController) {
     val w = cfg.screenWidthDp
     val h = cfg.screenHeightDp
     if (h > w) {
-        // Window stayed portrait (rotation locked or ignored by the system):
-        // present the game rotated and full-bleed instead of a letterboxed strip.
         Box(
             Modifier.fillMaxSize().background(Color(0xFF05090C)),
             contentAlignment = Alignment.Center
@@ -97,7 +95,10 @@ fun AppContent(ctl: AppController) {
         }
     ) {
         when (scr) {
-            Screen.MENU -> MenuScreen(ctl)
+            Screen.MENU -> {
+                MenuScreen(ctl)
+                MenuHeroButton(ctl)
+            }
             Screen.CHAR_SELECT -> CharSelectScreen(ctl)
             Screen.WORLDS -> WorldMapScreen(ctl)
             Screen.HUB -> HubScreen(ctl)

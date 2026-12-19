@@ -60,7 +60,20 @@ object SaveStore {
             d.activeQuest = j.optString("activeQuest", "")
             d.questProgress = j.optInt("questProgress", 0).coerceAtLeast(0)
             d.doneQuests.addAll(strSet(j, "doneQuests"))
-            d.relics.addAll(strSet(j, "relics"))
+            val loadedRelics = strSet(j, "relics")
+            for (r in loadedRelics) {
+                val canon = Relics.canonicalRelicName(r)
+                if (canon != null && canon !in d.relics && d.relics.size < 5) d.relics.add(canon)
+            }
+            d.equippedRelic = j.optString("equippedRelic", "")
+            if (d.equippedRelic.isNotEmpty()) {
+                val ce = Relics.canonicalRelicName(d.equippedRelic)
+                d.equippedRelic = if (ce != null && ce in d.relics) ce else ""
+            }
+            if (d.equippedRelic.isEmpty() && d.relics.isNotEmpty()) d.equippedRelic = d.relics[0]
+            d.claimQuest = j.optString("claimQuest", "")
+            if (d.claimQuest.isNotEmpty() && Content.questById(d.claimQuest) == null) d.claimQuest = ""
+            d.seenSwordCuts.addAll(intSet(j, "seenSwordCuts"))
             d.bonusHp = j.optInt("bonusHp", 0).coerceIn(0, 400)
             d.bonusDmg = j.optDouble("bonusDmg", 0.0).toFloat().coerceIn(0f, 2f)
             d.seenIntro = j.optBoolean("seenIntro", false)
@@ -154,6 +167,11 @@ object SaveStore {
             val rel = JSONArray()
             for (r in d.relics) rel.put(r)
             j.put("relics", rel)
+            j.put("equippedRelic", d.equippedRelic)
+            j.put("claimQuest", d.claimQuest)
+            val ssc = JSONArray()
+            for (v in d.seenSwordCuts) ssc.put(v)
+            j.put("seenSwordCuts", ssc)
             j.put("bonusHp", d.bonusHp)
             j.put("bonusDmg", d.bonusDmg.toDouble())
             j.put("seenIntro", d.seenIntro)
