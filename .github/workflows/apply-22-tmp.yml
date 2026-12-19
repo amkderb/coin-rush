@@ -8,14 +8,34 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Apply the 2.2 files
+      - name: Check the patch parts
         run: |
-          curl -fsSL -o /tmp/c22.zip "[[file-download-link-2JPZ]]"
-          ls -la /tmp/c22.zip
-          unzip -o /tmp/c22.zip -d .
-          git rm .github/workflows/apply-22-tmp.yml
+          check() { h=$(git hash-object ".github/c22/$1"); if [ "$h" != "$2" ]; then echo "MISMATCH $1 got $h expected $2"; exit 1; fi; }
+          check q01.txt 1121ef963ac23fed3340ea70c4b0396f6f553419
+          check q02.txt 03aad1e42a19e4b3a97e1b169f294ce935d11cc0
+          check s03a.txt 21ddc54dfe84dba00b02c7d54cc040d950c5052e
+          check s03b.txt fa1a872a5272ad84c5b0bb15cea3faa08992fb1e
+          check s03c.txt 2ee99d6be2f3be605f115e4a7be0dd3cb774c2ca
+          check q04.txt cb64fb6e49fe93bf9de74a83f794e141d102338a
+          check q05.txt c7148deb7406d0d907eca37190c32dd931b7cded
+          check q06.txt 50ec3b33369bfc0bf3fd8701f881d555fa64dbf1
+          check q07.txt 0d773848c825aa59c14f584a1200206ce107e19b
+          check q08.txt 62da7a13e8c196a4930141be2dc5b0750cb59aea
+          check q09.txt f961e6939f761af02ed5a6d6b4d6c836c86844c0
+          check q10.txt 97147c17dc12a743c145026d9b83b3378f68d517
+          check q11.txt 29f4986b6b01f6e84d063d6186ee8159eccb040d
+          check q12.txt 33aaa6e68838b51a04d1017f7e9e60a775c231c5
+          check q13.txt e56afc5792b865b3d4b8b2f1ee2681bdc1504b3b
+          check q14.txt eb9fbc5b5e308155d962a017c76576fbdec031d0
+          echo ALL PARTS OK
+      - name: Apply the 2.2 patch
+        run: |
+          cat .github/c22/q01.txt .github/c22/q02.txt .github/c22/s03a.txt .github/c22/s03b.txt .github/c22/s03c.txt .github/c22/q04.txt .github/c22/q05.txt .github/c22/q06.txt .github/c22/q07.txt .github/c22/q08.txt .github/c22/q09.txt .github/c22/q10.txt .github/c22/q11.txt .github/c22/q12.txt .github/c22/q13.txt .github/c22/q14.txt | tr -d '\n' | base64 -d | gunzip > /tmp/c22.patch
+          git apply --check --whitespace=nowarn /tmp/c22.patch
+          git apply --whitespace=nowarn /tmp/c22.patch
+          rm -rf .github/c22 .github/workflows/apply-22-tmp.yml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "Coin Rush 2.2: element damage, per-sword tiers, sound and music, settings, tutorial, lore, bestiary, combo score, relic feedback, status effects, breakables and secret rooms, daily and achievements, NG+ and endless rewards"
+          git commit -m "Coin Rush 2.2: element damage, per-sword tiers, sound and music, settings, tutorial, lore, bestiary, combo score, relic feedback, status effects, breakables and secret rooms, daily and achievements, NG+ difficulties and endless rewards"
           git push origin HEAD:main
