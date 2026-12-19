@@ -38,6 +38,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontFamily
@@ -71,17 +72,53 @@ fun GameTitle(width: Dp) {
     val trans = rememberInfiniteTransition(label = "title")
     val t by trans.animateFloat(
         0f, 1f,
-        infiniteRepeatable(tween(3400, easing = LinearEasing), RepeatMode.Restart), label = "ts"
+        infiniteRepeatable(tween(14000, easing = LinearEasing), RepeatMode.Restart), label = "ts"
     )
+    val pA = remember { Path() }
     Canvas(Modifier.size(width, 130.dp)) {
         val w = size.width
+        val h = size.height
         val cx = w * 0.5f
-        val pulse = 0.55f + 0.45f * sin(t * PI * 2).toFloat()
-        drawStr("COIN RUSH", cx, 66f, 64f, Color(0xFF35E0C8).copy(alpha = 0.30f * pulse), 1, true)
-        drawStr("COIN RUSH", cx, 64f, 60f, Color(0xFFF2FBFA), 1, true)
-        val sx = -60f + ((t * 1.25f) % 1f) * (w + 120f)
-        drawLine(Color(0xFF35E0C8).copy(alpha = 0.35f), Offset(sx - 52f, 14f), Offset(sx + 8f, 100f), strokeWidth = 12f, cap = StrokeCap.Round)
-        drawLine(Color(0xFFE8FFFA).copy(alpha = 0.8f), Offset(sx - 30f, 14f), Offset(sx + 30f, 100f), strokeWidth = 4f, cap = StrokeCap.Round)
+        val time = t * 14f
+        // far parallax pillars
+        var i = 0
+        while (i < 5) {
+            val bx = ((i * 92f - time * 6f) % (w + 90f) + w + 90f) % (w + 90f) - 45f
+            val bh = 30f + (i % 3) * 16f
+            drawRoundRect(Color(0x260C4447), topLeft = Offset(bx, h - bh), size = Size(38f, bh), cornerRadius = CornerRadius(8f, 8f))
+            i++
+        }
+        // mid parallax arches
+        i = 0
+        while (i < 3) {
+            val bx = ((i * 170f - time * 14f) % (w + 200f) + w + 200f) % (w + 200f) - 100f
+            drawRoundRect(Color(0x3835E0C8), topLeft = Offset(bx, 24f), size = Size(84f, 106f), cornerRadius = CornerRadius(42f, 42f), style = Stroke(2f))
+            drawRoundRect(Color(0x180C4447), topLeft = Offset(bx + 10f, 34f), size = Size(64f, 96f), cornerRadius = CornerRadius(32f, 32f))
+            i++
+        }
+        // drifting embers
+        i = 0
+        while (i < 16) {
+            val ex = ((i * 61f + time * (10f + (i % 4) * 5f)) % (w + 40f)) - 20f
+            val ey = h - ((i * 37f + time * (14f + (i % 3) * 8f)) % (h + 20f))
+            drawCircle(Color(0xFF59F2DE).copy(alpha = 0.14f + (i % 3) * 0.06f), radius = 1.2f + (i % 3) * 0.7f, center = Offset(ex, ey))
+            i++
+        }
+        // layered title with glow pulse
+        val pulse = 0.55f + 0.45f * sin(time * 2.2f)
+        drawStr("COIN RUSH", cx, 68f, 66f, Color(0xFF35E0C8).copy(alpha = 0.14f * pulse), 1, true)
+        drawStr("COIN RUSH", cx, 65f, 62f, Color(0xFF35E0C8).copy(alpha = 0.30f + 0.12f * pulse), 1, true)
+        drawStr("COIN RUSH", cx, 63f, 60f, Color(0xFFF2FBFA), 1, true)
+        // shine sweep
+        val sx = -70f + ((time * 0.9f) % 1f) * (w + 140f)
+        pA.reset()
+        pA.moveTo(sx - 26f, 16f)
+        pA.lineTo(sx - 12f, 16f)
+        pA.lineTo(sx + 38f, 98f)
+        pA.lineTo(sx + 22f, 98f)
+        pA.close()
+        drawPath(pA, Color(0x55E8FFFA))
+        drawLine(Color(0xFF35E0C8).copy(alpha = 0.30f), Offset(sx - 52f, 14f), Offset(sx + 8f, 100f), strokeWidth = 10f, cap = StrokeCap.Round)
         drawStr("R I S E   F R O M   T H E   G A T E", cx, 104f, 12f, Color(0xFF9FB2B6), 1, false)
     }
 }

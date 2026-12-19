@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -65,7 +66,10 @@ fun NeonButton(
 ) {
     val isrc = remember { MutableInteractionSource() }
     val pressed by isrc.collectIsPressedAsState()
-    val sc by animateFloatAsState(if (pressed) 0.95f else 1f, label = "press")
+    val sc by animateFloatAsState(
+        if (pressed) 0.94f else 1f,
+        animationSpec = spring(dampingRatio = 0.42f, stiffness = 900f), label = "press"
+    )
     Box(
         modifier = modifier
             .graphicsLayer { scaleX = sc; scaleY = sc }
@@ -206,7 +210,10 @@ fun ControlButton(
     var pressed by remember { mutableStateOf(false) }
     val down by rememberUpdatedState(onDown)
     val up by rememberUpdatedState(onUp)
-    val sc by animateFloatAsState(if (pressed) 0.9f else 1f, label = "cb")
+    val sc by animateFloatAsState(
+        if (pressed) 0.9f else 1f,
+        animationSpec = spring(dampingRatio = 0.4f, stiffness = 1100f), label = "cb"
+    )
     Box(
         modifier = modifier
             .size(size)
@@ -239,6 +246,7 @@ fun AmbientBackdrop(color1: Color, color2: Color, accent: Color, emberCount: Int
         initialValue = 0f, targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(16000, easing = LinearEasing), RepeatMode.Restart), label = "t"
     )
+    val sweep = remember { Path() }
     Canvas(Modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
@@ -252,6 +260,14 @@ fun AmbientBackdrop(color1: Color, color2: Color, accent: Color, emberCount: Int
             radius = h * 0.8f, center = Offset(w * 0.14f, h * 0.8f)
         )
         val time = t * 16f
+        // slow parallax pillars
+        var pi = 0
+        while (pi < 5) {
+            val px = ((pi * 220f - time * 7f) % (w + 260f) + w + 260f) % (w + 260f) - 100f
+            drawRoundRect(Color(0x14000000), topLeft = Offset(px, 0f), size = Size(86f, h), cornerRadius = androidx.compose.ui.geometry.CornerRadius(20f, 20f))
+            drawRoundRect(accent.copy(alpha = 0.08f), topLeft = Offset(px + 80f, 0f), size = Size(3f, h))
+            pi++
+        }
         for (i in 0 until emberCount) {
             val ex = ((i * 173f + time * (10f + (i % 4) * 6f)) % (w + 80f)) - 40f
             val ey = h - (((i * 111f + time * (16f + (i % 3) * 9f)) % (h + 60f)))
@@ -259,7 +275,7 @@ fun AmbientBackdrop(color1: Color, color2: Color, accent: Color, emberCount: Int
             drawCircle(accent.copy(alpha = a), radius = 1.5f + (i % 3) * 1.2f, center = Offset(ex, ey))
         }
         val sx = -w * 0.4f + (t * 2f % 1f) * (w * 1.8f)
-        val sweep = Path()
+        sweep.reset()
         sweep.moveTo(sx, 0f)
         sweep.lineTo(sx + w * 0.16f, 0f)
         sweep.lineTo(sx + w * 0.06f, h)
