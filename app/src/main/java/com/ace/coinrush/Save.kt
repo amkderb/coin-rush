@@ -46,6 +46,15 @@ object SaveStore {
             d.bonusDmg = j.optDouble("bonusDmg", 0.0).toFloat()
             d.seenIntro = j.optBoolean("seenIntro", false)
             d.totalKills = j.optInt("totalKills", 0)
+            val hasUpg = j.has("upgDmg") || j.has("upgSpd") || j.has("upgRng")
+            d.upgDmg = j.optInt("upgDmg", 0).coerceIn(0, Content.MAX_UPG)
+            d.upgSpd = j.optInt("upgSpd", 0).coerceIn(0, Content.MAX_UPG)
+            d.upgRng = j.optInt("upgRng", 0).coerceIn(0, Content.MAX_UPG)
+            if (!hasUpg) {
+                // Old saves kept one per-sword tier (0..3) that was the damage upgrade.
+                val legacy = d.swords.maxOfOrNull { it.tier } ?: 0
+                if (legacy > 0) d.upgDmg = legacy.coerceIn(0, Content.MAX_UPG)
+            }
         } catch (e: Exception) {
             return SaveData()
         }
@@ -90,6 +99,9 @@ object SaveStore {
             j.put("bonusDmg", d.bonusDmg.toDouble())
             j.put("seenIntro", d.seenIntro)
             j.put("totalKills", d.totalKills)
+            j.put("upgDmg", d.upgDmg)
+            j.put("upgSpd", d.upgSpd)
+            j.put("upgRng", d.upgRng)
             ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, j.toString()).apply()
         } catch (e: Exception) {
             // ignore write errors
