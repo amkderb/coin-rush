@@ -97,7 +97,8 @@ fun WorldPathScreen(ctl: AppController, worldId: Int, enter: Float, onBack: () -
             .pointerInput(Unit) { detectTapGestures { } }
     ) {
         Canvas(Modifier.fillMaxSize()) {
-            withTransform({ scale(1.32f - 0.32f * enter, pivot = center) }) {
+            val zoom = 1.32f - 0.32f * enter
+            withTransform({ scale(zoom, zoom, pivot = center) }) {
                 drawWorldScene(w, 0f, tState.value, false)
             }
             drawRect(Color(0xB305090B))
