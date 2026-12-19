@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.sin
 
 // Upgraded solid ground plates and floating platforms with bright lit tops, drawn over the base renderer.
@@ -67,7 +68,7 @@ fun DrawScope.drawWorldPolish(e: GameEngine) {
     }
 }
 
-// Bigger hero art with a soft dark aura, squash and stretch, hit flash and per-class body.
+// Bigger hero art with a dark backdrop, squash and stretch, hit flash and per-class body.
 fun DrawScope.drawHeroArt(e: GameEngine) {
     if (e.state == GameState.CLEARED) return
     val blink = e.invuln > 0f && (((e.invuln * 14f).toInt()) % 2 == 0)
@@ -87,17 +88,17 @@ fun DrawScope.drawHeroArt(e: GameEngine) {
         translate(-camX + sx, sy) {
             drawCircle(
                 Brush.radialGradient(
-                    listOf(Color(0xAA03070A), Color(0x5503070A), Color.Transparent),
-                    center = Offset(px, py - 30f), radius = 58f
+                    listOf(Color(0xCC03070A), Color(0x9903070A), Color(0x3303070A), Color.Transparent),
+                    center = Offset(px, py - 34f), radius = 72f
                 ),
-                radius = 58f, center = Offset(px, py - 30f)
+                radius = 72f, center = Offset(px, py - 34f)
             )
-            drawOval(Color(0x66000000), topLeft = Offset(px - 22f, py - 4f), size = Size(44f, 9f))
+            drawOval(Color(0x77000000), topLeft = Offset(px - 26f, py - 4f), size = Size(52f, 10f))
             val sq = clampf(e.pSquash, -1f, 1f)
-            val s = 1.24f
+            val s = 1.52f
             val sxMul = s * (1f - 0.11f * sq)
             val syMul = s * (1f + 0.16f * sq)
-            val bob = if (e.pOnGround) -abs(sin(e.walkAnim)) * 1.4f else 0f
+            val bob = if (e.pOnGround) -abs(sin(e.walkAnim)) * 1.2f else 0f
             withTransform({
                 translate(px, py + bob)
                 scale(e.facing * sxMul, syMul, pivot = Offset.Zero)
@@ -107,7 +108,7 @@ fun DrawScope.drawHeroArt(e: GameEngine) {
                 if (e.pFlash > 0f) {
                     drawRoundRect(
                         Color.White.copy(alpha = e.pFlash * 0.30f),
-                        topLeft = Offset(-18f, -52f), size = Size(36f, 52f),
+                        topLeft = Offset(-18f, -54f), size = Size(36f, 54f),
                         cornerRadius = CornerRadius(12f, 12f)
                     )
                 }
