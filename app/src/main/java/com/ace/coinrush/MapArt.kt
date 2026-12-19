@@ -14,7 +14,6 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.cos
 import kotlin.math.sin
 
 // Everything the map screen paints: the five painted world banners, the weather
@@ -40,11 +39,6 @@ private fun wrap(v: Float, m: Float): Float {
     if (r < 0f) r += m
     return r
 }
-
-// ---------------------------------------------------------------------------
-// The banner scene: sky, three parallax layers, the world's signature building,
-// its weather and a scrim so text on top stays readable.
-// ---------------------------------------------------------------------------
 
 fun DrawScope.drawWorldScene(w: WorldSpec, scroll: Float, t: Float, scrim: Boolean) {
     val u = density
@@ -105,13 +99,12 @@ private fun DrawScope.ashenBand(
         drawRoundRect(accent.copy(alpha = 0.30f), Offset(px, bh * 0.26f), Size(aw, ah), CornerRadius(aw * 0.5f, aw * 0.5f), style = Stroke(2f * u))
         i++
     }
-    // the gate itself, its portal breathing light
     val gx = bw * 0.52f + mid * 0.35f
     val gw = bw * 0.26f
     val gh = bh * 0.66f
     val gtop = bh * 0.24f
     drawRoundRect(Color(0x99253538), Offset(gx - gw * 0.5f - 6f * u, gtop - 6f * u), Size(gw + 12f * u, gh + 6f * u), CornerRadius(gw * 0.5f, gw * 0.5f))
-    drawCircle(accent.copy(alpha = 0.18f + 0.06f * sin(t * PI * 2).toFloat()), radius = gw * 0.62f, center = Offset(gx, gtop + gh * 0.5f))
+    drawCircle(accent.copy(alpha = 0.18f + 0.06f * sin((t * PI * 2f).toFloat())), radius = gw * 0.62f, center = Offset(gx, gtop + gh * 0.5f))
     drawRoundRect(Color(0xEE08201F), Offset(gx - gw * 0.5f, gtop), Size(gw, gh), CornerRadius(gw * 0.5f, gw * 0.5f))
     drawRoundRect(accent.copy(alpha = 0.55f), Offset(gx - gw * 0.5f, gtop), Size(gw, gh), CornerRadius(gw * 0.5f, gw * 0.5f), style = Stroke(2.5f * u))
     var k = 0
@@ -168,7 +161,7 @@ private fun DrawScope.forestBand(
         shaft.lineTo(px + bw * 0.13f, bh * 0.9f)
         shaft.lineTo(px + bw * 0.05f, bh * 0.9f)
         shaft.close()
-        drawPath(shaft, Color(0xFFB9FFD0).copy(alpha = 0.05f + 0.02f * sin(k * 2f + t * PI * 2).toFloat()))
+        drawPath(shaft, Color(0xFFB9FFD0).copy(alpha = 0.05f + 0.02f * sin((k * 2f + t * PI * 2f).toFloat())))
         k++
     }
     i = 0
@@ -196,7 +189,7 @@ private fun DrawScope.forestBand(
     var r = 0
     while (r < 4) {
         val ry = bh - fh + (r + 1) * fh * 0.2f
-        val rx = wrap(r * bw * 0.35f + near * 0.6f + sin(t * PI * 2 + r).toFloat() * 12f * u, bw)
+        val rx = wrap(r * bw * 0.35f + near * 0.6f + sin((t * PI * 2f + r).toFloat()) * 12f * u, bw)
         drawLine(accent.copy(alpha = 0.20f), Offset(rx, ry), Offset(rx + bw * 0.18f, ry), strokeWidth = 1.6f * u)
         r++
     }
@@ -237,7 +230,7 @@ private fun DrawScope.cragsBand(
     lava.moveTo(0f, ly)
     var x = 0f
     while (x <= bw) {
-        lava.lineTo(x, ly + sin((x / bw * 5f + t * 2f) * PI).toFloat() * 6f * u)
+        lava.lineTo(x, ly + sin((x / bw * 5f + t * 2f) * PI.toFloat()).toFloat() * 6f * u)
         x += bw * 0.08f
     }
     lava.lineTo(bw, bh)
@@ -256,7 +249,7 @@ private fun DrawScope.cragsBand(
     var s = 0
     while (s < 3) {
         val sxp = bw * (0.2f + s * 0.32f) + mid * 0.5f
-        val a = 0.05f + 0.03f * sin(t * PI * 2 + s).toFloat()
+        val a = 0.05f + 0.03f * sin((t * PI * 2f + s).toFloat())
         drawCircle(Color(0xFF2A0F08).copy(alpha = a), radius = bh * 0.2f, center = Offset(sxp, bh * 0.2f))
         s++
     }
@@ -273,7 +266,7 @@ private fun DrawScope.frostBand(
         p.moveTo(0f, y0)
         var x = 0f
         while (x <= bw) {
-            p.lineTo(x, y0 + sin((x / bw * 3.2f + t * 1.4f + i) * PI).toFloat() * bh * 0.05f)
+            p.lineTo(x, y0 + sin((x / bw * 3.2f + t * 1.4f + i) * PI.toFloat()).toFloat() * bh * 0.05f)
             x += bw * 0.1f
         }
         drawPath(p, accent.copy(alpha = 0.10f), style = Stroke(12f * u, cap = StrokeCap.Round))
@@ -342,7 +335,7 @@ private fun DrawScope.citadelBand(
         var win = 0
         while (win < 3) {
             val wy = bh - th + bh * (0.12f + win * 0.18f)
-            val flick = 0.4f + 0.6f * abs(sin(t * PI * 2 + win * 1.7f + i)).toFloat()
+            val flick = 0.4f + 0.6f * abs(sin((t * PI * 2f + win * 1.7f + i).toFloat()))
             drawRoundRect(accent.copy(alpha = 0.35f * flick), Offset(px + tw * 0.28f, wy), Size(tw * 0.44f, bh * 0.07f), CornerRadius(tw * 0.22f, tw * 0.22f))
             win++
         }
@@ -355,7 +348,7 @@ private fun DrawScope.citadelBand(
     drawRoundRect(Color(0xEE1A1230), Offset(gx - gw * 0.5f, gtop), Size(gw, gh), CornerRadius(gw * 0.5f, gw * 0.5f))
     drawRoundRect(accent.copy(alpha = 0.45f), Offset(gx - gw * 0.5f, gtop), Size(gw, gh), CornerRadius(gw * 0.5f, gw * 0.5f), style = Stroke(2.4f * u))
     drawRect(accent.copy(alpha = 0.5f), Offset(gx - 1.4f * u, gtop + gw * 0.4f), Size(2.8f * u, gh - gw * 0.4f))
-    drawCircle(accent.copy(alpha = 0.20f + 0.05f * sin(t * PI * 2).toFloat()), radius = gw * 0.6f, center = Offset(gx, gtop + gh * 0.45f))
+    drawCircle(accent.copy(alpha = 0.20f + 0.05f * sin((t * PI * 2f).toFloat())), radius = gw * 0.6f, center = Offset(gx, gtop + gh * 0.45f))
     val fh = bh * 0.15f
     drawRect(Brush.verticalGradient(listOf(Color(0xFF221842), Color(0xFF07040E)), startY = bh - fh, endY = bh), Offset(0f, bh - fh), Size(bw, fh))
     drawLine(accent.copy(alpha = 0.40f), Offset(0f, bh - fh), Offset(bw, bh - fh), strokeWidth = 1.8f * u)
@@ -367,14 +360,13 @@ private fun DrawScope.citadelBand(
     }
 }
 
-// Embers, snow, fog, dust and red wisps: one particle system, per-world settings.
 private fun DrawScope.drawWeather(w: WorldSpec, bw: Float, bh: Float, t: Float, u: Float) {
     val accent = c(w.accent)
     when (w.id) {
         0 -> {
             var i = 0
             while (i < 20) {
-                val px = wrap(i * 97f * u + sin(t * 3f + i) * 18f * u, bw)
+                val px = wrap(i * 97f * u + sin((t * 3f + i) * PI.toFloat()).toFloat() * 18f * u, bw)
                 val py = bh - wrap(i * 53f * u + t * (24f + (i % 4) * 12f) * u, bh + 40f * u)
                 drawCircle(Color(0xFFBFF7EA).copy(alpha = 0.22f), radius = (1.2f + (i % 3) * 0.7f) * u, center = Offset(px, py))
                 i++
@@ -395,7 +387,7 @@ private fun DrawScope.drawWeather(w: WorldSpec, bw: Float, bh: Float, t: Float, 
             while (f < 10) {
                 val px = wrap(f * 121f * u + t * 14f * u, bw)
                 val py = bh - wrap(f * 79f * u + t * 8f * u, bh)
-                val blink = 0.25f + 0.55f * abs(sin((t * 2f + f * 0.6f) * PI).toFloat())
+                val blink = 0.25f + 0.55f * abs(sin((t * 2f + f * 0.6f) * PI.toFloat()).toFloat())
                 drawCircle(Color(0xFFE9FFD6).copy(alpha = blink), radius = 1.5f * u, center = Offset(px, py))
                 f++
             }
@@ -403,7 +395,7 @@ private fun DrawScope.drawWeather(w: WorldSpec, bw: Float, bh: Float, t: Float, 
         2 -> {
             var i = 0
             while (i < 22) {
-                val px = wrap(i * 83f * u + sin(t + i * 0.3f) * 22f * u, bw)
+                val px = wrap(i * 83f * u + sin((t + i * 0.3f) * PI.toFloat()).toFloat() * 22f * u, bw)
                 val py = bh - wrap(i * 61f * u + t * (46f + (i % 5) * 16f) * u, bh + 30f * u)
                 val a = 0.35f + 0.35f * (1f - (bh - py) / bh)
                 drawCircle(Color(0xFFFFB067).copy(alpha = a.coerceIn(0f, 0.8f)), radius = (1.1f + (i % 4) * 0.6f) * u, center = Offset(px, py))
@@ -413,7 +405,7 @@ private fun DrawScope.drawWeather(w: WorldSpec, bw: Float, bh: Float, t: Float, 
         3 -> {
             var i = 0
             while (i < 24) {
-                val px = wrap(i * 73f * u + sin(t * 0.6f + i) * 26f * u, bw)
+                val px = wrap(i * 73f * u + sin((t * 0.6f + i) * PI.toFloat()).toFloat() * 26f * u, bw)
                 val py = wrap(i * 47f * u + t * (22f + (i % 4) * 10f) * u, bh)
                 drawCircle(Color(0xFFEAF7FF).copy(alpha = 0.55f), radius = (1.1f + (i % 3) * 0.8f) * u, center = Offset(px, py))
                 i++
@@ -423,7 +415,7 @@ private fun DrawScope.drawWeather(w: WorldSpec, bw: Float, bh: Float, t: Float, 
             var i = 0
             while (i < 12) {
                 val rate = 16f + (i % 3) * 10f
-                val px = wrap(i * 131f * u + sin(t * 1.6f + i) * 40f * u, bw)
+                val px = wrap(i * 131f * u + sin((t * 1.6f + i) * PI.toFloat()).toFloat() * 40f * u, bw)
                 val py = bh - wrap(i * 67f * u + t * rate * u, bh)
                 drawCircle(Color(0xFFFF6A7A).copy(alpha = 0.30f), radius = 6f * u, center = Offset(px, py))
                 drawCircle(Color(0xFFFFC2CB).copy(alpha = 0.75f), radius = 1.6f * u, center = Offset(px, py))
@@ -439,10 +431,6 @@ private fun DrawScope.drawWeather(w: WorldSpec, bw: Float, bh: Float, t: Float, 
         }
     }
 }
-
-// ---------------------------------------------------------------------------
-// Seals, rings, gates, glyphs and enemy icons.
-// ---------------------------------------------------------------------------
 
 fun DrawScope.drawSeal(bw: Float, bh: Float, t: Float, u: Float) {
     val link = 9f * u
@@ -467,7 +455,7 @@ fun DrawScope.drawSeal(bw: Float, bh: Float, t: Float, u: Float) {
     val cx = bw * 0.5f
     val cy = bh * 0.5f
     drawCircle(Color(0xE60A1316), radius = 34f * u, center = Offset(cx, cy))
-    drawCircle(Color(0xFFFF7A8A).copy(alpha = 0.35f + 0.1f * sin(t * PI * 2).toFloat()), radius = 34f * u, center = Offset(cx, cy), style = Stroke(2f * u))
+    drawCircle(Color(0xFFFF7A8A).copy(alpha = 0.35f + 0.1f * sin((t * PI * 2f).toFloat())), radius = 34f * u, center = Offset(cx, cy), style = Stroke(2f * u))
     drawRoundRect(Color(0xFF9FB2B6), Offset(cx - 12f * u, cy - 2f * u), Size(24f * u, 18f * u), CornerRadius(4f * u, 4f * u))
     drawArc(Color(0xFF9FB2B6), 180f, 180f, false, Offset(cx - 9f * u, cy - 16f * u), Size(18f * u, 22f * u), style = Stroke(3f * u))
     drawCircle(Color(0xFF0A1316), radius = 3f * u, center = Offset(cx, cy + 6f * u))
@@ -490,7 +478,7 @@ fun DrawScope.drawBossGate(cx: Float, cy: Float, opened: Boolean, t: Float, col:
     drawRoundRect(col.copy(alpha = 0.35f), Offset(cx - gw * 0.5f - 9f * u, top - 9f * u), Size(gw + 18f * u, gh + 12f * u), CornerRadius(gw * 0.52f, gw * 0.52f), style = Stroke(2.4f * u))
     drawRoundRect(Color(0xFF050A0B), Offset(cx - gw * 0.5f, top), Size(gw, gh), CornerRadius(gw * 0.5f, gw * 0.5f))
     if (opened) {
-        drawCircle(col.copy(alpha = 0.30f + 0.10f * sin(t * PI * 2).toFloat()), radius = gw * 0.55f, center = Offset(cx, top + gh * 0.55f))
+        drawCircle(col.copy(alpha = 0.30f + 0.10f * sin((t * PI * 2f).toFloat())), radius = gw * 0.55f, center = Offset(cx, top + gh * 0.55f))
         drawRoundRect(col.copy(alpha = 0.20f), Offset(cx - gw * 0.5f, top), Size(gw, gh), CornerRadius(gw * 0.5f, gw * 0.5f))
         var i = 0
         while (i < 5) {
@@ -513,8 +501,7 @@ fun DrawScope.drawBossGate(cx: Float, cy: Float, opened: Boolean, t: Float, col:
         }
     }
     if (opened) {
-        val cy2 = top - 20f * u
-        drawCrown(cx, cy2, 16f * u, Color(0xFFFFB84D))
+        drawCrown(cx, top - 20f * u, 16f * u, Color(0xFFFFB84D))
     }
 }
 
@@ -656,7 +643,7 @@ fun DrawScope.drawTrail(pts: List<Offset>, colors: List<Color>, reached: List<Bo
         val c1 = Offset(a.x + dx * 0.5f + 14f * u, a.y + (b.y - a.y) * 0.42f)
         p.quadraticTo(c1.x, c1.y, b.x, b.y)
         val lit = reached.getOrElse(i + 1) { false }
-        val pulse = 0.75f + 0.25f * sin(t * PI * 2f + i)
+        val pulse = 0.75f + 0.25f * sin((t * PI * 2f + i).toFloat())
         val wide = if (lit) 0.26f * pulse else 0.10f
         drawPath(p, col.copy(alpha = wide), style = Stroke(18f * u, cap = StrokeCap.Round))
         drawPath(p, col.copy(alpha = if (lit) 0.55f else 0.22f), style = Stroke(6f * u, cap = StrokeCap.Round))
@@ -671,7 +658,7 @@ fun DrawScope.drawPathNode(
     drawCircle(Color(0xF20A1418), radius = r, center = Offset(x, y))
     if (done) drawCircle(col.copy(alpha = 0.30f), radius = r * 0.96f, center = Offset(x, y))
     if (next) {
-        val pulse = 0.5f + 0.5f * sin(t * PI * 2f * 1.6f)
+        val pulse = 0.5f + 0.5f * sin((t * PI * 2f * 1.6f).toFloat())
         drawCircle(col.copy(alpha = 0.18f + 0.16f * pulse), radius = r + (7f + 9f * pulse) * u, center = Offset(x, y), style = Stroke(3f * u))
         drawCircle(col.copy(alpha = 0.30f * pulse), radius = r + (16f + 10f * pulse) * u, center = Offset(x, y), style = Stroke(1.6f * u))
     }
@@ -684,7 +671,7 @@ fun DrawScope.drawPathNode(
 
 fun DrawScope.drawHeroMarker(ch: CharSpec, x: Float, y: Float, t: Float, u: Float) {
     drawOval(Color(0x66000000), topLeft = Offset(x - 14f * u, y - 4f * u), size = Size(28f * u, 8f * u))
-    val ring = 0.4f + 0.3f * sin(t * PI * 2f)
+    val ring = 0.4f + 0.3f * sin((t * PI * 2f).toFloat())
     drawCircle(c(ch.c1).copy(alpha = 0.20f * ring), radius = 20f * u, center = Offset(x, y - 12f * u))
     withTransform({ scale(0.55f, 0.55f, pivot = Offset(x, y)) }) {
         drawHeroScaled(ch, x, y, 1, t * 7f, true, 1f)
@@ -693,7 +680,7 @@ fun DrawScope.drawHeroMarker(ch: CharSpec, x: Float, y: Float, t: Float, u: Floa
 
 fun DrawScope.drawSecretNode(x: Float, y: Float, r: Float, revealed: Boolean, t: Float, u: Float) {
     if (!revealed) return
-    val pulse = 0.5f + 0.5f * sin(t * PI * 2f * 1.3f)
+    val pulse = 0.5f + 0.5f * sin((t * PI * 2f * 1.3f).toFloat())
     val col = Color(0xFFFFB84D)
     drawCircle(col.copy(alpha = 0.14f + 0.12f * pulse), radius = r + 14f * u, center = Offset(x, y))
     drawCircle(Color(0xE60B1114), radius = r, center = Offset(x, y))
