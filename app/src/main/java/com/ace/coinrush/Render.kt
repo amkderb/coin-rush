@@ -382,6 +382,7 @@ private fun DrawScope.drawWorld(e: GameEngine, cache: RenderCache, camX: Float, 
         i++
     }
     drawHazards(e, left, right)
+    drawThrown(e, w, left, right)
     drawCheckpoints(e, left, right)
     drawExit(e, cache, left, right)
     drawCoins(e, left, right)
@@ -397,6 +398,34 @@ private fun DrawScope.drawWorld(e: GameEngine, cache: RenderCache, camX: Float, 
     drawParticles(e)
     drawRings(e)
     drawFloatTexts(e)
+}
+
+private fun DrawScope.drawThrown(e: GameEngine, w: WorldSpec, left: Float, right: Float) {
+    val stone = c(w.stone)
+    val stoneTop = c(w.stoneTop)
+    val glow = c(w.glow)
+    for (t in e.thrown) {
+        if (t.x + t.w < left - 80f || t.x - t.w > right + 80f) continue
+        val shaking = t.state == 0
+        val off = if (shaking) sin(e.time * 46f) * 5f else 0f
+        val cx = if (shaking) t.homeX + t.w * 0.5f + off else t.x + off
+        val cy = if (shaking) t.homeY - 6f else t.y
+        if (shaking) {
+            drawCircle(c(w.accent).copy(alpha = 0.28f + 0.16f * sin(e.time * 12f)), radius = t.w * 0.6f, center = Offset(cx, cy + 10f))
+        } else {
+            drawOval(Color(0x55000000), topLeft = Offset(cx - t.w * 0.5f, GROUND_Y - 10f), size = Size(t.w, 14f))
+        }
+        withTransform({
+            translate(cx, cy)
+            rotate(t.rot, pivot = Offset.Zero)
+        }) {
+            drawRoundRect(Color(0x99000000), topLeft = Offset(-t.w * 0.5f + 2f, -t.h + 4f), size = Size(t.w, t.h), cornerRadius = CornerRadius(6f, 6f))
+            drawRoundRect(stone, topLeft = Offset(-t.w * 0.5f, -t.h), size = Size(t.w, t.h), cornerRadius = CornerRadius(6f, 6f))
+            drawRoundRect(stoneTop, topLeft = Offset(-t.w * 0.5f, -t.h), size = Size(t.w, 8f), cornerRadius = CornerRadius(4f, 4f))
+            drawRoundRect(glow, topLeft = Offset(-t.w * 0.5f + 1f, -t.h), size = Size(t.w - 2f, 3f), cornerRadius = CornerRadius(2f, 2f))
+            drawRoundRect(glow.copy(alpha = 0.6f), topLeft = Offset(-t.w * 0.5f, -t.h), size = Size(t.w, t.h), cornerRadius = CornerRadius(6f, 6f), style = Stroke(1.6f))
+        }
+    }
 }
 
 private fun DrawScope.drawHazards(e: GameEngine, left: Float, right: Float) {
@@ -726,9 +755,7 @@ private fun DrawScope.drawCoinFlies(e: GameEngine, camX: Float) {
     while (i < e.coinFlies.size) {
         val f = e.coinFlies[i]
         val p = (f.age / 0.5f).coerceIn(0f, 1f)
-        val sx = f.x - camX
-        val sy = f.y - (460f * p)
-        drawCircle(Color(0xFFFFD54A).copy(alpha = 1f - p), radius = 4f - p * 2f, center = Offset(sx, sy))
+        drawCircle(Color(0xFFFFD54A).copy(alpha = 1f - p), radius = 4f - p * 2f, center = Offset(f.x - camX, f.y - 460f * p))
         i++
     }
 }
