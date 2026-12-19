@@ -1,0 +1,478 @@
+#!/usr/bin/env python3
+"""Coin Rush Gauntlet.
+
+Runs the installed Coin Rush app on a running Android emulator: taps through the
+main menu and every menu screen, enters World I level 1, runs/jumps/attacks,
+opens pause, quits back to the map, screenshots every step into gauntlet/ and
+saves logcat. Exits non-zero if the app crashed.
+
+Resilient: a tap that does nothing visible never stops the run; the script
+keeps going and screenshots anyway.
+"""
+import os
+import re
+import struct
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+
+PKG = "com.ace.coinrush"
+ACTIVITY = PKG + "/.MainActivity"
+ADB = os.environ.get("ADB", "adb")
+OUT = "gauntlet"
+
+W, H, U = 1920, 1080, 2.625
+_shot_no = 0
+_log = []
+
+
+def log(msg):
+    line = "[gauntlet] " + msg
+    print(line, flush=True)
+    _log.append(line)
+
+
+def adb(*args, timeout=90, binary=False, quiet=False):
+    try:
+        r = subprocess.run([ADB, *args], capture_output=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        log("adb timeout: " + " ".join(args[:3]))
+        return b"" if binary else ""
+    if r.returncode != 0 and not quiet:
+        err = r.stderr.decode(errors="replace").strip()
+        if err:
+            log("adb rc=%d (%s): %s" % (r.returncode, " ".join(args[:2]), err[:160]))
+    return r.stdout if binary else r.stdout.decode(errors="replace")
+
+
+def sh(cmd, timeout=90):
+    return adb("shell", cmd, timeout=timeout)
+
+
+def png_size(path):
+    try:
+        with open(path, "rb") as f:
+            head = f.read(24)
+    except OSError:
+        return 0, 0
+    if len(head) < 24 or head[:8] != b"\x89PNG\r\n\x1a\n":
+        return 0, 0
+    w, h = struct.unpack(">II", head[16:24])
+    return w, h
+
+
+def screenshot(name):
+    global _shot_no
+    _shot_no += 1
+    slug = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_") or "shot"
+    path = os.path.join(OUT, "%02d_%s.png" % (_shot_no, slug))
+    for _ in range(3):
+        data = adb("exec-out", "screencap", "-p", timeout=60, binary=True)
+        if len(data) > 1000 and data[:8] == b"\x89PNG\r\n\x1a\n":
+            with open(path, "wb") as f:
+                f.write(data)
+            log("screenshot " + path)
+            return path
+        time.sleep(1.0)
+    log("screenshot FAILED: " + name)
+    return ""
+
+
+def dump_nodes():
+    """Return UI nodes with text, or None when the dump itself failed."""
+    for _ in range(3):
+        sh("uiautomator dump /sdcard/gauntlet_ui.xml >/dev/null 2>&1", timeout=40)
+        xml = sh("cat /sdcard/gauntlet_ui.xml", timeout=30)
+        if "<hierarchy" in xml:
+            try:
+                root = ET.fromstring(xml)
+            except ET.ParseError:
+                time.sleep(0.6)
+                continue
+            nodes = []
+            for n in root.iter("node"):
+                txt = (n.attrib.get("text") or "").strip()
+                desc = (n.attrib.get("content-desc") or "").strip()
+                m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.attrib.get("bounds", ""))
+                if m and (txt or desc):
+                    x1, y1, x2, y2 = (int(v) for v in m.groups())
+                    nodes.append({
+                        "text": txt,
+                        "desc": desc,
+                        "cx": (x1 + x2) // 2,
+                        "cy": (y1 + y2) // 2,
+                    })
+            return nodes
+        time.sleep(0.6)
+    return None
+
+
+def norm(s):
+    return re.sub(r"\s+", " ", s or "").strip().upper()
+
+
+def find_node(targets, nodes):
+    if not nodes:
+        return None
+    tset = [norm(t) for t in targets]
+    for t in tset:
+        for n in nodes:
+            if norm(n["text"]) == t or norm(n["desc"]) == t:
+                return n
+    for t in tset:
+        for n in nodes:
+            if t in norm(n["text"]) or t in norm(n["desc"]):
+                return n
+    return None
+
+
+def px(dx, dy):
+    return int(round(dx * U)), int(round(dy * U))
+
+
+def tap_xy(x, y, label=""):
+    log("tap %s at (%d, %d)" % (label, int(x), int(y)))
+    sh("input tap %d %d" % (int(x), int(y)), timeout=30)
+
+
+def tap_text(targets, timeout=8.0, fallback=None, label=None):
+    end = time.time() + timeout
+    while time.time() < end:
+        nodes = dump_nodes()
+        n = find_node(targets, nodes)
+        if n:
+            tap_xy(n["cx"], n["cy"], label or ("text %r" % (n["text"] or n["desc"])))
+            return True
+        time.sleep(0.5)
+    if fallback is not None:
+        tap_xy(fallback[0], fallback[1], (label or str(targets)) + " [fixed fallback]")
+        return False
+    log("not found on screen: %r" % (targets,))
+    return False
+
+
+def has_text(targets):
+    return find_node(targets, dump_nodes()) is not None
+
+
+def menu_fallback(label):
+    wd, hd = W / U, H / U
+    inner_w = wd - 56.0
+    right_x0 = 28.0 + inner_w * 0.56
+    right_w = inner_w * 0.44
+    cx = right_x0 + right_w / 2.0
+    base = 14.0 + ((hd - 28.0) - 197.0) / 2.0
+    row_w = right_w * 0.92
+    x0 = right_x0 + (right_w - row_w) / 2.0
+    cell2 = (row_w - 6.0) / 2.0
+    cell3 = (row_w - 12.0) / 3.0
+    cell3b = (row_w - 10.0) / 3.0
+    y_play = base + 20.0
+    y_r1 = base + 39.6 + 6.0 + 15.6
+    y_r2 = base + 39.6 + 6.0 + 31.2 + 5.0 + 15.6
+    y_r3 = base + 39.6 + 6.0 + 31.2 + 5.0 + 31.2 + 5.0 + 15.0
+    y_r4 = base + 39.6 + 6.0 + 31.2 + 5.0 + 31.2 + 5.0 + 30.0 + 5.0 + 14.5
+    if label in ("PLAY", "START", "DAILY DONE"):
+        return px(cx, y_play)
+    if label == "QUEST HUB":
+        return px(x0 + cell2 / 2.0, y_r1)
+    if label == "SHOP":
+        return px(x0 + cell2 + 6.0 + cell2 / 2.0, y_r1)
+    if label == "INVENTORY":
+        return px(x0 + cell2 / 2.0, y_r2)
+    if label == "HERO":
+        return px(x0 + cell2 + 6.0 + cell2 / 2.0, y_r2)
+    if label == "DAILY":
+        return px(x0 + cell3 / 2.0, y_r3)
+    if label == "RECORDS":
+        return px(x0 + cell3 + 6.0 + cell3 / 2.0, y_r3)
+    if label == "SETTINGS":
+        return px(x0 + 2.0 * (cell3 + 6.0) + cell3 / 2.0, y_r3)
+    if label == "LORE":
+        return px(x0 + cell3b / 2.0, y_r4)
+    if label == "BESTIARY":
+        return px(x0 + cell3b + 5.0 + cell3b / 2.0, y_r4)
+    if label == "AWARDS":
+        return px(x0 + 2.0 * (cell3b + 5.0) + cell3b / 2.0, y_r4)
+    return px(cx, hd / 2.0)
+
+
+def control_pos(name):
+    wd, hd = W / U, H / U
+    if name == "left":
+        return px(45.0, hd - 34.0)
+    if name == "right":
+        return px(115.0, hd - 34.0)
+    if name == "sprint":
+        return px(wd - 182.0, hd - 29.0)
+    if name == "jump":
+        return px(wd - 119.0, hd - 34.0)
+    if name == "attack":
+        return px(wd - 48.0, hd - 37.0)
+    if name == "pause":
+        return px(wd - 32.0, 30.0)
+    if name == "star":
+        return px(wd - 82.0, 34.0)
+    return px(wd / 2.0, hd / 2.0)
+
+
+def hold_control(name, ms):
+    x, y = control_pos(name)
+    log("hold %s for %dms at (%d, %d)" % (name, ms, x, y))
+    sh("input swipe %d %d %d %d %d" % (x, y, x, y, ms), timeout=60)
+
+
+def tap_control(name):
+    x, y = control_pos(name)
+    tap_xy(x, y, "control " + name)
+
+
+def launch_app(wait=5.0):
+    sh("am force-stop " + PKG, timeout=30)
+    time.sleep(0.8)
+    sh("am start -n " + ACTIVITY, timeout=60)
+    time.sleep(wait)
+
+
+def force_landscape():
+    sh("settings put system accelerometer_rotation 0")
+    sh("settings put system user_rotation 1")
+    sh("settings put global stay_on_while_plugged_in 3")
+    sh("wm dismiss-keyguard")
+    sh("input keyevent KEYCODE_WAKEUP")
+
+
+def ensure_menu():
+    for _ in range(3):
+        nodes = dump_nodes()
+        if nodes is None:
+            launch_app()
+            return
+        if find_node(["QUEST HUB", "START"], nodes):
+            return
+        t = find_node(["BACK", "MAP"], nodes)
+        if t:
+            tap_xy(t["cx"], t["cy"], "back toward menu")
+            time.sleep(1.3)
+            continue
+        launch_app()
+        return
+    launch_app()
+
+
+def return_to_menu():
+    for _ in range(4):
+        nodes = dump_nodes()
+        if nodes is not None and find_node(["QUEST HUB"], nodes):
+            return
+        if nodes:
+            t = find_node(["BACK", "MAP"], nodes)
+            if t:
+                tap_xy(t["cx"], t["cy"], "back")
+                time.sleep(1.3)
+                continue
+        break
+    log("relaunching app to get back to the menu")
+    launch_app()
+
+
+def find_crashes(logcat):
+    lines = (logcat or "").splitlines()
+    hits = []
+    for i, line in enumerate(lines):
+        if "FATAL EXCEPTION" in line or "Fatal signal" in line:
+            block = "\n".join(lines[i:i + 45])
+            if PKG in block:
+                hits.append(block)
+    return hits
+
+
+def finish(crashes, alive):
+    with open(os.path.join(OUT, "gauntlet_log.txt"), "w") as f:
+        f.write("\n".join(_log) + "\n")
+    if crashes:
+        with open(os.path.join(OUT, "crash.txt"), "w") as f:
+            f.write("\n\n----\n\n".join(crashes))
+        log("CRASH DETECTED in " + PKG)
+        sys.exit(1)
+    if not alive:
+        log("app process is not running at the end")
+        sys.exit(1)
+    log("GAUNTLET OK")
+    sys.exit(0)
+
+
+def main():
+    global W, H, U
+    log("starting the Gauntlet")
+    adb("wait-for-device")
+    booted = False
+    for _ in range(150):
+        if "1" in sh("getprop sys.boot_completed"):
+            booted = True
+            break
+        time.sleep(2)
+    if not booted:
+        log("emulator did not finish booting")
+        finish([], False)
+
+    force_landscape()
+    time.sleep(1)
+    sh("logcat -c")
+    launch_app(wait=6.0)
+    first = screenshot("main_menu")
+    if first:
+        w, h = png_size(first)
+        if w and h:
+            W, H = w, h
+    den = re.findall(r"\d+", sh("wm density"))
+    if den:
+        U = int(den[-1]) / 160.0
+    log("screen %dx%d, density scale %.3f (%.1f x %.1f dp)" % (W, H, U, W / U, H / U))
+
+    if H > W:
+        log("screen is portrait; forcing landscape and relaunching")
+        force_landscape()
+        time.sleep(1)
+        launch_app()
+        first = screenshot("main_menu_landscape")
+        if first:
+            w, h = png_size(first)
+            if w and h:
+                W, H = w, h
+        log("screen now %dx%d" % (W, H))
+
+    nodes = dump_nodes()
+    if nodes:
+        log("visible texts: " + ", ".join((n["text"] or n["desc"])[:24] for n in nodes[:20]))
+    else:
+        log("UI dump shows no text on the menu (will use fixed coordinates)")
+
+    # 1) Main menu -> START -> hero select -> BEGIN -> world map
+    tap_text(["START", "PLAY"], timeout=8.0, fallback=menu_fallback("PLAY"))
+    time.sleep(2.0)
+    screenshot("character_select")
+    tap_text(["BEGIN"], timeout=6.0, fallback=px(W / U - 90.0, H / U - 30.0))
+    time.sleep(2.5)
+    screenshot("world_map")
+
+    # 2) World I -> its path -> level 1 -> preview -> PLAY
+    tap_text(["ASHEN GATE", "WORLD I"], timeout=6.0, fallback=px((W / U) / 2.0, 132.0))
+    time.sleep(2.5)
+    screenshot("world_1_path")
+    tx, ty = px((W / U) / 2.0, 96.0)
+    tap_xy(tx, ty, "world 1 level 1 node")
+    time.sleep(2.0)
+    screenshot("level1_preview")
+    tap_text(["PLAY"], timeout=6.0, fallback=px((W / U) / 2.0, (H / U) * 0.62))
+    time.sleep(2.0)
+    screenshot("level1_story")
+
+    # 3) Skip the story and the two opening cutscenes (world intro, blade)
+    for i in range(5):
+        nodes = dump_nodes()
+        if nodes is None:
+            tap_xy(*px(W / U - 39.0, 26.0), label="SKIP (blind fallback)")
+            time.sleep(1.8)
+            screenshot("level1_cutscene_%d" % (i + 1))
+            continue
+        n = find_node(["SKIP"], nodes)
+        if n is None:
+            c = find_node(["CONTINUE"], nodes)
+            if c is None:
+                break
+            tap_xy(c["cx"], c["cy"], "CONTINUE")
+            time.sleep(1.5)
+            screenshot("level1_cutscene_%d" % (i + 1))
+            continue
+        tap_xy(n["cx"], n["cy"], "SKIP")
+        time.sleep(1.8)
+        screenshot("level1_cutscene_%d" % (i + 1))
+    time.sleep(2.5)
+    screenshot("level1_game_start")
+
+    # 4) Play: run right, jump, attack, run further
+    hold_control("right", 2500)
+    screenshot("game_run_right")
+    tap_control("jump")
+    time.sleep(0.7)
+    screenshot("game_jump")
+    hold_control("right", 1500)
+    hold_control("attack", 1800)
+    screenshot("game_attack")
+    hold_control("right", 2500)
+    screenshot("game_run_further")
+    hold_control("attack", 900)
+    tap_control("jump")
+    time.sleep(0.6)
+    screenshot("game_action")
+
+    nodes = dump_nodes() or []
+    if find_node(["YOU DIED"], nodes):
+        n = find_node(["RETRY FROM CHECKPOINT"], nodes)
+        if n:
+            tap_xy(n["cx"], n["cy"], "RETRY FROM CHECKPOINT")
+            time.sleep(1.8)
+            screenshot("game_respawned")
+    if tap_text(["GOT IT"], timeout=2.5, fallback=None):
+        time.sleep(1.0)
+        screenshot("game_tutorial_done")
+
+    # 5) Pause, resume, pause again, quit to world map
+    tap_control("pause")
+    time.sleep(1.5)
+    screenshot("pause_menu")
+    tap_text(["RESUME"], timeout=5.0, fallback=None)
+    time.sleep(1.2)
+    screenshot("game_resumed")
+    tap_control("pause")
+    time.sleep(1.2)
+    tap_text(["QUIT"], timeout=5.0, fallback=None)
+    time.sleep(1.2)
+    screenshot("quit_confirm")
+    tap_text(["QUIT"], timeout=5.0, fallback=None)
+    time.sleep(2.0)
+    screenshot("after_quit_world_map")
+
+    # 6) World map -> back to main menu (now with PLAY)
+    tap_text(["BACK"], timeout=5.0, fallback=px(43.0, 24.0))
+    time.sleep(1.8)
+    screenshot("main_menu_after_play")
+
+    # 7) Tour every menu button, screenshot, come back
+    tour = [
+        ("QUEST HUB", "quest_hub"),
+        ("SHOP", "shop"),
+        ("INVENTORY", "inventory"),
+        ("HERO", "hero"),
+        ("DAILY", "daily"),
+        ("RECORDS", "records"),
+        ("SETTINGS", "settings"),
+        ("LORE", "lore"),
+        ("BESTIARY", "bestiary"),
+        ("AWARDS", "awards"),
+        ("PLAY", "world_map_again"),
+    ]
+    for label, slug in tour:
+        ensure_menu()
+        tap_text([label], timeout=6.0, fallback=menu_fallback(label))
+        time.sleep(1.8)
+        screenshot("menu_" + slug)
+        return_to_menu()
+    screenshot("main_menu_final")
+
+    # 8) Logcat, crash check, alive check
+    logcat = adb("logcat", "-d", timeout=120)
+    with open(os.path.join(OUT, "logcat.txt"), "w") as f:
+        f.write(logcat or "")
+    crashes = find_crashes(logcat)
+    alive = sh("pidof " + PKG).strip() != ""
+    log("app alive at end: %s" % alive)
+    if crashes:
+        log("crashes found in logcat: %d" % len(crashes))
+    finish(crashes, alive)
+
+
+if __name__ == "__main__":
+    main()

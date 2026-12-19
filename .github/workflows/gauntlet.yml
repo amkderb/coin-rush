@@ -1,0 +1,74 @@
+name: Gauntlet
+
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Build APK"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gauntlet
+  cancel-in-progress: true
+
+jobs:
+  gauntlet:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Download the newest APK
+        run: |
+          mkdir -p gauntlet
+          curl -fL --retry 5 --retry-delay 5 -o coinrush.apk https://github.com/amkderb/coin-rush/releases/download/latest/coinrush.apk
+          ls -l coinrush.apk
+
+      - name: Boot the virtual phone and run the Gauntlet
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-boot-timeout: 900
+          emulator-options: -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none
+          script: |
+            cd "$GITHUB_WORKSPACE"
+            adb wait-for-device
+            adb install -r coinrush.apk
+            python3 tools/gauntlet.py
+
+      - name: Upload the Gauntlet artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gauntlet-screenshots
+          path: gauntlet/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Attach the run to the gauntlet release
+        if: always()
+        continue-on-error: true
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: gauntlet
+          name: Coin Rush Gauntlet
+          body: Screenshots and logcat from the virtual-phone Gauntlet run of Coin Rush.
+          files: |
+            gauntlet/*.png
+            gauntlet/logcat.txt
+            gauntlet/gauntlet_log.txt
+          token: ${{ secrets.GITHUB_TOKEN }}
