@@ -28,8 +28,8 @@ fun DrawScope.drawHeroPixel(
     val shine = if (flash > 0f) Color.White else Color(0xFFF2FBFA)
     val wood = if (flash > 0f) Color.White else Color(0xFF8A5A2B)
 
-    fun b(x: Float, y: Float, w: Float, h: Float, col: Color) {
-        drawRect(col, Offset(x * u, y * u), Size(w * u, h * u))
+    fun b(x: Number, y: Number, w: Number, h: Number, col: Color) {
+        drawRect(col, Offset(x.toFloat() * u, y.toFloat() * u), Size(w.toFloat() * u, h.toFloat() * u))
     }
 
     val phase = if (moving && onGround) sin(walk) else 0f
