@@ -1,0 +1,30 @@
+name: Seed release assets
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch asset zips
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p seed
+          gh release download assets-cr-2026-12-19 --pattern 'coinrush-assets.zip' --pattern 'coinrush-code.zip' --dir seed
+          ls -la seed
+      - name: Apply and push
+        run: |
+          unzip -qo seed/coinrush-assets.zip
+          unzip -qo seed/coinrush-code.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm .github/workflows/seed-assets.yml
+          git add app/src/main/res/drawable-nodpi app/src/main/java/com/ace/coinrush README.md
+          git commit -m "Coin Rush: real sprite art, world backdrops and UI layout fixes"
+          git push origin HEAD:main
