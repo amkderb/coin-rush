@@ -228,13 +228,21 @@ fun HubScreen(ctl: AppController) {
     Box(Modifier.fillMaxSize()) {
         AmbientBackdrop(Color(0xFF07100F), Color(0xFF122422), accent, 20)
         Column(Modifier.fillMaxSize().padding(12.dp)) {
+            // 2.16: the same one-row header pattern as the World Map, now single-line so long
+            // values (coins, day count, Arabic labels) cannot wrap the row into a tall stack.
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(tr("QUEST HUB"), color = Color(0xFFF2FBFA), fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, modifier = Modifier.weight(1f))
-                Text(tr("Coins ") + save.coins, color = Color(0xFFFFE08A), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    tr("QUEST HUB"), color = Color(0xFFF2FBFA), fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif,
+                    maxLines = 1, softWrap = false,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(tr("Coins ") + save.coins, color = Color(0xFFFFE08A), fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 Spacer(Modifier.width(14.dp))
-                Text(tr("Keys ") + save.keyCount() + "/5", color = Color(0xFFFFB84D), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text(tr("Keys ") + save.keyCount() + "/5", color = Color(0xFFFFB84D), fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 Spacer(Modifier.width(14.dp))
-                Text(tr("Day ") + save.loginCount, color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(tr("Day ") + save.loginCount, color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
             }
             Spacer(Modifier.height(6.dp))
             Row(Modifier.weight(1f).fillMaxWidth()) {

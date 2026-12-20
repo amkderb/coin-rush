@@ -188,26 +188,51 @@ fun BoxScope.MapBackButton(onClick: () -> Unit) {
 
 @Composable
 fun MapHeader(save: SaveData, onKeys: () -> Unit = {}) {
-    Row(
-        Modifier.fillMaxWidth().padding(start = 116.dp, end = 16.dp, top = 7.dp, bottom = 7.dp),
-        verticalAlignment = Alignment.CenterVertically
+    // 2.16: two stacked rows of single-line text. The old one-row header put WORLD MAP, the
+    // key slots, KEYS n/5, the NG+ tag, coins and the hero all in one Row. With NG+ active and
+    // all keys held the row ran out of width, Compose gave the trailing texts almost none to
+    // wrap in, the header grew tall vertically and pushed the world list to zero height (the
+    // blank dark map body). Now each row bounds its own text: the title takes the leftover
+    // width with an ellipsis, the right-hand stats stay on one line, and keys + NG+ tag sit
+    // on a second row so the map list always keeps the rest of the screen.
+    Column(
+        Modifier.fillMaxWidth().padding(start = 116.dp, end = 16.dp, top = 6.dp, bottom = 4.dp)
     ) {
-        Text(tr("WORLD MAP"), color = Color(0xFFF2FBFA), fontSize = 19.sp,
-            fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif
-        )
-        Spacer(Modifier.width(16.dp))
-        KeySlots(save, onKeys)
-        Spacer(Modifier.weight(1f))
-        if (save.ngPlus) {
-            Text(tr("NEW GAME+ ") + tr(NgPlus.byId(save.ngDifficulty).label), color = Color(0xFFFF5C7A), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                tr("WORLD MAP"), color = Color(0xFFF2FBFA), fontSize = 19.sp,
+                fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif,
+                maxLines = 1, softWrap = false,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(
+                tr("Coins ") + save.coins, color = Color(0xFFFFE08A), fontSize = 12.sp,
+                fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false
+            )
             Spacer(Modifier.width(12.dp))
+            Text(
+                tr(Content.char(save.character).name),
+                color = c(Content.char(save.character).c1), fontSize = 12.sp,
+                fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false
+            )
         }
-        Text(tr("Coins ") + save.coins, color = Color(0xFFFFE08A), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.width(14.dp))
-        Text(
-            tr(Content.char(save.character).name),
-            color = c(Content.char(save.character).c1), fontSize = 12.sp, fontWeight = FontWeight.Bold
-        )
+        Spacer(Modifier.height(4.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            KeySlots(save, onKeys)
+            if (save.ngPlus) {
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    tr("NEW GAME+ ") + tr(NgPlus.byId(save.ngDifficulty).label),
+                    color = Color(0xFFFF5C7A), fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                    maxLines = 1, softWrap = false,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
     }
 }
 
@@ -233,7 +258,8 @@ fun KeySlots(save: SaveData, onKeys: () -> Unit = {}) {
         }
         Spacer(Modifier.width(4.dp))
         Text(tr("KEYS ") + save.keyCount() + "/5",
-            color = Color(0xFFFFB84D), fontSize = 10.sp, fontWeight = FontWeight.Bold
+            color = Color(0xFFFFB84D), fontSize = 10.sp, fontWeight = FontWeight.Bold,
+            maxLines = 1, softWrap = false
         )
     }
 }
@@ -248,51 +274,60 @@ fun GateKeysSheet(save: SaveData, onClose: () -> Unit) {
             .clickable(interactionSource = isrc, indication = null) { onClose() },
         contentAlignment = Alignment.Center
     ) {
-        Panel(Modifier.width(560.dp)) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(tr("THE FIVE GATE KEYS"), color = Color(0xFFFFB84D), fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
-                Spacer(Modifier.height(3.dp))
-                Text(tr("Each world boss holds one Gate Key. All five open the Final Gate."), color = Color(0xFFCFE0E4), fontSize = 10.sp)
-                Spacer(Modifier.height(8.dp))
+        // 2.16: the sheet is capped to the screen height, compact enough to fit on a 480dp
+        // landscape phone, scrollable as a fallback and padded at the bottom so the
+        // "All five keys held" line and CLOSE can never be cut off by the panel edge.
+        Panel(Modifier.width(560.dp).fillMaxHeight(0.92f)) {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(tr("THE FIVE GATE KEYS"), color = Color(0xFFFFB84D), fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, maxLines = 1)
+                Spacer(Modifier.height(2.dp))
+                Text(tr("Each world boss holds one Gate Key. All five open the Final Gate."), color = Color(0xFFCFE0E4), fontSize = 9.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Spacer(Modifier.height(6.dp))
                 for (w in Content.worlds) {
                     val has = save.hasKey(w.id)
                     val rowCol = if (has) Color(0xFFFFB84D) else Color(0x55405A60)
                     Row(
-                        Modifier.fillMaxWidth().padding(bottom = 5.dp)
+                        Modifier.fillMaxWidth().padding(bottom = 4.dp)
                             .clip(RoundedCornerShape(9.dp))
                             .background(if (has) Color(0x22FFB84D) else Color(0xAA0A1418))
                             .border(1.dp, rowCol, RoundedCornerShape(9.dp))
-                            .padding(horizontal = 9.dp, vertical = 5.dp),
+                            .padding(horizontal = 8.dp, vertical = 3.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
-                            Modifier.size(30.dp).clip(RoundedCornerShape(8.dp))
+                            Modifier.size(24.dp).clip(RoundedCornerShape(7.dp))
                                 .background(if (has) Color(0x2EFFB84D) else Color(0x220A1418))
-                                .border(1.dp, rowCol, RoundedCornerShape(8.dp)),
+                                .border(1.dp, rowCol, RoundedCornerShape(7.dp)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Glyph("key", if (has) Color(0xFFFFB84D) else Color(0xFF44565B), 20.dp)
+                            Glyph("key", if (has) Color(0xFFFFB84D) else Color(0xFF44565B), 16.dp)
                         }
-                        Spacer(Modifier.width(9.dp))
+                        Spacer(Modifier.width(8.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(tr("KEY ") + w.roman + "  ·  " + tr(w.name), color = if (has) Color(0xFFFFE08A) else Color(0xFFCFE0E4), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                            Text(tr(MapContent.worldBossKind(w.id).title()) + " " + tr("holds it"), color = Color(0xFF9FB2B6), fontSize = 9.sp)
+                            Text(tr("KEY ") + w.roman + "  ·  " + tr(w.name), color = if (has) Color(0xFFFFE08A) else Color(0xFFCFE0E4), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            Text(tr(MapContent.worldBossKind(w.id).title()) + " " + tr("holds it"), color = Color(0xFF9FB2B6), fontSize = 8.sp, maxLines = 1)
                         }
                         Text(
                             if (has) tr("HELD") else tr("LOCKED"),
                             color = if (has) Color(0xFFFFB84D) else Color(0xFF8FA3A8),
-                            fontSize = 10.sp, fontWeight = FontWeight.Bold
+                            fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1
                         )
                     }
                 }
-                Spacer(Modifier.height(3.dp))
+                Spacer(Modifier.height(4.dp))
                 Text(
                     if (nextW != null) tr("Next key: ") + tr("KEY ") + nextW.roman + " - " + tr(MapContent.worldBossKind(nextW.id).title()) + " (" + tr(nextW.name) + ")"
                     else tr("All five keys held - the Final Gate is open."),
-                    color = Color(0xFFFFE08A), fontSize = 10.sp, fontWeight = FontWeight.Bold
+                    color = Color(0xFFFFE08A), fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    maxLines = 2,
+                    modifier = Modifier.padding(horizontal = 4.dp)
                 )
-                Spacer(Modifier.height(10.dp))
-                NeonButton(tr("CLOSE"), Color(0xFF35E0C8), onClose, fontSize = 12.sp)
+                Spacer(Modifier.height(8.dp))
+                NeonButton(tr("CLOSE"), Color(0xFF35E0C8), onClose, fontSize = 11.sp)
             }
         }
     }

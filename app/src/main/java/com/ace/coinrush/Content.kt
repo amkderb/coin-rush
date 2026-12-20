@@ -4,7 +4,7 @@ object Content {
 
     const val VESPER = "VESPER"
     const val SYSTEM = "THE SYSTEM"
-    const val GAME_VERSION = "2.15"
+    const val GAME_VERSION = "2.16"
     const val FINAL_ID = 60
     const val ENDLESS_ID = 900
 

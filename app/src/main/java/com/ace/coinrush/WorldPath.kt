@@ -104,24 +104,29 @@ fun WorldPathScreen(ctl: AppController, worldId: Int, enter: Float, onBack: () -
             drawRect(Color(0xB305090B))
         }
         Column(Modifier.fillMaxSize()) {
+            // 2.16: single-line texts with the title column taking the leftover width, so a
+            // long world name or an Arabic header can never wrap into a tall stack or push the
+            // right-hand stats over the title.
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 NeonButton(tr("BACK"), Color(0xFF9FB2B6), onBack, fontSize = 11.sp)
                 Spacer(Modifier.width(12.dp))
-                Column {
-                    Text(tr("WORLD ") + w.roman, color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                Column(Modifier.weight(1f)) {
+                    Text(tr("WORLD ") + w.roman, color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     Text(
                         tr(w.name), color = Color(0xFFF2FBFA), fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif
+                        fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif,
+                        maxLines = 1, softWrap = false,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                     )
                 }
-                Spacer(Modifier.weight(1f))
+                Spacer(Modifier.width(10.dp))
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(tr("levels") + " " + ltr("$done/10") + " · " + tr("trials") + " " + ltr("$trials/5"), color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("levels") + " " + ltr("$done/10") + " · " + tr("trials") + " " + ltr("$trials/5"), color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     Text(tr("keys ") + ltr(Integer.bitCount(save.keysMask and 0x1F).toString() + "/5") + " · " + tr("coins ") + ltr(save.coins.toString()),
-                        color = Color(0xFF9FB2B6), fontSize = 10.sp
+                        color = Color(0xFF9FB2B6), fontSize = 10.sp, maxLines = 1, softWrap = false
                     )
                 }
             }

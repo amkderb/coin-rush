@@ -26,6 +26,7 @@ OUT = "gauntlet"
 W, H, U = 1920, 1080, 2.625
 _shot_no = 0
 _log = []
+_problems = []
 
 
 class DeviceLost(Exception):
@@ -109,6 +110,10 @@ def dump_nodes():
                         "desc": desc,
                         "cx": (x1 + x2) // 2,
                         "cy": (y1 + y2) // 2,
+                        "x1": x1,
+                        "y1": y1,
+                        "x2": x2,
+                        "y2": y2,
                     })
             return nodes
         time.sleep(0.4)
@@ -244,10 +249,10 @@ def dismiss_system_prompt():
     return False
 
 
-def launch_app(wait=5.0, dismiss_dialog=False):
+def launch_app(wait=5.0, dismiss_dialog=False, extras=""):
     sh("am force-stop " + PKG, timeout=30)
     time.sleep(0.8)
-    sh("am start -n " + ACTIVITY, timeout=60)
+    sh("am start -n " + ACTIVITY + ((" " + extras) if extras else ""), timeout=60)
     time.sleep(wait)
     if dismiss_dialog:
         dismiss_system_prompt()
@@ -331,6 +336,18 @@ def find_crashes(logcat):
     return hits
 
 
+def check(name, ok, detail=""):
+    if ok:
+        log("CHECK OK: " + name)
+    else:
+        _problems.append(name + ((" (" + detail + ")") if detail else ""))
+        log("CHECK FAILED: " + name + ((" - " + detail) if detail else ""))
+
+
+def rects_overlap(a, b):
+    return a["x1"] < b["x2"] and b["x1"] < a["x2"] and a["y1"] < b["y2"] and b["y1"] < a["y2"]
+
+
 def finish(crashes, alive, reason=""):
     with open(os.path.join(OUT, "gauntlet_log.txt"), "w") as f:
         f.write("\n".join(_log) + "\n")
@@ -338,6 +355,11 @@ def finish(crashes, alive, reason=""):
         with open(os.path.join(OUT, "crash.txt"), "w") as f:
             f.write("\n\n----\n\n".join(crashes))
         log("CRASH DETECTED in " + PKG)
+        sys.exit(1)
+    if _problems:
+        with open(os.path.join(OUT, "problems.txt"), "w") as f:
+            f.write("\n".join(_problems) + "\n")
+        log("FAILED CHECKS: " + "; ".join(_problems))
         sys.exit(1)
     if not alive:
         log("app process is not running at the end" + ((": " + reason) if reason else ""))
@@ -410,11 +432,11 @@ def run():
     time.sleep(2.5)
     screenshot("world_map")
 
-    # 1b) 2.6: tap the Gate Key slots, screenshot the Gate Keys panel, close it
-    tap_xy(*px(316.0, 26.0), label="gate key slots")
+    # 1b) 2.6/2.16: tap the Gate Key slots (second header row), screenshot the panel, close it
+    tap_text(["KEYS 0/5", "KEYS"], timeout=4.0, fallback=px(205.0, 52.0))
     time.sleep(1.5)
     screenshot("gate_keys")
-    tap_text(["CLOSE"], timeout=4.0, fallback=px((W / U) / 2.0, 380.0))
+    tap_text(["CLOSE"], timeout=4.0, fallback=px((W / U) / 2.0, (H / U) * 0.68))
     time.sleep(1.2)
 
     # 2) World I -> its path -> level 1 -> preview -> PLAY
@@ -609,7 +631,7 @@ def run():
         tap_text(["المفاتيح", "KEYS"], timeout=4.0, fallback=None)
         time.sleep(1.5)
         screenshot("gate_keys_arabic")
-        tap_text(["إغلاق", "CLOSE"], timeout=4.0, fallback=px((W / U) / 2.0, 380.0))
+        tap_text(["إغلاق", "CLOSE"], timeout=4.0, fallback=px((W / U) / 2.0, (H / U) * 0.68))
         time.sleep(1.2)
         tap_text(["ASHEN GATE", "العالم I", "البوابة الرمادية"], timeout=6.0, fallback=px((W / U) / 2.0, 132.0))
         time.sleep(2.5)
@@ -649,6 +671,83 @@ def run():
         screenshot("main_menu_arabic_end")
     else:
         log("could not find the Arabic language button in Settings")
+
+    # 7d) 2.16: seeded end-game state matching Ace's phone: NG+ Impossible, 5/5 keys,
+    # 22285 coins, every world cleared. The World Map body must show its banners under the
+    # header, header texts must not overlap, and the Gate Keys sheet's all-five line and
+    # CLOSE must sit on screen (English first, then Arabic for the longest labels).
+    log("seeding NG+ Impossible, 5/5 keys, 22285 coins (seed_ngplus_full)")
+    launch_app(wait=7.0, dismiss_dialog=True, extras="--ez seed_ngplus_full true")
+    screenshot("ngplus_full_main_menu")
+    tap_text(["PLAY", "START"], timeout=6.0, fallback=menu_fallback("PLAY"))
+    time.sleep(2.5)
+    screenshot("world_map_ngplus_full")
+    nodes = dump_nodes() or []
+    check("seeded NG+ Impossible map shows world banners",
+          find_node(["ASHEN GATE"], nodes) is not None and find_node(["WORLD I"], nodes) is not None,
+          "no ASHEN GATE / WORLD I text found under the header")
+    hdr = {}
+    for n in nodes:
+        nt = norm(n["text"])
+        if "KEYS 5/5" in nt:
+            hdr["keys"] = n
+        if "NEW GAME+" in nt:
+            hdr["ng"] = n
+        if "COINS 22285" in nt:
+            hdr["coins"] = n
+    check("seeded map header shows KEYS 5/5, NEW GAME+ and Coins 22285",
+          all(k in hdr for k in ("keys", "ng", "coins")),
+          "found: " + ",".join(sorted(hdr.keys())))
+    overlaps = []
+    keys_in_hdr = list(hdr.items())
+    for i in range(len(keys_in_hdr)):
+        for j in range(i + 1, len(keys_in_hdr)):
+            if rects_overlap(keys_in_hdr[i][1], keys_in_hdr[j][1]):
+                overlaps.append(keys_in_hdr[i][0] + "/" + keys_in_hdr[j][0])
+    check("seeded map header texts do not overlap", len(overlaps) == 0, ",".join(overlaps))
+    tap_text(["KEYS 5/5", "KEYS"], timeout=4.0, fallback=px(205.0, 52.0))
+    time.sleep(1.5)
+    screenshot("gate_keys_ngplus_full")
+    nodes = dump_nodes() or []
+    all_line = find_node(["All five keys held"], nodes)
+    check("Gate Keys panel shows the all-five-keys line", all_line is not None)
+    if all_line is not None:
+        check("Gate Keys all-five-keys line is on screen",
+              all_line["y1"] >= 0 and all_line["y2"] <= H,
+              "y=%d..%d H=%d" % (all_line["y1"], all_line["y2"], H))
+    close_n = find_node(["CLOSE"], nodes)
+    check("Gate Keys CLOSE is on screen in the all-five state",
+          close_n is not None and close_n["y1"] >= 0 and close_n["y2"] <= H,
+          "CLOSE missing or outside 0..%d" % H)
+    tap_text(["CLOSE"], timeout=4.0, fallback=px((W / U) / 2.0, (H / U) * 0.68))
+    time.sleep(1.2)
+
+    # Arabic in the same end-game state (longest header and sheet strings)
+    tap_text(["BACK"], timeout=5.0, fallback=px(43.0, 24.0))
+    time.sleep(1.8)
+    tap_text(["SETTINGS"], timeout=6.0, fallback=menu_fallback("SETTINGS"))
+    time.sleep(1.8)
+    if tap_text(["العربية"], timeout=5.0, fallback=None):
+        time.sleep(1.6)
+        tap_text(["رجوع", "BACK"], timeout=5.0, fallback=px(W / U - 45.0, H / U - 26.0))
+        time.sleep(1.8)
+        screenshot("ngplus_full_main_menu_arabic")
+        tap_text(["العب", "PLAY"], timeout=5.0, fallback=px((W / U) * 0.28, H / U / 2.0))
+        time.sleep(2.4)
+        screenshot("world_map_arabic_ngplus_full")
+        nodes = dump_nodes() or []
+        check("Arabic NG+ Impossible map shows world banners",
+              find_node(["البوابة الرمادية", "ASHEN GATE"], nodes) is not None)
+        tap_text(["المفاتيح", "KEYS"], timeout=4.0, fallback=px(205.0, 52.0))
+        time.sleep(1.5)
+        screenshot("gate_keys_arabic_ngplus_full")
+        nodes = dump_nodes() or []
+        ar_all = find_node(["كل المفاتيح"], nodes)
+        check("Arabic Gate Keys panel shows the all-five-keys line", ar_all is not None)
+        if ar_all is not None:
+            check("Arabic Gate Keys all-five-keys line is on screen",
+                  ar_all["y1"] >= 0 and ar_all["y2"] <= H,
+                  "y=%d..%d H=%d" % (ar_all["y1"], ar_all["y2"], H))
 
     # 8) Crash check from the live logcat file and the app process
     logcat = ""

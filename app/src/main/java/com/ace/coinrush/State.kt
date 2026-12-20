@@ -118,6 +118,48 @@ class AppController(val ctx: Context) {
         touch()
     }
 
+    // 2.16: Gauntlet seed hook. Launching the activity with --ez seed_ngplus_full true writes
+    // the end-game save Ace is on (NG+ Impossible, all five keys, 22285 coins, every world
+    // cleared) into slot 0, so the Gauntlet can open the World Map and Gate Keys panel in that
+    // exact state and check the header and the sheet. Only an explicit intent extra reaches it.
+    fun seedNgPlusFull() {
+        val d = SaveData()
+        d.character = "shadow"
+        d.charChosen = true
+        d.unlockedLevel = 50
+        for (i in 1..50) d.completed.add(i)
+        d.completed.add(Content.FINAL_ID)
+        d.coins = 22285
+        d.keys = 5
+        d.keysMask = 0x1F
+        d.swords.clear()
+        for (id in listOf("ashen", "forest", "flame", "frost", "shadow")) {
+            d.swords.add(SwordInst(id, Content.MAX_UPG))
+        }
+        d.activeSword = 0
+        for (w in 0..4) d.seenSwordCuts.add(w)
+        d.masterSword = true
+        d.masterEnchanted = true
+        d.betrayalSeen = true
+        d.seenIntro = true
+        d.tutorialDone = true
+        d.finalCleared = true
+        d.endingSeen = true
+        d.ngPlus = true
+        d.ngDifficulty = "impossible"
+        d.loginCount = 7
+        d.endlessDepth = 3
+        d.lang = "en"
+        d.bestCoins[1] = 180
+        d.bestTimes[1] = 41.2f
+        SaveStore.setActiveSlot(ctx, 0)
+        slot = 0
+        save = d
+        engine = null
+        syncPrefs()
+        touch()
+    }
+
     fun syncPrefs() {
         Lang.setFrom(save)
         Palette.cb = save.colorBlind

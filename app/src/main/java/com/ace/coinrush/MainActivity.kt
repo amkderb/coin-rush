@@ -46,6 +46,7 @@ class MainActivity : ComponentActivity() {
         controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         ctl = AppController(applicationContext)
+        if (intent?.getBooleanExtra("seed_ngplus_full", false) == true) ctl.seedNgPlusFull()
         ctl.onLaunch()
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {

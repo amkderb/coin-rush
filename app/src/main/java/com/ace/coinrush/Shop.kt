@@ -80,11 +80,14 @@ fun ShopScreen(ctl: AppController) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(tr("THE FORGE  -  SHOP"),
                     color = Color(0xFFF2FBFA), fontSize = 20.sp, fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f)
+                    fontFamily = FontFamily.Monospace,
+                    maxLines = 1, softWrap = false,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(tr("COINS"), color = Color(0xFF9FB2B6), fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                    Text(tr("") + save.coins, color = accent, fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                    Text(tr("COINS"), color = Color(0xFF9FB2B6), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(tr("") + save.coins, color = accent, fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, maxLines = 1, softWrap = false)
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {

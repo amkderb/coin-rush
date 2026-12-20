@@ -1,4 +1,4 @@
-# Coin Rush - 2.15
+# Coin Rush - 2.16
 
 A Solo Leveling-inspired 2D side-scrolling action game for Android. Kotlin + Jetpack Compose, every pixel drawn in Compose Canvas (no images, no game engine).
 
@@ -15,6 +15,12 @@ Built by GitHub Actions on every push to main. The APK lands on the `latest` rel
 - Animated Canvas cutscenes: world intros, boss intros, key pickups, betrayal, final gate, ending.
 - Mythic trial: every 5 logins, and up to 6 launches a day count, so it arrives faster.
 - Save keeps every old key and adds worlds cleared, keys, swords, betrayal, final and endless state.
+
+## What 2.16 adds
+- World Map header rebuilt as two stacked rows of single-line text (title + coins + hero on top, key slots + KEYS n/5 + NG+ difficulty tag below). Fixes the blank map body reported with NG+ Impossible and 5/5 keys held: the single Row ran out of width, the trailing text was squeezed to almost no width and wrapped into a tall stack that pushed the world list to zero height, while "KEYS 5/5" and "NEW GAME+ IMPOSSIBLE" drew over each other.
+- Gate Keys panel capped to 92% of screen height, rows compacted, scrollable as a fallback and padded at the bottom so the "All five keys held - the Final Gate is open." line and CLOSE are never clipped.
+- Same one-row header pattern guarded on Quest Hub (Day / Keys / Coins), World Path (world name + levels/trials/keys/coins) and the Forge shop header (single-line, ellipsis, measured widths).
+- Gauntlet seed hook: `--ez seed_ngplus_full true` loads a save with NG+ Impossible, 5/5 keys, 22285 coins, all worlds cleared and the story cleared. The Gauntlet screenshots the World Map header and Gate Keys panel in that state (English and Arabic), checks that the world banners render, that header texts do not overlap, and that the all-five-keys line and CLOSE sit on screen.
 
 ## What 2.15 adds
 - Arabic settings header: the version now reads "v2.15" left-to-right instead of the reversed "2.15v".
