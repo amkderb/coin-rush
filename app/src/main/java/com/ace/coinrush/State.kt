@@ -44,6 +44,59 @@ class AppController(val ctx: Context) {
         screen = s
     }
 
+    // 2.5: pause a live run safely, clearing held inputs so nothing stays pressed.
+    private fun pauseRunIfPlaying() {
+        val eng = engine ?: return
+        if (eng.state == GameState.PLAY) {
+            eng.inLeft = false
+            eng.inRight = false
+            eng.inSprint = false
+            eng.inAttack = false
+            eng.jumpQueued = false
+            eng.state = GameState.PAUSED
+        }
+    }
+
+    // 2.5: leaving the app puts the run on the pause screen; it picks up from there on return.
+    fun onAppPaused() {
+        if (screen == Screen.GAME) pauseRunIfPlaying()
+    }
+
+    // 2.5: the phone's Back button walks the screens (resume a run, skip cutscenes, return to menu)
+    // instead of closing the app. False lets the system handle it (the main menu).
+    fun handleBack(): Boolean {
+        if (remapTarget.isNotEmpty()) {
+            remapTarget = ""
+            return true
+        }
+        val eng = engine
+        when (screen) {
+            Screen.GAME -> {
+                if (eng != null) {
+                    if (eng.state == GameState.PLAY) {
+                        pauseRunIfPlaying()
+                    } else if (eng.state == GameState.PAUSED) {
+                        eng.state = GameState.PLAY
+                    }
+                }
+                return true
+            }
+            Screen.TEXT -> {
+                onScriptDone()
+                return true
+            }
+            Screen.ANIM -> {
+                onAnimDone()
+                return true
+            }
+            Screen.MENU -> return false
+            else -> {
+                go(Screen.MENU)
+                return true
+            }
+        }
+    }
+
     fun openMap() {
         go(Screen.WORLDS)
     }

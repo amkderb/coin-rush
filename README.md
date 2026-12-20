@@ -1,4 +1,4 @@
-# Coin Rush - 2.0
+# Coin Rush - 2.5
 
 A Solo Leveling-inspired 2D side-scrolling action game for Android. Kotlin + Jetpack Compose, every pixel drawn in Compose Canvas (no images, no game engine).
 
@@ -15,6 +15,10 @@ Built by GitHub Actions on every push to main. The APK lands on the `latest` rel
 - Animated Canvas cutscenes: world intros, boss intros, key pickups, betrayal, final gate, ending.
 - Mythic trial: every 5 logins, and up to 6 launches a day count, so it arrives faster.
 - Save keeps every old key and adds worlds cleared, keys, swords, betrayal, final and endless state.
+
+## What 2.4 and 2.5 add
+- 2.4: daily briefing card before the daily stage, overall totals on Records, secret trials listed, NOT CLEARED rows, enemy art in the Bestiary, in-app art credits and a REPLAY TUTORIAL button.
+- 2.5: the phone's Back button now walks the screens and pauses a run (never closes the app mid-stage), leaving the app pauses a live run and silences the music until you come back, the screen stays awake during play, and Arabic covers every screen including the 2.4 additions.
 
 ## Build
 Push to main. Workflow: `.github/workflows/build.yml` (Gradle 8.9, AGP 8.7.3, Kotlin 1.9.24, compose compiler 1.5.14, compileSdk 35, minSdk 26). Signing key `coinrush.p12` is committed (store/key password `westconnect`, alias `westconnect`).

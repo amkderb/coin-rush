@@ -410,6 +410,14 @@ def run():
     time.sleep(2.5)
     screenshot("level1_game_start")
 
+    # 3b) 2.5: open pause and resume right away, before the run to the right can get the hero killed
+    tap_control("pause")
+    time.sleep(1.4)
+    screenshot("pause_menu_early")
+    if tap_text(["RESUME"], timeout=5.0, fallback=None):
+        time.sleep(1.2)
+        screenshot("game_resumed_early")
+
     # 4) Play: run right, jump, attack, run further
     hold_control("right", 2500)
     screenshot("game_run_right")
@@ -478,6 +486,20 @@ def run():
         time.sleep(1.8)
         screenshot("menu_" + slug)
         return_to_menu()
+    # 7b) 2.5: the phone's Back button closes a sub-screen instead of the app
+    ensure_menu()
+    tap_text(["SETTINGS"], timeout=6.0, fallback=menu_fallback("SETTINGS"))
+    time.sleep(1.8)
+    log("press system BACK from Settings")
+    sh("input keyevent 4")
+    time.sleep(1.6)
+    nodes = dump_nodes()
+    if nodes is not None and find_node(["QUEST HUB"], nodes):
+        log("BACK returned to the main menu")
+    else:
+        log("BACK did not return to the menu; relaunching")
+        launch_app(wait=5.0)
+    screenshot("back_button_to_menu")
     screenshot("main_menu_final")
 
     # 8) Crash check from the live logcat file and the app process

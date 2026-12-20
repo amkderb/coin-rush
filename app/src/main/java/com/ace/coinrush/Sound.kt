@@ -436,6 +436,10 @@ object Sound {
                 while (!musicStop) {
                     var off = 0
                     while (off < pcm.size && !musicStop) {
+                        if (musicPaused) {
+                            try { Thread.sleep(25) } catch (e: Exception) { }
+                            continue
+                        }
                         val n = track.write(pcm, off, minOf(2048, pcm.size - off))
                         if (n <= 0) break
                         off += n
@@ -452,6 +456,27 @@ object Sound {
             }
         }
         musicThread?.start()
+    }
+
+    // 2.5: silence the looping track while the app is in the background, pick it up on return.
+    @Volatile private var musicPaused = false
+
+    fun pauseMusic() {
+        musicPaused = true
+        try {
+            currentTrack?.pause()
+        } catch (e: Exception) {
+            // ignore
+        }
+    }
+
+    fun resumeMusic() {
+        musicPaused = false
+        try {
+            if (!musicStop) currentTrack?.play()
+        } catch (e: Exception) {
+            // ignore
+        }
     }
 
     fun stopMusic() {
