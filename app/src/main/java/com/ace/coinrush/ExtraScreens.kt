@@ -172,11 +172,6 @@ fun SettingsScreen(ctl: AppController) {
                             ctl.syncPrefs()
                             ctl.touch()
                         }
-                        ToggleRow(tr("ASSIST MODE"), save.assistMode, Color(0xFF57E389)) {
-                            save.assistMode = !save.assistMode
-                            ctl.touch()
-                        }
-                        Text(tr("Assist mode halves the damage you take in every run."), color = Color(0xFF8FA3A8), fontSize = 9.sp)
                         Box(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xCC0A1418))
                                 .border(1.dp, Color(0x44506A70), RoundedCornerShape(10.dp)).padding(10.dp)
@@ -255,6 +250,11 @@ fun SettingsScreen(ctl: AppController) {
                         }
                     }
                     Column(Modifier.weight(1f).fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ToggleRow(tr("ASSIST MODE"), save.assistMode, Color(0xFF57E389)) {
+                            save.assistMode = !save.assistMode
+                            ctl.touch()
+                        }
+                        Text(tr("Assist mode halves the damage you take in every run."), color = Color(0xFF8FA3A8), fontSize = 9.sp)
                         SliderCard(tr("BUTTON SIZE"), "Scales the on-screen move, jump and attack buttons.", save.btnScale, 0.8f..1.2f) {
                             save.btnScale = it
                             ctl.touch()

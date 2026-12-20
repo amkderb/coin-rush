@@ -516,6 +516,11 @@ def run():
         tap_text([label], timeout=6.0, fallback=menu_fallback(label))
         time.sleep(1.8)
         screenshot("menu_" + slug)
+        if slug == "settings":
+            # 2.12: scroll the left column down to show the save slots backups
+            sh("input swipe 300 600 300 180 500")
+            time.sleep(1.0)
+            screenshot("menu_settings_scrolled")
         return_to_menu()
     # 7b) 2.5: the phone's Back button closes a sub-screen instead of the app
     ensure_menu()
@@ -542,6 +547,9 @@ def run():
     if tap_text(["العربية"], timeout=5.0, fallback=None):
         time.sleep(1.8)
         screenshot("settings_arabic")
+        sh("input swipe 980 600 980 180 500")
+        time.sleep(1.0)
+        screenshot("settings_arabic_scrolled")
         tap_text(["رجوع", "BACK"], timeout=5.0, fallback=px(W / U - 45.0, H / U - 26.0))
         time.sleep(1.8)
         screenshot("main_menu_arabic")
