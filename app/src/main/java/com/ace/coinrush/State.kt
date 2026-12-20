@@ -142,9 +142,15 @@ class AppController(val ctx: Context) {
         return SaveStore.exportSlot(ctx, slot)
     }
 
-    fun shareBackup(): Boolean = SaveStore.shareSlot(ctx, slot)
+    fun shareBackup(): Boolean {
+        SaveStore.save(ctx, save)
+        return SaveStore.shareSlot(ctx, slot)
+    }
 
-    fun copyBackup(): Boolean = SaveStore.copySlot(ctx, slot)
+    fun copyBackup(): Boolean {
+        SaveStore.save(ctx, save)
+        return SaveStore.copySlot(ctx, slot)
+    }
 
     fun pasteBackup(): Boolean {
         val ok = SaveStore.pasteSlot(ctx, slot)

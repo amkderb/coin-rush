@@ -172,6 +172,11 @@ fun SettingsScreen(ctl: AppController) {
                             ctl.syncPrefs()
                             ctl.touch()
                         }
+                        ToggleRow(tr("ASSIST MODE"), save.assistMode, Color(0xFF57E389)) {
+                            save.assistMode = !save.assistMode
+                            ctl.touch()
+                        }
+                        Text(tr("Assist mode halves the damage you take in every run."), color = Color(0xFF8FA3A8), fontSize = 9.sp)
                         Box(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xCC0A1418))
                                 .border(1.dp, Color(0x44506A70), RoundedCornerShape(10.dp)).padding(10.dp)
@@ -229,6 +234,23 @@ fun SettingsScreen(ctl: AppController) {
                                         ctl.notifyToast(if (ok) tr("SLOT IMPORTED") else tr("NO EXPORT FILE FOR THIS SLOT"))
                                     }, Modifier.weight(1f), fontSize = 10.sp)
                                 }
+                                Spacer(Modifier.height(4.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    NeonButton(tr("SHARE"), Color(0xFF56B4E9), {
+                                        val ok = ctl.shareBackup()
+                                        ctl.notifyToast(if (ok) tr("BACKUP SHARED") else tr("NOTHING TO SHARE IN THIS SLOT"))
+                                    }, Modifier.weight(1f), fontSize = 10.sp)
+                                    NeonButton(tr("COPY"), Color(0xFF35E0C8), {
+                                        val ok = ctl.copyBackup()
+                                        ctl.notifyToast(if (ok) tr("BACKUP COPIED") else tr("NOTHING TO COPY IN THIS SLOT"))
+                                    }, Modifier.weight(1f), fontSize = 10.sp)
+                                    NeonButton(tr("PASTE"), Color(0xFFB07CFF), {
+                                        val ok = ctl.pasteBackup()
+                                        ctl.notifyToast(if (ok) tr("BACKUP PASTED INTO THIS SLOT") else tr("CLIPBOARD IS NOT A COIN RUSH BACKUP"))
+                                    }, Modifier.weight(1f), fontSize = 10.sp)
+                                }
+                                Spacer(Modifier.height(3.dp))
+                                Text(tr("Share or copy this slot as text, or paste a backup into it."), color = Color(0xFF8FA3A8), fontSize = 9.sp)
                             }
                         }
                     }
