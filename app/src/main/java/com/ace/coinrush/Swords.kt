@@ -92,12 +92,15 @@ object Swords {
         return parts.joinToString("  ")
     }
 
+    // 2.9: the numbers stay in a left-to-right isolate so Arabic does not turn +12% into 12%+.
+    private fun ltr(s: String): String = "\u2066" + s + "\u2069"
+
     fun effectLine(trackId: String, tier: Int, hero: CharSpec): String = when (trackId) {
-        "edge" -> tr("Sword damage x") + fmt2(Content.EDGE_MUL[tier]) + " (+" + ((Content.EDGE_MUL[tier] - 1f) * 100f).toInt() + "%)"
-        "draw" -> tr("Swing cooldown ") + fmt2(hero.atkCd * Content.DRAW_CD[tier]) + "s (-" + ((1f - Content.DRAW_CD[tier]) * 100f).toInt() + "%)"
-        "reach" -> tr("Sword reach +") + ((Content.REACH_MUL[tier] - 1f) * 100f).toInt() + "%"
-        "crit" -> tr("Critical chance +") + (4 * tier) + "%"
-        "leech" -> "+" + fmt1(0.6f * tier) + tr(" HP per kill")
-        else -> tr("Knockback +") + (12 * tier) + "%"
+        "edge" -> tr("Sword damage x") + ltr(fmt2(Content.EDGE_MUL[tier]) + " (+" + ((Content.EDGE_MUL[tier] - 1f) * 100f).toInt() + "%)")
+        "draw" -> tr("Swing cooldown ") + ltr(fmt2(hero.atkCd * Content.DRAW_CD[tier]) + "s (-" + ((1f - Content.DRAW_CD[tier]) * 100f).toInt() + "%)")
+        "reach" -> tr("Sword reach +") + ltr(((Content.REACH_MUL[tier] - 1f) * 100f).toInt().toString() + "%")
+        "crit" -> tr("Critical chance +") + ltr((4 * tier).toString() + "%")
+        "leech" -> ltr("+" + fmt1(0.6f * tier)) + tr(" HP per kill")
+        else -> tr("Knockback +") + ltr((12 * tier).toString() + "%")
     }
 }

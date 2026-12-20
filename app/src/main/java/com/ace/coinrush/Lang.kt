@@ -20,9 +20,56 @@ fun tr(s: String): String {
     val hit = AR[s]
     if (hit != null) return hit
     if (s.isEmpty()) return s
+    // 2.9: composed sentences (quests, VESPER lines, sigils) built from names AR already knows.
+    val dyn = arDynamic(s)
+    if (dyn != null) return dyn
     // 2.8: wrap an untranslated English label in a left-to-right isolate so it cannot be
     // reordered by the Arabic right-to-left layout (punctuation, names, counts).
     return "\u2066" + s + "\u2069"
+}
+
+// 2.9: dynamic Arabic for sentences the game builds at runtime instead of storing as literals.
+private val AR_RARITY: Map<String, String> = mapOf(
+    "Common" to "عادي", "Uncommon" to "غير شائع", "Rare" to "نادر",
+    "Epic" to "ملحمي", "Legendary" to "أسطوري", "Mythic" to "أسطوري"
+)
+
+private fun arName(x: String): String = AR[x] ?: x
+
+private val RX_RARITY_TITLE = Regex("^(Common|Uncommon|Rare|Epic|Legendary|Mythic): (.+)$")
+private val RX_SLAY_TITLE = Regex("^Legendary: Slay (\\d+) foes$")
+private val RX_CLEAR_RETURN = Regex("^Clear (.+) and return to VESPER\\.$")
+private val RX_LEGEND_HUNT = Regex("^VESPER marks (.+) for a legendary hunt\\. Slay (\\d+) foes in one run\\.$")
+private val RX_TRIAL_STANDS = Regex("^Your trial stands: (.+)\\. Finish it before you return\\.$")
+private val RX_LEGEND_STIRS = Regex("^A LEGENDARY trial stirs at (.+)\\. Do not fail\\.$")
+private val RX_TAKE_KEY = Regex("^Every open trial is done\\. Take Gate Key ([IV]+) to open (.+)\\.$")
+private val RX_ENTER_LEVEL = Regex("^Enter: World ([IV]+) - Level (\\d+) - (.+)$")
+private val RX_SIGIL = Regex("^Sigil of (.+)$")
+private val RX_PROGRESS_SLAIN = Regex("^Progress: (\\d+) / (\\d+) slain$")
+
+private fun arDynamic(s: String): String? {
+    RX_RARITY_TITLE.matchEntire(s)?.let {
+        return (AR_RARITY[it.groupValues[1]] ?: it.groupValues[1]) + ": " + arName(it.groupValues[2])
+    }
+    RX_SLAY_TITLE.matchEntire(s)?.let { return "أسطوري: اقتل " + it.groupValues[1] + " عدواً" }
+    RX_CLEAR_RETURN.matchEntire(s)?.let { return "أكمل " + arName(it.groupValues[1]) + " وعُد إلى فيسبير." }
+    RX_LEGEND_HUNT.matchEntire(s)?.let {
+        return "يختار فيسبير " + arName(it.groupValues[1]) + " لمطاردة أسطورية. اقتل " + it.groupValues[2] + " عدواً في جولة واحدة."
+    }
+    RX_TRIAL_STANDS.matchEntire(s)?.let {
+        val inner = arDynamic(it.groupValues[1]) ?: arName(it.groupValues[1])
+        return "مهمتك قائمة: " + inner + ". أنهِها قبل أن تعود."
+    }
+    RX_LEGEND_STIRS.matchEntire(s)?.let { return "مهمة أسطورية تتحرك عند " + arName(it.groupValues[1]) + ". لا تفشل." }
+    RX_TAKE_KEY.matchEntire(s)?.let {
+        return "كل المهام المفتوحة انتهت. خذ مفتاح البوابة " + it.groupValues[1] + " لتفتح " + arName(it.groupValues[2]) + "."
+    }
+    RX_ENTER_LEVEL.matchEntire(s)?.let {
+        return "ادخل: العالم " + it.groupValues[1] + " - المرحلة " + it.groupValues[2] + " - " + arName(it.groupValues[3])
+    }
+    RX_SIGIL.matchEntire(s)?.let { return "ختم " + arName(it.groupValues[1]) }
+    RX_PROGRESS_SLAIN.matchEntire(s)?.let { return "التقدم: " + it.groupValues[1] + " / " + it.groupValues[2] + " قتيل" }
+    return null
 }
 
 private val AR: Map<String, String> = mapOf(
@@ -681,4 +728,75 @@ private val AR: Map<String, String> = mapOf(
     "  -  DMG +" to "  -  ضرر +",
     "  DMG x" to "  ضرر x",
     "Each blade carries an element: WEAK hits deal x2, IMMUNE hits deal x0.45. Spend coins in THE FORGE to upgrade each sword. Special chests hide off the trail." to "لكل سيف عنصر: الضربة على الضعيف ×2، وعلى المحصن ×0.45. أنفق العملات في المتجر لتطوير كل سيف. هناك صناديق خاصة مخبأة بعيداً عن الدرب.",
+
+    // 2.9: quest and VESPER lines, stat tags, lore bodies and bestiary notes in Arabic.
+    "The System measures every strike, hunter." to "النظام يحصي كل ضربة، أيها الصياد.",
+    "Rarity echoes through the gate. Coins will follow." to "الندرة تتردد في البوابة. العملات ستتبعها.",
+    "A trial. A blade. A key. That is the order." to "مهمة. سيف. مفتاح. هذا هو الترتيب.",
+    "The gate remembers everyone who falls here." to "البوابة تتذكر كل من سقط هنا.",
+    "The System calls again. A MYTHIC trial is ready." to "النظام ينادي مجدداً. مهمة أسطورية جاهزة.",
+    "The gate is behind you, hunter. The Endless Trial never ends." to "البوابة خلفك، أيها الصياد. التجربة اللانهائية لا تنتهي.",
+    "Five keys. The final gate is open. Everything you are goes with you." to "خمسة مفاتيح. البوابة الأخيرة مفتوحة. كل ما أنت عليه يمضي معك.",
+    "Defeat the guardian of the gate and claim the key." to "اهزم حارس البوابة واستلم المفتاح.",
+    "Mythic: Trial of the System" to "أسطوري: تجربة النظام",
+    "The System answered. Slay 30 foes across any world." to "النظام أجاب. اقتل 30 عدواً في أي عالم.",
+    "Progress: 1 / 1 complete" to "التقدم: 1 / 1 مكتمل",
+    "Progress: 0 / 1 - clear the stage" to "التقدم: 0 / 1 - أكمل المرحلة",
+    "DMG" to "الضرر",
+    "SPD" to "السرعة",
+    "RNG" to "المدى",
+    "CRIT" to "الحرجة",
+    "LIFE" to "الحياة",
+    "KNOCK" to "الدفع",
+    // Lore bodies
+    "VESPER found you at the edge of the Ashen Gate. The System had chosen a hunter, and a hunter needs a trial. Five worlds, five keys, one blade to start with." to "وجدك فيسبير عند حافة البوابة الرمادية. كان النظام قد اختار صياداً، والصياد يحتاج إلى مهمة. خمسة عوالم، خمسة مفاتيح، وسيف واحد تبدأ به.",
+    "VESPER speaks for the System, or so he says. Every trial he offers is a gate: clear the stage, slay the marked foes, return and claim the reward. He never once opened a gate himself." to "فيسبير يتكلم باسم النظام، أو هكذا يقول. كل مهمة يعرضها بوابة: أكمل المرحلة، اقتل الأعداء المحددين، عُد واستلم المكافأة. لم يفتح بوابة واحدة بيده قط.",
+    "The first blade. Teal lightning runs along the edge. It was made for the Ashen Gate, whose stone sentinels were carved to fear it." to "السيف الأول. برق فيروزي يجري على حده. صُنع للبوابة الرمادية، التي نُحت حُرسها الحجريون ليرهبوه.",
+    "Cut from the heart-root of the Sunken Forest. Nature answers it: the drowned shrines' guardians resist their own element but break before the living edge." to "قُطع من جذر قلب الغابة الغارقة. الطبيعة تجيبه: حُماة الأضرحة الغارقة يقاومون عنصرهم لكنهم ينكسرون أمام الحد الحي.",
+    "Quenched in the lava river of the Flame Crags. Fire is its craft, and the Ember Golem and the Magma Tyrant cannot burn what is already burning." to "سُقي في نهر الحمم بصخور اللهب. النار صنعته، وعملاق الجمر وطاغية الصهارة لا يستطيعان حرق ما يحترق أصلاً.",
+    "Cold enough to silence the Frozen Ruins. Water is its craft; the Winter Sovereign's court is made of it." to "بارد بما يكفي ليسكت الأطلال المتجمدة. الماء صنعته، وبلاط سيد الشتاء مصنوع منه.",
+    "The Shadow Citadel's own edge, turned against its throne. Ground and lightning answer it, and the Citadel's champions are made of lightning." to "حد قلعة الظلال نفسه، مُداراً على عرشها. الأرض والبرق يجيبانه، وأبطال القلعة مصنوعون من البرق.",
+    "Not a gift. A merge: every blade kept, every blade whole. The master who holds all five can forge them into one, and if every track of every blade was tempered, the blade is enchanted gold." to "ليس هدية. إنه دمج: كل سيف محفوظ، كل سيف كامل. السيد الذي يحمل الخمسة كلها يستطيع صهرها في سيف واحد، وإن كان كل مسار من كل سيف قد صُقل، صار السيف ذهباً مسحوراً.",
+    "At the hall of World III, level 5, VESPER stopped pretending. The gates were never trials. They were a harvest, and the System's emissary was its blade. He vanished into the dark with the third key's promise and left you the rest." to "في قاعة العالم الثالث، المرحلة 5، توقف فيسبير عن التظاهر. البوابات لم تكن مهام قط. كانت حصاداً، ومبعوث النظام كان حدّه. تلاشى في العتمة بوعد المفتاح الثالث وترك لك الباقي.",
+    "Carved into the Ashen Gate's first arch: THE GATE REMEMBERS EVERYONE WHO FALLS HERE. The letters are older than the System's voice, and the stone has been repaired many times." to "محفور على قوس البوابة الرمادية الأول: البوابة تتذكر كل من يسقط هنا. الحروف أقدم من صوت النظام، والحجر رُمم مرات كثيرة.",
+    "Under the Sunken Forest's drowned shrine, roots wrap the engraving: THE ROOT DRINKS WHAT THE GATE FORGETS. The fog here tastes of iron." to "تحت الضريح الغارق في الغابة الغارقة، جذور تلتف حول النقش: الجذر يشرب ما تنساه البوابة. للضباب هنا طعم الحديد.",
+    "Behind the lava fall of the Flame Crags: FIRE KEEPS NO SECRET, IT ONLY WAITS. The Crags were a forge once, and the Tyrant was its keeper." to "خلف شلال الحمم في صخور اللهب: النار لا تحفظ سراً، إنها تنتظر فقط. كانت الصخور يوماً مصهراً، وكان الطاغية قيّمها.",
+    "In the Frozen Ruins' deepest hall: THE COLD HOLDS THE DOOR THE FIVE WILL OPEN. Five crowns are carved beside it, one of them scratched out." to "في أعمق قاعة بالأطلال المتجمدة: البرد يحرُس الباب الذي سيفتحه الخمسة. خمسة تيجان محفورة بجواره، أحدها مشطوب.",
+    "Inside the Shadow Citadel's throne: THE FIRST HUNTER WORE ALL FIVE CROWNS AND STILL THE GATE TOOK HIM. The last line was cut by a different hand: ASK VESPER." to "داخل عرش قلعة الظلال: الصياد الأول لبس التيجان الخمسة كلها ومع ذلك أخذته البوابة. السطر الأخير حُفر بيد أخرى: اسأل فيسبير.",
+    "Past the five crowns waits the First Hunter, and past him the truth about the System. The story ends at the final gate; the Endless Trial is what the gate does when no story is left to tell." to "خلف التيجان الخمسة ينتظر الصياد الأول، وخلفه حقيقة النظام. تنتهي القصة عند البوابة الأخيرة؛ أما التجربة اللانهائية فهي ما تفعله البوابة حين لا تبقى قصة تُروى.",
+    "A gate with no bottom. Every depth is the same five worlds folded into one arena, and every depth hits harder. Nothing is kept but the record." to "بوابة بلا قاع. كل عمق هو العوالم الخمسة نفسها مطوية في حلبة واحدة، وكل عمق يضرب أقسى. لا يبقى منها إلا الرقم القياسي.",
+    // Bestiary notes
+    "Slow hopper. Easy coins early; pop it before it lands on you." to "قافز بطيء. عملات سهلة في البداية؛ فرغّه قبل أن يهبط عليك.",
+    "Walks straight at you and speeds up up close. Hit and step back." to "يمشي نحوك مباشرة ويزيد سرعته عند الاقتراب. اضربه ثم تراجع.",
+    "Hovers and spits shots. Jump the shots, close in, and cut it down." to "يحلّق ويبصق الطلقات. اقفز فوق الطلقات، اقترب، واقضِ عليه.",
+    "Mini boss. Slams the floor when you stand close; strike while it recovers." to "زعيم صغير. يضرب الأرض حين تقف قريباً؛ اضربه أثناء تعافيه.",
+    "Mini boss. Lunges in pairs; keep moving sideways and punish the landing." to "زعيم صغير. يندفع في أزواج؛ تحرك جانبياً وعاقب هبوطه.",
+    "World boss. Weak to LIGHTNING; its ground body shrugs off GROUND blades." to "زعيم عالم. ضعيف ضد البرق؛ جسده الأرضي لا يتأثر بسيوف الأرض.",
+    "Rooted walker. Short reach, steady pace; a clean duel." to "ماشٍ متجذر. مدى قصير وخطوة ثابتة؛ مبارزة نظيفة.",
+    "Flying bog-spirit. Kite its shots and attack from below when it dips." to "روح مستنقع طائرة. استدر طلقاتها واهجم من أسفل حين تنخفض.",
+    "Charges across the ground. Jump over the rush and hit it from behind." to "يندفع على الأرض. اقفز فوق الاندفاع واضربه من الخلف.",
+    "Mini boss. Water body, weak to NATURE. Slow swings, so circle it." to "زعيم صغير. جسم مائي، ضعيف ضد الطبيعة. ضرباته بطيئة، فَدُرْ حوله.",
+    "Mini boss. Fires three-way shots; keep moving in one direction." to "زعيم صغير. يطلق طلقات ثلاثية؛ استمر في الحركة باتجاه واحد.",
+    "World boss. Weak to NATURE; summons slimes and fires waves." to "زعيم عالم. ضعيف ضد الطبيعة؛ يستدعي الهلام ويطلق موجات.",
+    "Quick hopper. Punish it the moment it lands." to "قافز سريع. عاقبه لحظة هبوطه.",
+    "Fast charger. Bait the charge into a wall, then hit it." to "مهاجم سريع. استدر اندفاعه نحو حائط ثم اضربه.",
+    "Shoots from range and backs off when close. Rush it down." to "يرمي من بعيد ويتراجع عند الاقتراب. اهجم عليه بسرعة.",
+    "Mini boss. Fire body, weak to WATER. Ground waves are best jumped." to "زعيم صغير. جسم ناري، ضعيف ضد الماء. الأفضل القفز فوق موجات الأرض.",
+    "Mini boss. Leaping twin blades; stay grounded and strike on the landing." to "زعيم صغير. سيفان توأمان قافزان؛ ابقَ على الأرض واضرب عند الهبوط.",
+    "World boss. Weak to WATER; lava pillars and waves, so keep jumping." to "زعيم عالم. ضعيف ضد الماء؛ أعمدة حمم وموجات، فاستمر في القفز.",
+    "Flying ice spirit. Shootable, fragile; cut it out of the air." to "روح جليد طائرة. هشة وقابلة للرمي؛ أسقطها من الهواء.",
+    "Tanky walker. Ground waves hit at range; block by jumping." to "ماشٍ متين. موجات الأرض تضرب من بعيد؛ اصدّها بالقفز.",
+    "The fastest charge in the Ruins. Wait for it to hit a wall." to "أسرع اندفاع في الأطلال. انتظر حتى يرتطم بحائط.",
+    "Mini boss. Water body, weak to FIRE. Slow, heavy, and predictable." to "زعيم صغير. جسم مائي، ضعيف ضد النار. بطيء وثقيل ومتوقع.",
+    "Mini boss. Twin leaper; keep your distance and punish the recovery." to "زعيم صغير. قافز توأم؛ حافظ على مسافتك وعاقب تعافيه.",
+    "World boss. Weak to FIRE; spikes, blizzards and charges." to "زعيم عالم. ضعيف ضد النار؛ أشواك وعواصف واندفاعات.",
+    "Armoured walker. Hits hard, so trade only one swing at a time." to "ماشٍ مدرع. ضرباته قوية، فتبادل ضربة واحدة في كل مرة.",
+    "Hovers and casts homing bolts. Kill it first." to "يحلّق ويرسل قذائف موجهة. اقتله أولاً.",
+    "Fast charger in the dark. Use its charge to get behind it." to "مهاجم سريع في العتمة. اجعل اندفاعه يمر بك لتقف خلفه.",
+    "Mini boss. Lightning body, weak to GROUND. Leaps and lands hard." to "زعيم صغير. جسم برقي، ضعيف ضد الأرض. يقفز ويهبط بقوة.",
+    "Mini boss. Lightning body, weak to GROUND. Ground waves and slow swings." to "زعيم صغير. جسم برقي، ضعيف ضد الأرض. موجات أرضية وضربات بطيئة.",
+    "World boss. Weak to GROUND; teleports and pillar strikes." to "زعيم عالم. ضعيف ضد الأرض؛ ينتقل آنياً ويضرب بأعمدة.",
+    "The traitor. Weak to LIGHTNING; teleports, charges and slams. Punish his pauses." to "الخائن. ضعيف ضد البرق؛ ينتقل آنياً ويندفع ويضرب. عاقب توقفه.",
+    "The First Hunter. No element answers him; learn the pattern and take the exposed core." to "الصياد الأول. لا عنصر يطيعه؛ احفظ النمط واستهدف القلب المكشوف.",
+    "Study its pattern; every enemy leaves an opening." to "ادرس نمطه؛ كل عدو يترك ثغرة.",
 )
