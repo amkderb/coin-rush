@@ -34,13 +34,39 @@ fun RecordsScreen(ctl: AppController) {
     val v = ctl.version
     val save = ctl.save
     SubScreenFrame(tr("RECORDS"), Color(0xFF35E0C8), { ctl.go(Screen.MENU) }) {
+        // 2.4: overall totals above the per-stage list
+        val cleared50 = (1..50).count { it in save.completed }
+        val starSum = (1..50).sumOf { save.starsOf(it) }
+        val tries = save.attempts.values.sum()
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xDD0B1519))
+                .border(1.dp, Color(0x8835E0C8), RoundedCornerShape(8.dp)).padding(10.dp)
+        ) {
+            Text(tr("OVERALL"), color = Color(0xFF35E0C8), fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+            Spacer(Modifier.height(3.dp))
+            Text(
+                tr("STAGES CLEARED ") + cleared50 + "/50   -   STARS " + starSum + "/150" +
+                    (if (save.finalCleared) "   -   FINAL CLEARED" else ""),
+                color = Color(0xFFFFE08A), fontSize = 10.sp, fontWeight = FontWeight.Bold
+            )
+            Text(
+                tr("TRIES ") + tries + "   -   FOES SLAIN " + save.totalKills + "   -   DAILY STREAK " + save.dailyStreak + "   -   DAILY RUNS " + save.dailyLog.size,
+                color = Color(0xFFCFE0E4), fontSize = 10.sp, fontWeight = FontWeight.Bold
+            )
+            Text(
+                tr("ENDLESS BEST ") + save.endlessDepth + " (" + endlessRank(save.endlessDepth) + ")" +
+                    "   -   ACHIEVEMENTS " + save.unlockedAch.size + "/" + Achievements.list.size +
+                    "   -   BESTIARY " + EnemyKind.all.count { save.seenEnemies.contains(it.key()) } + "/" + EnemyKind.all.size,
+                color = Color(0xFFCFE0E4), fontSize = 10.sp, fontWeight = FontWeight.Bold
+            )
+        }
         var any = false
-        for (id in 1..50) {
+        for (id in (1..50) + (101..105)) {
             val att = save.attempts[id] ?: 0
             val comp = id in save.completed
             if (att <= 0 && !comp) continue
             any = true
-            val spec = Content.level(id)
+            val spec = MapContent.level(id)
             val time = save.bestTimes[id]
             val score = save.bestScores[id] ?: 0
             val combo = save.bestCombos[id] ?: 0
