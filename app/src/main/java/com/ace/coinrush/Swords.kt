@@ -97,7 +97,7 @@ object Swords {
 
     fun effectLine(trackId: String, tier: Int, hero: CharSpec): String = when (trackId) {
         "edge" -> tr("Sword damage ") + ltr("x" + fmt2(Content.EDGE_MUL[tier]) + " (+" + ((Content.EDGE_MUL[tier] - 1f) * 100f).toInt() + "%)")
-        "draw" -> tr("Swing cooldown ") + ltr(fmt2(hero.atkCd * Content.DRAW_CD[tier]) + "s (-" + ((1f - Content.DRAW_CD[tier]) * 100f).toInt() + "%)")
+        "draw" -> tr("Swing cooldown ") + ltr(fmt2(hero.atkCd * Content.DRAW_CD[tier]) + "s") + "  " + (if (tier > 0) ltr("(-" + ((1f - Content.DRAW_CD[tier]) * 100f).toInt() + "%)") else tr("(base)"))
         "reach" -> tr("Sword reach +") + ltr(((Content.REACH_MUL[tier] - 1f) * 100f).toInt().toString() + "%")
         "crit" -> tr("Critical chance +") + ltr((4 * tier).toString() + "%")
         "leech" -> ltr("+" + fmt1(0.6f * tier)) + tr(" HP per kill")

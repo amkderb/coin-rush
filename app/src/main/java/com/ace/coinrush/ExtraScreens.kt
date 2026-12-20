@@ -248,6 +248,8 @@ fun SettingsScreen(ctl: AppController) {
                                 Text(tr("Share or copy this slot as text, or paste a backup into it."), color = Color(0xFF8FA3A8), fontSize = 9.sp)
                             }
                         }
+                        // 2.13: breathing room so the backup row scrolls fully clear of the bottom bar
+                        Spacer(Modifier.height(14.dp))
                     }
                     Column(Modifier.weight(1f).fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         ToggleRow(tr("ASSIST MODE"), save.assistMode, Color(0xFF57E389)) {
@@ -325,6 +327,7 @@ fun SettingsScreen(ctl: AppController) {
                             }
                         }
                         NeonButton(tr("RESET SAVE"), Color(0xFFFF5C7A), { confirmReset = true }, Modifier.fillMaxWidth(), fontSize = 12.sp)
+                        Spacer(Modifier.height(14.dp))
                     }
                 }
                 Spacer(Modifier.height(8.dp))

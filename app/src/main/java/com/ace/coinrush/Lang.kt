@@ -945,6 +945,8 @@ private val AR: Map<String, String> = mapOf(
     "its guardian" to "حارسه",
     // 2.12: assist mode, slot backups by share/copy/paste, the Records star rule, raw enemy keys
     "ASSIST MODE" to "وضع المساعدة",
+    "ASSIST ON" to "المساعدة مفعّلة",
+    "(base)" to "(أساسي)",
     "Assist mode halves the damage you take in every run." to "وضع المساعدة يقلل الضرر الذي تتلقاه إلى النصف في كل جولة.",
     "SHARE" to "مشاركة",
     "COPY" to "نسخ",

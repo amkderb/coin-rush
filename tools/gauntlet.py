@@ -518,9 +518,24 @@ def run():
         screenshot("menu_" + slug)
         if slug == "settings":
             # 2.12: scroll the left column down to show the save slots backups
+            # 2.13: swipe to the very bottom so the whole SHARE/COPY/PASTE row and its hint show
+            sh("input swipe 300 600 300 180 500")
+            time.sleep(0.8)
             sh("input swipe 300 600 300 180 500")
             time.sleep(1.0)
             screenshot("menu_settings_scrolled")
+            # 2.13: toggle Assist mode on and back off to prove the switch works
+            if tap_text(["ASSIST MODE"], timeout=4.0, fallback=None):
+                time.sleep(1.0)
+                screenshot("settings_assist_on")
+                if tap_text(["ASSIST MODE"], timeout=4.0, fallback=None):
+                    time.sleep(1.0)
+                    screenshot("settings_assist_off")
+        if slug == "quest_hub":
+            # 2.13: scroll the VESPER panel down to show the Weekly Hunt and the totals row
+            sh("input swipe 700 600 700 200 500")
+            time.sleep(1.0)
+            screenshot("menu_quest_hub_scrolled")
         return_to_menu()
     # 7b) 2.5: the phone's Back button closes a sub-screen instead of the app
     ensure_menu()
@@ -547,6 +562,8 @@ def run():
     if tap_text(["العربية"], timeout=5.0, fallback=None):
         time.sleep(1.8)
         screenshot("settings_arabic")
+        sh("input swipe 980 600 980 180 500")
+        time.sleep(0.8)
         sh("input swipe 980 600 980 180 500")
         time.sleep(1.0)
         screenshot("settings_arabic_scrolled")
@@ -588,6 +605,11 @@ def run():
             if tap_text([label], timeout=6.0, fallback=None):
                 time.sleep(1.8)
                 screenshot("menu_" + slug)
+                if slug == "hub_arabic":
+                    # 2.13: scroll the VESPER panel down to show the Weekly Hunt row in Arabic
+                    sh("input swipe 400 600 400 200 500")
+                    time.sleep(1.0)
+                    screenshot("menu_quest_hub_scrolled_arabic")
             else:
                 log("arabic tour: could not open %r" % (label,))
         back_to_arabic_menu()

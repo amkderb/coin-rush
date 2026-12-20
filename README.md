@@ -1,4 +1,4 @@
-# Coin Rush - 2.8
+# Coin Rush - 2.13
 
 A Solo Leveling-inspired 2D side-scrolling action game for Android. Kotlin + Jetpack Compose, every pixel drawn in Compose Canvas (no images, no game engine).
 
@@ -15,6 +15,12 @@ Built by GitHub Actions on every push to main. The APK lands on the `latest` rel
 - Animated Canvas cutscenes: world intros, boss intros, key pickups, betrayal, final gate, ending.
 - Mythic trial: every 5 logins, and up to 6 launches a day count, so it arrives faster.
 - Save keeps every old key and adds worlds cleared, keys, swords, betrayal, final and endless state.
+
+## What 2.13 adds
+- Forge cards: a track at tier 0 no longer reads "Swing cooldown 0.30s (-0%)" - it shows "(base)" until the first tier is bought (Arabic too).
+- Settings: both columns get bottom padding so the save-slot backup row (SHARE / COPY / PASTE) and its hint scroll fully clear of the bottom bar.
+- Pause menu shows ASSIST ON beside the sword, keys and coins whenever Assist mode is on, so a halved-damage run is never a mystery.
+- Gauntlet: Settings is scrolled to the bottom in both languages so the whole backup row is on record, the Assist mode toggle is flipped on and back off, and the Quest Hub panel is scrolled down in both languages to capture the Weekly Hunt line and the totals row.
 
 ## What 2.8 adds
 - Main menu Arabic fixes: the DAILY / DAILY DONE button and the coins / Gate keys line now translate (they were the last two hardcoded English labels on the menu), and the NEW GAME+ tag and daily streak footer follow the language too.

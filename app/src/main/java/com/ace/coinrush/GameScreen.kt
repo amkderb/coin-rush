@@ -342,7 +342,7 @@ fun PauseOverlay(ctl: AppController, eng: GameEngine) {
         Panel(Modifier.width(420.dp).padding(vertical = 2.dp)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(tr("PAUSED"), color = Color(0xFF35E0C8), fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
-                Text(tr("Sword: ") + tr(eng.equippedSword().name) + "   -   " + tr("Keys ") + ctl.save.keyCount() + "/5   -   " + tr("Coins ") + ctl.save.coins,
+                Text(tr("Sword: ") + tr(eng.equippedSword().name) + "   -   " + tr("Keys ") + ctl.save.keyCount() + "/5   -   " + tr("Coins ") + ctl.save.coins + (if (ctl.save.assistMode) "   -   " + tr("ASSIST ON") else ""),
                     color = Color(0xFFFFE08A), fontSize = 10.sp
                 )
                 if (ctl.save.swords.size > 1 || ctl.save.masterSword) {
