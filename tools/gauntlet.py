@@ -391,6 +391,17 @@ def run():
     else:
         log("UI dump shows no text on the menu (will use fixed coordinates)")
 
+    # 2.15: switch Assist mode on from the main menu's Settings before the run, so the
+    # pause menu shows ASSIST ON, then come back to the menu.
+    if tap_text(["SETTINGS"], timeout=5.0, fallback=menu_fallback("SETTINGS")):
+        time.sleep(1.6)
+        if tap_text(["ASSIST MODE"], timeout=5.0, fallback=None):
+            time.sleep(1.0)
+            screenshot("settings_assist_on_start")
+        tap_text(["BACK"], timeout=5.0, fallback=px(43.0, 449.0))
+        time.sleep(1.6)
+        screenshot("main_menu_assist_on")
+
     # 1) Main menu -> START -> hero select -> BEGIN -> world map
     tap_text(["START", "PLAY"], timeout=6.0, fallback=menu_fallback("PLAY"))
     time.sleep(2.0)
@@ -445,6 +456,7 @@ def run():
     tap_control("pause")
     time.sleep(1.4)
     screenshot("pause_menu_early")
+    screenshot("pause_menu_assist")
     if tap_text(["RESUME"], timeout=5.0, fallback=None):
         time.sleep(1.2)
         screenshot("game_resumed_early")
@@ -524,13 +536,15 @@ def run():
             sh("input swipe 300 600 300 180 500")
             time.sleep(1.0)
             screenshot("menu_settings_scrolled")
-            # 2.13: toggle Assist mode on and back off to prove the switch works
+            # 2.12/2.15: Assist mode is ON from the pre-run switch; flip it off, back on, then off again
             if tap_text(["ASSIST MODE"], timeout=4.0, fallback=None):
                 time.sleep(1.0)
-                screenshot("settings_assist_on")
+                screenshot("settings_assist_off")
                 if tap_text(["ASSIST MODE"], timeout=4.0, fallback=None):
                     time.sleep(1.0)
-                    screenshot("settings_assist_off")
+                    screenshot("settings_assist_on")
+                    if tap_text(["ASSIST MODE"], timeout=4.0, fallback=None):
+                        time.sleep(0.8)
             # 2.14: PASTE asks before it overwrites the slot
             if tap_text(["PASTE"], timeout=4.0, fallback=None):
                 time.sleep(1.0)
@@ -538,6 +552,13 @@ def run():
                 if tap_text(["CANCEL"], timeout=4.0, fallback=None):
                     time.sleep(0.8)
                     screenshot("settings_paste_cancelled")
+            # 2.15: IMPORT asks before it overwrites the slot too
+            if tap_text(["IMPORT"], timeout=4.0, fallback=None):
+                time.sleep(1.0)
+                screenshot("settings_import_confirm")
+                if tap_text(["CANCEL"], timeout=4.0, fallback=None):
+                    time.sleep(0.8)
+                    screenshot("settings_import_cancelled")
         if slug == "quest_hub":
             # 2.13: scroll the VESPER panel down to show the Weekly Hunt and the totals row
             sh("input swipe 700 600 700 200 500")

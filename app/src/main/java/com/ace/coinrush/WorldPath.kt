@@ -298,7 +298,7 @@ private fun NodePreview(ctl: AppController, save: SaveData, w: WorldSpec, spec: 
     val col = if (secret) Color(0xFFFFB84D) else trailColor(spec.rarity)
     val attempts = save.attemptsOf(spec.id)
     val stars = save.starsOf(spec.id)
-    val goLine = if (secret) tr("SECRET TRIAL") else tr("WORLD ") + w.roman + " · " + spec.num + "/10"
+    val goLine = if (secret) tr("SECRET TRIAL") else tr("WORLD ") + ltr(w.roman) + " · " + ltr(spec.num.toString() + "/10")
     val kindLine = when (spec.kind) {
         LevelKind.BOSS -> tr("world boss")
         LevelKind.MINI -> tr("mini boss")

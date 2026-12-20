@@ -1,4 +1,4 @@
-# Coin Rush - 2.13
+# Coin Rush - 2.15
 
 A Solo Leveling-inspired 2D side-scrolling action game for Android. Kotlin + Jetpack Compose, every pixel drawn in Compose Canvas (no images, no game engine).
 
@@ -15,6 +15,14 @@ Built by GitHub Actions on every push to main. The APK lands on the `latest` rel
 - Animated Canvas cutscenes: world intros, boss intros, key pickups, betrayal, final gate, ending.
 - Mythic trial: every 5 logins, and up to 6 launches a day count, so it arrives faster.
 - Save keeps every old key and adds worlds cleared, keys, swords, betrayal, final and endless state.
+
+## What 2.15 adds
+- Arabic settings header: the version now reads "v2.15" left-to-right instead of the reversed "2.15v".
+- Arabic inventory: the hero card reads HP, DMG and "x1.1" in the right order.
+- Arabic wrapper for numbers: percentages and other numeric tokens keep the space before them, so hero passives read "less damage by 22%" instead of gluing the number to the word; also keeps "+35%" and similar lines in order.
+- Arabic world path level preview: the header reads "العالم I · 1/10" with the roman numeral and stage fraction in order.
+- Settings sliders already show "100%" right-to-left correctly (checked in the 2.14 Arabic settings screenshot); no change needed.
+- Gauntlet: Assist mode is switched on before the run so the pause menu shows ASSIST ON, and Settings captures the IMPORT confirmation dialog too, alongside PASTE.
 
 ## What 2.14 adds
 - Forge cards: every track now reads "(base)" at tier 0 instead of noisy "+0%", "+0.0 HP" or "x1.00 (+0%)" text, matching the Swing cooldown card (Arabic too).

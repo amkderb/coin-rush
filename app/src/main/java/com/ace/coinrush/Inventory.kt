@@ -211,7 +211,7 @@ fun HeroPreviewCard(save: SaveData, ch: CharSpec, sw: SwordSpec) {
                     Column(Modifier.weight(1f)) {
                         Text(tr(sw.name), color = c(sw.color), fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, maxLines = 1)
                         Text(tr("Hit ") + fmt1(swDmg), color = Color(0xFFCFE0E4), fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                        Text(tr("HP ") + "\u2066" + hpShown + "\u2069" + tr("  DMG x") + "\u2066" + fmt1(ch.dmg * (1f + save.bonusDmg) * (if (eqRel?.id == "ember") 1.2f else 1f)) + "\u2069", color = Color(0xFF9FB2B6), fontSize = 9.sp, maxLines = 1)
+                        Text(tr("HP ") + ltr(hpShown.toString()) + tr("  DMG ") + ltr("x" + fmt1(ch.dmg * (1f + save.bonusDmg) * (if (eqRel?.id == "ember") 1.2f else 1f))), color = Color(0xFF9FB2B6), fontSize = 9.sp, maxLines = 1)
                     }
                 }
             }

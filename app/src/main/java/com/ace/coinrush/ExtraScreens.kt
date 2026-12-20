@@ -154,7 +154,7 @@ fun SettingsScreen(ctl: AppController) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(tr("SETTINGS"), color = Color(0xFFF2FBFA), fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
                     Spacer(Modifier.weight(1f))
-                    Text(tr("v") + Content.GAME_VERSION, color = Color(0xFF5C7074), fontSize = 10.sp)
+                    Text(ltr("v" + Content.GAME_VERSION), color = Color(0xFF5C7074), fontSize = 10.sp)
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

@@ -20,7 +20,7 @@ fun ltr(s: String): String = "\u2066" + s + "\u2069"
 // 2.10: every number group (signs, %, x, fractions) gets its own left-to-right isolate,
 // so Arabic shows "+20%" and "x1.00" the right way round. Anything already inside an
 // isolate (built with ltr()) is left untouched.
-private val RX_NUM = Regex("[+\\-±]?[x×]?\\s?\\d[\\d.,]*(?:\\s?[/:]\\s?\\d[\\d.,]*)*(?:\\s?%)?")
+private val RX_NUM = Regex("(?:[+\\-±][x×]?\\s?|[x×]\\s?)?\\d[\\d.,]*(?:\\s?[/:]\\s?\\d[\\d.,]*)*(?:\\s?%)?")
 private fun arFixNums(s: String): String {
     if (s.indexOfAny(charArrayOf('0','1','2','3','4','5','6','7','8','9')) < 0) return s
     val sb = StringBuilder()
@@ -978,6 +978,8 @@ private val AR: Map<String, String> = mapOf(
     "FROZEN_TWIN" to "التوأم المتجمد",
     "WINTER_SOVEREIGN" to "سيد الشتاء",
     "SHADOW_WARLORD" to "أمير حرب الظلال",
+    // 2.15: Arabic bidi fixes (settings version, inventory DMG, passive percentages, world path header)
+    "  DMG " to "  ضرر ",
     // Art credits (names kept as they are, the lines around them in Arabic)
     "Hero knight sprites: Knight of Finlandia / Knight in Templar Colors and Orc sprite sheet by Master484 (CC-BY 3.0).\nEnemy sprites: Redshrike, Emcee Flesher, Ansimuz, Calciumtrice, surt, Balmer, Puffolotti, Sparky (OpenGameArt, CC-BY 3.0).\nSunken Forest background kit by ArtByte (CC-BY).\nFree Ice Forest pack by LudicArts (CC-BY).\nKenney 1-bit Platformer Pack (CC0).\nMusic and sound: synthesised in the app with Kotlin and Jetpack Compose." to "رسوم الأبطال: Knight of Finlandia / Knight in Templar Colors وورقة Orc sprite sheet بقلم Master484 (CC-BY 3.0).\nرسوم الأعداء: Redshrike، Emcee Flesher، Ansimuz، Calciumtrice، surt، Balmer، Puffolotti، Sparky (OpenGameArt، CC-BY 3.0).\nخلفيات Sunken Forest من ArtByte (CC-BY).\nحزمة Free Ice Forest من LudicArts (CC-BY).\nحزمة Kenney 1-bit Platformer Pack (CC0).\nالموسيقى والأصوات: مُصنَّعة داخل التطبيق بـ Kotlin وJetpack Compose.",
 )
