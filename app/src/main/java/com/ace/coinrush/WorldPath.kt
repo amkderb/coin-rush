@@ -119,8 +119,8 @@ fun WorldPathScreen(ctl: AppController, worldId: Int, enter: Float, onBack: () -
                 }
                 Spacer(Modifier.weight(1f))
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("$done/10 levels · $trials/5 trials", color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Text(tr("keys ") + Integer.bitCount(save.keysMask and 0x1F) + "/5 · coins " + save.coins,
+                    Text("$done/10 " + tr("levels") + " · $trials/5 " + tr("trials"), color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("keys ") + Integer.bitCount(save.keysMask and 0x1F) + "/5 · " + tr("coins ") + save.coins,
                         color = Color(0xFF9FB2B6), fontSize = 10.sp
                     )
                 }
@@ -298,7 +298,12 @@ private fun NodePreview(ctl: AppController, save: SaveData, w: WorldSpec, spec: 
     val col = if (secret) Color(0xFFFFB84D) else trailColor(spec.rarity)
     val attempts = save.attemptsOf(spec.id)
     val stars = save.starsOf(spec.id)
-    val goLine = if (secret) "SECRET TRIAL" else "WORLD " + w.roman + " · " + spec.num + "/10"
+    val goLine = if (secret) tr("SECRET TRIAL") else tr("WORLD ") + w.roman + " · " + spec.num + "/10"
+    val kindLine = when (spec.kind) {
+        LevelKind.BOSS -> tr("world boss")
+        LevelKind.MINI -> tr("mini boss")
+        else -> tr("stage ") + spec.num
+    }
 
     Box(
         Modifier.fillMaxSize().background(Color(0xC7030709))
@@ -338,13 +343,7 @@ private fun NodePreview(ctl: AppController, save: SaveData, w: WorldSpec, spec: 
                     }
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        "·  " + tr(
-                            when (spec.kind) {
-                                LevelKind.BOSS -> "world boss"
-                                LevelKind.MINI -> "mini boss"
-                                else -> "stage"
-                            }
-                        ),
+                        "·  " + kindLine,
                         color = Color(0xFF9FB2B6), fontSize = 9.sp
                     )
                 }

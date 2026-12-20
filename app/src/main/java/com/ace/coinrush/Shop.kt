@@ -114,7 +114,7 @@ fun ShopScreen(ctl: AppController) {
                     NeonButton(tr("MERGE THE FIVE"), Color(0xFFFFE08A), {
                         if (ctl.mergeMasterSword()) {
                             Sound.play("merge")
-                            ctl.notifyToast("MASTER SWORD FORGED")
+                            ctl.notifyToast(tr("MASTER SWORD FORGED"))
                             ctl.go(Screen.INVENTORY)
                         }
                     }, fontSize = 12.sp)
@@ -122,9 +122,9 @@ fun ShopScreen(ctl: AppController) {
                 Spacer(Modifier.weight(1f))
                 Text(
                     when {
-                        save.masterSword -> "Master Sword forged: its tracks show the best tier of all five blades"
-                        ready -> "All five blades held. Merge them into the Master Sword."
-                        else -> "Upgrades are per sword. Buy them on the blade you fight with."
+                        save.masterSword -> tr("Master Sword forged: its tracks show the best tier of all five blades")
+                        ready -> tr("All five blades held. Merge them into the Master Sword.")
+                        else -> tr("Upgrades are per sword. Buy them on the blade you fight with.")
                     },
                     color = Color(0xFFB8C6CA), fontSize = 11.sp, fontWeight = FontWeight.Bold,
                     maxLines = 2, modifier = Modifier.weight(1f)
@@ -180,9 +180,9 @@ fun ShopCard(
                 }
             }
             Spacer(Modifier.height(3.dp))
-            Text(u.name, color = col, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, maxLines = 1)
+            Text(tr(u.name), color = col, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, maxLines = 1)
             Text(
-                u.stat + "  TIER " + tier + "/" + Content.MAX_UPG,
+                tr(u.stat) + tr("  TIER ") + tier + "/" + Content.MAX_UPG,
                 color = Color(0xFF9FB2B6), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1
             )
             Spacer(Modifier.height(3.dp))
@@ -212,7 +212,7 @@ fun ShopCard(
                 }
             }
             Text(
-                u.blurb,
+                tr(u.blurb),
                 color = Color(0xFF8FA3A8), fontSize = 8.sp, lineHeight = 10.sp,
                 textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.padding(top = 2.dp)
             )
@@ -228,7 +228,7 @@ fun ShopCard(
                     fontSize = 12.sp
                 )
                 if (!afford) {
-                    Text(tr("Need ") + (cost - coins) + " more coins",
+                    Text(tr("Need ") + (cost - coins) + tr(" more coins"),
                         color = Color(0xFFFF7A8A), fontSize = 9.sp, fontWeight = FontWeight.Bold
                     )
                 }

@@ -45,18 +45,18 @@ fun RecordsScreen(ctl: AppController) {
             Text(tr("OVERALL"), color = Color(0xFF35E0C8), fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
             Spacer(Modifier.height(3.dp))
             Text(
-                tr("STAGES CLEARED ") + cleared50 + "/50   -   STARS " + starSum + "/150" +
-                    (if (save.finalCleared) "   -   FINAL CLEARED" else ""),
+                tr("STAGES CLEARED ") + cleared50 + "/50   -   " + tr("STARS ") + starSum + "/150" +
+                    (if (save.finalCleared) "   -   " + tr("FINAL CLEARED") else ""),
                 color = Color(0xFFFFE08A), fontSize = 10.sp, fontWeight = FontWeight.Bold
             )
             Text(
-                tr("TRIES ") + tries + "   -   FOES SLAIN " + save.totalKills + "   -   DAILY STREAK " + save.dailyStreak + "   -   DAILY RUNS " + save.dailyLog.size,
+                tr("TRIES ") + tries + "   -   " + tr("FOES SLAIN ") + save.totalKills + "   -   " + tr("DAILY STREAK ") + save.dailyStreak + "   -   " + tr("DAILY RUNS ") + save.dailyLog.size,
                 color = Color(0xFFCFE0E4), fontSize = 10.sp, fontWeight = FontWeight.Bold
             )
             Text(
                 tr("ENDLESS BEST ") + save.endlessDepth + " (" + endlessRank(save.endlessDepth) + ")" +
-                    "   -   ACHIEVEMENTS " + save.unlockedAch.size + "/" + Achievements.list.size +
-                    "   -   BESTIARY " + EnemyKind.all.count { save.seenEnemies.contains(it.key()) } + "/" + EnemyKind.all.size,
+                    "   -   " + tr("ACHIEVEMENTS ") + save.unlockedAch.size + "/" + Achievements.list.size +
+                    "   -   " + tr("BESTIARY ") + EnemyKind.all.count { save.seenEnemies.contains(it.key()) } + "/" + EnemyKind.all.size,
                 color = Color(0xFFCFE0E4), fontSize = 10.sp, fontWeight = FontWeight.Bold
             )
         }

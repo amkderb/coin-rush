@@ -1,4 +1,4 @@
-# Coin Rush - 2.6
+# Coin Rush - 2.7
 
 A Solo Leveling-inspired 2D side-scrolling action game for Android. Kotlin + Jetpack Compose, every pixel drawn in Compose Canvas (no images, no game engine).
 
@@ -15,6 +15,13 @@ Built by GitHub Actions on every push to main. The APK lands on the `latest` rel
 - Animated Canvas cutscenes: world intros, boss intros, key pickups, betrayal, final gate, ending.
 - Mythic trial: every 5 logins, and up to 6 launches a day count, so it arrives faster.
 - Save keeps every old key and adds worlds cleared, keys, swords, betrayal, final and endless state.
+
+## What 2.7 adds
+- Stage preview now names the level kind properly: "Enemies [icons] · stage 3", "mini boss" or "world boss" instead of a bare "stage".
+- World map, world path header and the locked-world toast now translate their counts and lock line into Arabic ("0/10 مراحل", "0/5 تجارب", "0/5 مفاتيح · 0 عملات", "مغلقة - تحتاج مفتاح البوابة ...").
+- The BACK button on the world map hides while the Gate Keys or Final Gate sheet is open (it used to draw over the scrim and stay tappable), and the "Next key" line uses the translated key label.
+- Arabic coverage finished on the settings toggles and dialogs, Records totals, Awards/Lore/Bestiary headers and badges, the shop cards' labels and blurbs, inventory empty slots and the Hub trial chrome.
+- Gauntlet adds an Arabic pass: switches the game to العربية, screenshots the settings, world map, Gate Keys panel, world path and level preview, then checks the app is still alive with no crash.
 
 ## What 2.6 adds
 - The five Gate Key slots on the world map redrawn as proper horizontal keys (they used to read as tiny "9." marks), larger and with a held/empty frame; tapping the key row opens a Gate Keys panel listing each world, its boss, which keys you hold and which key is next.
@@ -35,6 +42,7 @@ Push to main. Workflow: `.github/workflows/build.yml` (Gradle 8.9, AGP 8.7.3, Ko
 - main menu, hero select, world map, World I path, level 1 preview, story and opening cutscenes
 - World I level 1: run right, jump, attack, then pause, resume and quit back to the map
 - every main-menu button (Play, Quest Hub, Shop, Inventory, Hero, Daily, Records, Settings, Lore, Bestiary, Awards) and back
+- an Arabic pass at the end: switch language in Settings, then screenshot the Arabic world map, Gate Keys panel, world path and level preview
 
 It screenshots each step as numbered PNGs in `gauntlet/`, streams logcat to `logcat.txt`, fails loudly when logcat shows `FATAL EXCEPTION` in `com.ace.coinrush` or the app/emulator drops out, uploads everything as the `gauntlet-screenshots` workflow artifact (30 days) and attaches it to the `gauntlet` release. It runs automatically after every successful Build APK, or by hand from Actions -> Gauntlet -> Run workflow.
 

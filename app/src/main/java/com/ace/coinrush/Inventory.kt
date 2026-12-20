@@ -87,7 +87,7 @@ fun InventoryScreen(ctl: AppController) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(tr("5 SWORD SLOTS  ·  8 RELIC SLOTS"), color = Color(0xFF7E9296), fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 Spacer(Modifier.weight(1f))
-                Text(Content.masterRouteLine(save), color = routeColor, fontSize = 10.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Text(tr(Content.masterRouteLine(save)), color = routeColor, fontSize = 10.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
             Spacer(Modifier.height(6.dp))
             Row(Modifier.weight(1f).fillMaxWidth()) {
@@ -109,15 +109,15 @@ fun InventoryScreen(ctl: AppController) {
                             }
                         } else {
                             EmptyInvSlot(
-                                "World " + Content.world(i).roman + " sword - " + Content.world(i).name,
-                                "Beat that world's boss to claim it"
+                                tr("World ") + Content.world(i).roman + tr(" sword - ") + Content.world(i).name,
+                                tr("Beat that world's boss to claim it")
                             )
                         }
                     }
                     if (save.masterSword) {
                         InvSwordCard(ctl, "master", -1, save.activeSword < 0, false) {}
                     } else {
-                        EmptyInvSlot("Master Sword", if (route == Content.MasterRoute.LOST) "Forfeited - a blade was thrown away" else "Clear the final gate with every blade kept")
+                        EmptyInvSlot("Master Sword", if (route == Content.MasterRoute.LOST) tr("Forfeited - a blade was thrown away") else tr("Clear the final gate with every blade kept"))
                     }
                 }
                 Spacer(Modifier.width(8.dp))
@@ -131,7 +131,7 @@ fun InventoryScreen(ctl: AppController) {
                         if (rel != null) {
                             RelicSlotCard(ctl, rel, save.equippedRelic == rel, i)
                         } else {
-                            EmptyInvSlot("Relic slot " + (i + 1), "Bosses, secret trials and legendary quests drop relics")
+                            EmptyInvSlot(tr("Relic slot ") + (i + 1), tr("Bosses, secret trials and legendary quests drop relics"))
                         }
                     }
                 }
@@ -154,7 +154,7 @@ fun InventoryScreen(ctl: AppController) {
                 Spacer(Modifier.weight(1f))
                 val eqRel = Relics.bySaveName(save.equippedRelic)
                 Text(
-                    if (eqRel != null) "Relic: " + eqRel.name + " - " + eqRel.desc else "No relic equipped",
+                    if (eqRel != null) tr("Relic: ") + eqRel.name + " - " + eqRel.desc else tr("No relic equipped"),
                     color = if (eqRel != null) c(eqRel.color) else Color(0xFF7E9296), fontSize = 10.sp, fontWeight = FontWeight.Bold,
                     maxLines = 2, modifier = Modifier.weight(1f)
                 )

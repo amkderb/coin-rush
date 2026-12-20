@@ -509,6 +509,36 @@ def run():
     screenshot("back_button_to_menu")
     screenshot("main_menu_final")
 
+    # 7c) 2.7: Arabic pass - switch the language in Settings, then screenshot the
+    # world map, the Gate Keys panel, the world path and the level preview so the
+    # translated counts, lock line, key panel and stage-kind line are on record.
+    ensure_menu()
+    tap_text(["SETTINGS"], timeout=6.0, fallback=menu_fallback("SETTINGS"))
+    time.sleep(1.8)
+    if tap_text(["العربية"], timeout=5.0, fallback=None):
+        time.sleep(1.8)
+        screenshot("settings_arabic")
+        tap_text(["رجوع", "BACK"], timeout=5.0, fallback=px(W / U - 45.0, H / U - 26.0))
+        time.sleep(1.8)
+        screenshot("main_menu_arabic")
+        tap_text(["العب", "PLAY"], timeout=5.0, fallback=px((W / U) * 0.28, H / U / 2.0))
+        time.sleep(2.2)
+        screenshot("world_map_arabic")
+        tap_text(["المفاتيح", "KEYS"], timeout=4.0, fallback=None)
+        time.sleep(1.5)
+        screenshot("gate_keys_arabic")
+        tap_text(["إغلاق", "CLOSE"], timeout=4.0, fallback=px((W / U) / 2.0, 380.0))
+        time.sleep(1.2)
+        tap_text(["ASHEN GATE", "العالم I"], timeout=6.0, fallback=px((W / U) / 2.0, 132.0))
+        time.sleep(2.5)
+        screenshot("world_1_path_arabic")
+        tx, ty = px((W / U) / 2.0, 96.0)
+        tap_xy(tx, ty, "world 1 level 1 node arabic")
+        time.sleep(2.0)
+        screenshot("level1_preview_arabic")
+    else:
+        log("could not find the Arabic language button in Settings")
+
     # 8) Crash check from the live logcat file and the app process
     logcat = ""
     try:

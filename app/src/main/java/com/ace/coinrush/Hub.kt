@@ -194,7 +194,7 @@ fun RarityChip(label: String, color: Color) {
             .border(1.dp, color.copy(alpha = 0.8f), RoundedCornerShape(6.dp))
             .padding(horizontal = 8.dp, vertical = 2.dp)
     ) {
-        Text(label.uppercase(), color = color, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        Text(tr(label.uppercase()), color = color, fontSize = 9.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -257,7 +257,7 @@ fun HubScreen(ctl: AppController) {
                             .border(1.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(10.dp)).padding(7.dp)
                     ) {
                         Text(
-                            if (gone) "VESPER - TRAITOR. He turned on you at the third gate and vanished."
+                            if (gone) tr("VESPER - TRAITOR. He turned on you at the third gate and vanished.")
                             else Content.vesperLine(save),
                             color = Color(0xFFE8F4F3),
                             fontSize = 10.sp,
@@ -291,7 +291,7 @@ fun HubScreen(ctl: AppController) {
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                if (gone) "THE SYSTEM - no emissary, no trials" else "VESPER - Emissary of the System",
+                                if (gone) tr("THE SYSTEM - no emissary, no trials") else tr("VESPER - Emissary of the System"),
                                 color = accent, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, modifier = Modifier.weight(1f)
                             )
                             if (!gone) {
@@ -303,13 +303,13 @@ fun HubScreen(ctl: AppController) {
                         Spacer(Modifier.height(4.dp))
                         val toMythic = ctl.remainingMythicLogins()
                         Text(
-                            if (save.mythicReady) "MYTHIC trial ready - every 5 logins grants one."
-                            else "Mythic trial in " + toMythic + " login" + (if (toMythic == 1) "" else "s") + ". Up to 6 logins a day count (" + save.todayLogins + "/6 today).",
+                            if (save.mythicReady) tr("MYTHIC trial ready - every 5 logins grants one.")
+                            else tr("Mythic trial in ") + toMythic + tr(" login") + (if (toMythic == 1) "" else tr("s")) + tr(". Up to 6 logins a day count (") + save.todayLogins + tr("/6 today)."),
                             color = if (save.mythicReady) Color(0xFFFF5C7A) else Color(0xFF9FB2B6), fontSize = 11.sp
                         )
                         Spacer(Modifier.height(8.dp))
                         if (claimQ != null) {
-                            QuestCard(claimQ, "REWARD READY", if (claimQ.clearTarget) 1 else claimQ.killTarget, "The trial is done. Claim what VESPER promised.") {
+                            QuestCard(claimQ, "REWARD READY", if (claimQ.clearTarget) 1 else claimQ.killTarget, tr("The trial is done. Claim what VESPER promised.")) {
                                 NeonButton(tr("CLAIM REWARD"), c(claimQ.rarity.color), {
                                     val line = ctl.claimQuestReward()
                                     claimCol = claimQ.rarity.color
@@ -324,15 +324,15 @@ fun HubScreen(ctl: AppController) {
                         } else if (active != null) {
                             val whereLine = if (active.levelId > 0) {
                                 val spec = MapContent.level(active.levelId)
-                                "Enter: World " + Content.world(spec.world).roman + " - Level " + spec.num + " - " + spec.title
+                                tr("Enter: World ") + Content.world(spec.world).roman + tr(" - Level ") + spec.num + " - " + spec.title
                             } else {
-                                "Any world counts toward this trial."
+                                tr("Any world counts toward this trial.")
                             }
                             QuestCard(active, "ACTIVE TRIAL", save.questProgress, whereLine) {
                                 Text(tr("Finish the trial, then come back to claim the reward."), color = Color(0xFF35E0C8), fontSize = 11.sp)
                             }
                         } else if (offer != null) {
-                            QuestCard(offer, "NEXT TRIAL", 0, "Offered by VESPER") {
+                            QuestCard(offer, "NEXT TRIAL", 0, tr("Offered by VESPER")) {
                                 NeonButton(tr("ACCEPT TRIAL"), c(offer.rarity.color), { ctl.acceptQuest(offer) }, fontSize = 16.sp)
                             }
                         } else {
@@ -352,15 +352,15 @@ fun HubScreen(ctl: AppController) {
                         Daily.ensureWeek(save, ctl.todayKey())
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             val dailyDone = Daily.doneToday(save, ctl.todayKey())
-                            NeonButton(if (dailyDone) "DAILY DONE" else "DAILY CHALLENGE", Color(0xFF57E389), { dailyOpen = true }, fontSize = 11.sp)
-                            Text(tr("Streak ") + save.dailyStreak + "  -  reward " + Daily.rewardForStreak(save.dailyStreak + (if (dailyDone) 0 else 1)) + " coins",
+                            NeonButton(tr(if (dailyDone) "DAILY DONE" else "DAILY CHALLENGE"), Color(0xFF57E389), { dailyOpen = true }, fontSize = 11.sp)
+                            Text(tr("Streak ") + save.dailyStreak + tr("  -  reward ") + Daily.rewardForStreak(save.dailyStreak + (if (dailyDone) 0 else 1)) + tr(" coins"),
                                 color = Color(0xFF9FB2B6), fontSize = 10.sp
                             )
                         }
                         Spacer(Modifier.height(4.dp))
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(tr("WEEKLY HUNT: ") + save.weeklyKills + "/" + Daily.WEEKLY_TARGET + " foes" +
-                                    (if (save.weeklyClaimed) "  -  cleared, +" + Daily.WEEKLY_REWARD + " coins claimed" else "  -  finish for " + Daily.WEEKLY_REWARD + " coins"),
+                            Text(tr("WEEKLY HUNT: ") + save.weeklyKills + "/" + Daily.WEEKLY_TARGET + tr(" foes") +
+                                    (if (save.weeklyClaimed) tr("  -  cleared, +") + Daily.WEEKLY_REWARD + tr(" coins claimed") else tr("  -  finish for ") + Daily.WEEKLY_REWARD + tr(" coins")),
                                 color = if (save.weeklyClaimed) Color(0xFF57E389) else Color(0xFFFFE08A), fontSize = 10.sp, fontWeight = FontWeight.Bold
                             )
                         }
@@ -369,7 +369,7 @@ fun HubScreen(ctl: AppController) {
                             if (save.finalCleared && !save.ngPlus) {
                                 NeonButton(tr("START NEW GAME+"), Color(0xFFFF5C7A), { ngSheet = true }, fontSize = 11.sp)
                             } else if (save.ngPlus) {
-                                Text(tr("NEW GAME+ ACTIVE - ") + NgPlus.byId(save.ngDifficulty).label, color = Color(0xFFFF5C7A), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text(tr("NEW GAME+ ACTIVE - ") + tr(NgPlus.byId(save.ngDifficulty).label), color = Color(0xFFFF5C7A), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             }
                             NeonButton(tr("STORY LOG"), Color(0xFF35E0C8), { ctl.go(Screen.LORE) }, fontSize = 11.sp)
                             NeonButton(tr("BESTIARY"), Color(0xFFFF7A3C), { ctl.go(Screen.BESTIARY) }, fontSize = 11.sp)
@@ -429,7 +429,7 @@ fun QuestCard(q: Quest, label: String, progress: Int, extra: String, action: @Co
             Row(verticalAlignment = Alignment.CenterVertically) {
                 RarityChip(q.rarity.label, rc)
                 Spacer(Modifier.width(8.dp))
-                Text(label, color = Color(0xFFE8F4F3), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text(tr(label), color = Color(0xFFE8F4F3), fontSize = 10.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(4.dp))
             Text(q.title, color = rc, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
@@ -442,15 +442,15 @@ fun QuestCard(q: Quest, label: String, progress: Int, extra: String, action: @Co
             }
             Spacer(Modifier.height(3.dp))
             Text(
-                if (q.clearTarget) (if (progress >= 1) "Progress: 1 / 1 complete" else "Progress: 0 / 1 - clear the stage")
-                else "Progress: " + progress.coerceAtMost(target) + " / " + target + " slain",
+                if (q.clearTarget) (if (progress >= 1) tr("Progress: 1 / 1 complete") else tr("Progress: 0 / 1 - clear the stage"))
+                else tr("Progress: ") + progress.coerceAtMost(target) + " / " + target + tr(" slain"),
                 color = Color(0xFFFFE08A), fontSize = 11.sp, fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(6.dp))
             Text(tr("REWARD PREVIEW"), color = Color(0xFF7E9296), fontSize = 9.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(3.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (q.rewardCoins > 0) RewardChip(q.rewardCoins.toString() + " coins", Color(0xFFFFE08A))
+                if (q.rewardCoins > 0) RewardChip(q.rewardCoins.toString() + tr(" coins"), Color(0xFFFFE08A))
                 if (q.rewardHp > 0) RewardChip("+" + q.rewardHp + " HP", Color(0xFF57E389))
                 if (q.rewardDmg > 0f) RewardChip("+" + (q.rewardDmg * 100f + 0.5f).toInt() + "% DMG", Color(0xFFFF8478))
             }

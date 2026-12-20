@@ -170,7 +170,7 @@ fun MenuScreen(ctl: AppController) {
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                NeonButton(if (save.charChosen) "PLAY" else "START", Color(0xFF35E0C8), {
+                NeonButton(tr(if (save.charChosen) "PLAY" else "START"), Color(0xFF35E0C8), {
                     if (!save.charChosen) ctl.go(Screen.CHAR_SELECT) else ctl.go(Screen.WORLDS)
                 }, Modifier.fillMaxWidth(0.90f), fontSize = 18.sp)
                 Spacer(Modifier.height(6.dp))
@@ -252,7 +252,7 @@ fun CharSelectScreen(ctl: AppController) {
                 Text(tr("Selected: ") + ch.name + " - " + ch.passive,
                     color = c(ch.c1), fontSize = 12.sp, modifier = Modifier.weight(1f), maxLines = 2
                 )
-                NeonButton(if (ctl.save.charChosen) "CONFIRM HERO" else "BEGIN", Color(0xFF35E0C8), {
+                NeonButton(tr(if (ctl.save.charChosen) "CONFIRM HERO" else "BEGIN"), Color(0xFF35E0C8), {
                     ctl.save.character = ch.id
                     ctl.save.charChosen = true
                     ctl.touch()

@@ -150,7 +150,7 @@ fun WorldMapScreen(ctl: AppController) {
         // The world path screen has its own BACK button in its header row. Drawing this one too
         // put it on top of the world title (Gauntlet caught it on 2.3), so it only shows on the
         // world list.
-        if (shown < 0) {
+        if (shown < 0 && !finalOpen && !keysOpen) {
             MapBackButton {
                 if (finalOpen) {
                     finalOpen = false
@@ -199,7 +199,7 @@ fun MapHeader(save: SaveData, onKeys: () -> Unit = {}) {
         KeySlots(save, onKeys)
         Spacer(Modifier.weight(1f))
         if (save.ngPlus) {
-            Text(tr("NEW GAME+ ") + NgPlus.byId(save.ngDifficulty).label, color = Color(0xFFFF5C7A), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text(tr("NEW GAME+ ") + tr(NgPlus.byId(save.ngDifficulty).label), color = Color(0xFFFF5C7A), fontSize = 11.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(12.dp))
         }
         Text(tr("Coins ") + save.coins, color = Color(0xFFFFE08A), fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -287,7 +287,7 @@ fun GateKeysSheet(save: SaveData, onClose: () -> Unit) {
                 }
                 Spacer(Modifier.height(3.dp))
                 Text(
-                    if (nextW != null) tr("Next key: ") + "Key " + nextW.roman + " - " + MapContent.worldBossKind(nextW.id).title() + " (" + nextW.name + ")"
+                    if (nextW != null) tr("Next key: ") + tr("KEY ") + nextW.roman + " - " + MapContent.worldBossKind(nextW.id).title() + " (" + nextW.name + ")"
                     else tr("All five keys held - the Final Gate is open."),
                     color = Color(0xFFFFE08A), fontSize = 10.sp, fontWeight = FontWeight.Bold
                 )
@@ -313,7 +313,7 @@ fun WorldBanner(
     val held = save.keyCount()
     val prev = Content.world((w.id - 1).coerceAtLeast(0))
     val lockLine = if (unlocked) null else
-        "sealed - needs Gate Key " + prev.roman + ", you hold " + held + " of 5"
+        tr("sealed - needs Gate Key ") + prev.roman + tr(", you hold ") + held + tr(" of 5")
 
     Box(
         Modifier
@@ -345,11 +345,11 @@ fun WorldBanner(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TinyBar(done / 10f, accent)
                     Spacer(Modifier.width(6.dp))
-                    Text("$done/10 levels", color = Color(0xFFCFE0E4), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text("$done/10 " + tr("levels"), color = Color(0xFFCFE0E4), fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.width(12.dp))
                     TinyBar(trials / 5f, Color(0xFFFFB84D))
                     Spacer(Modifier.width(6.dp))
-                    Text("$trials/5 trials", color = Color(0xFFFFE08A), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text("$trials/5 " + tr("trials"), color = Color(0xFFFFE08A), fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 }
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically) {

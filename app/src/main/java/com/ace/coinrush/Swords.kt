@@ -48,8 +48,8 @@ object Swords {
     fun nextCost(save: SaveData, swordId: String, trackId: String): Int {
         val t = tierOf(save, swordId, trackId)
         if (t >= Content.MAX_UPG) return -1
-        val tr = track(trackId) ?: return -1
-        return tr.costs.getOrElse(t) { -1 }
+        val spec = track(trackId) ?: return -1
+        return spec.costs.getOrElse(t) { -1 }
     }
 
     fun buy(save: SaveData, swordId: String, trackId: String): Boolean {
@@ -86,18 +86,18 @@ object Swords {
     fun trackLine(save: SaveData, swordId: String): String {
         val parts = ArrayList<String>()
         for (t in tracksOf(swordId)) {
-            val tr = track(t) ?: continue
-            parts.add(tr.stat + " " + tierOf(save, swordId, t) + "/" + Content.MAX_UPG)
+            val spec = track(t) ?: continue
+            parts.add(tr(spec.stat) + " " + tierOf(save, swordId, t) + "/" + Content.MAX_UPG)
         }
         return parts.joinToString("  ")
     }
 
     fun effectLine(trackId: String, tier: Int, hero: CharSpec): String = when (trackId) {
-        "edge" -> "Sword damage x" + fmt2(Content.EDGE_MUL[tier]) + " (+" + ((Content.EDGE_MUL[tier] - 1f) * 100f).toInt() + "%)"
-        "draw" -> "Swing cooldown " + fmt2(hero.atkCd * Content.DRAW_CD[tier]) + "s (-" + ((1f - Content.DRAW_CD[tier]) * 100f).toInt() + "%)"
-        "reach" -> "Sword reach +" + ((Content.REACH_MUL[tier] - 1f) * 100f).toInt() + "%"
-        "crit" -> "Critical chance +" + (4 * tier) + "%"
-        "leech" -> "+" + fmt1(0.6f * tier) + " HP per kill"
-        else -> "Knockback +" + (12 * tier) + "%"
+        "edge" -> tr("Sword damage x") + fmt2(Content.EDGE_MUL[tier]) + " (+" + ((Content.EDGE_MUL[tier] - 1f) * 100f).toInt() + "%)"
+        "draw" -> tr("Swing cooldown ") + fmt2(hero.atkCd * Content.DRAW_CD[tier]) + "s (-" + ((1f - Content.DRAW_CD[tier]) * 100f).toInt() + "%)"
+        "reach" -> tr("Sword reach +") + ((Content.REACH_MUL[tier] - 1f) * 100f).toInt() + "%"
+        "crit" -> tr("Critical chance +") + (4 * tier) + "%"
+        "leech" -> "+" + fmt1(0.6f * tier) + tr(" HP per kill")
+        else -> tr("Knockback +") + (12 * tier) + "%"
     }
 }

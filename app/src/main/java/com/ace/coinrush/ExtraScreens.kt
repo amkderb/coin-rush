@@ -48,7 +48,7 @@ fun ToggleRow(label: String, on: Boolean, color: Color, onTap: () -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(label, color = Color(0xFFE8F4F3), fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text(if (on) "ON" else "OFF", color = if (on) color else Color(0xFF7E9296), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(if (on) tr("ON") else tr("OFF"), color = if (on) color else Color(0xFF7E9296), fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -125,12 +125,12 @@ fun SettingsScreen(ctl: AppController) {
     Box(Modifier.fillMaxSize()) {
         AmbientBackdrop(Color(0xFF070B10), Color(0xFF131C26), Color(0xFF9FB2B6), 14)
         if (confirmReset) {
-            ConfirmAsk(tr("RESET EVERYTHING?"), "Your coins, swords, keys, relics, records and settings in this slot will be wiped. This cannot be undone.", tr("RESET SAVE"), Color(0xFFFF5C7A), {
+            ConfirmAsk(tr("RESET EVERYTHING?"), tr("Your coins, swords, keys, relics, records and settings in this slot will be wiped. This cannot be undone."), tr("RESET SAVE"), Color(0xFFFF5C7A), {
                 confirmReset = false
                 ctl.resetSave()
             }, { confirmReset = false })
         } else if (confirmSlot >= 0) {
-            ConfirmAsk("LOAD SLOT " + (confirmSlot + 1) + "?", "Your current slot is saved first. Records and settings switch to the chosen slot.", "SWITCH", Color(0xFF35E0C8), {
+            ConfirmAsk(tr("LOAD SLOT ") + (confirmSlot + 1) + "?", tr("Your current slot is saved first. Records and settings switch to the chosen slot."), tr("SWITCH"), Color(0xFF35E0C8), {
                 val target = confirmSlot
                 confirmSlot = -1
                 ctl.switchSlot(target)
@@ -222,11 +222,11 @@ fun SettingsScreen(ctl: AppController) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     NeonButton(tr("EXPORT"), Color(0xFF57E389), {
                                         val nm = ctl.exportSlot()
-                                        ctl.notifyToast(if (nm.isEmpty()) "EXPORT FAILED" else "EXPORTED " + nm + " TO APP FILES")
+                                        ctl.notifyToast(if (nm.isEmpty()) tr("EXPORT FAILED") else tr("EXPORTED ") + nm + tr(" TO APP FILES"))
                                     }, Modifier.weight(1f), fontSize = 10.sp)
                                     NeonButton(tr("IMPORT"), Color(0xFFFFB84D), {
                                         val ok = ctl.importSlot()
-                                        ctl.notifyToast(if (ok) "SLOT IMPORTED" else "NO EXPORT FILE FOR THIS SLOT")
+                                        ctl.notifyToast(if (ok) tr("SLOT IMPORTED") else tr("NO EXPORT FILE FOR THIS SLOT"))
                                     }, Modifier.weight(1f), fontSize = 10.sp)
                                 }
                             }
@@ -266,8 +266,8 @@ fun SettingsScreen(ctl: AppController) {
                                 Spacer(Modifier.height(4.dp))
                                 val t = NgPlus.byId(save.ngDifficulty)
                                 Text(
-                                    (if (save.ngPlus) "Active now: " else "Applies once NG+ starts: ") + t.label +
-                                        "  -  enemy HP x" + fmt1(t.hpMul) + ", damage x" + fmt1(t.dmgMul) + ", coins x" + fmt1(t.coinMul),
+                                    (if (save.ngPlus) tr("Active now: ") else tr("Applies once NG+ starts: ")) + tr(t.label) +
+                                        tr("  -  enemy HP x") + fmt1(t.hpMul) + tr(", damage x") + fmt1(t.dmgMul) + tr(", coins x") + fmt1(t.coinMul),
                                     color = Color(0xFFFFE08A), fontSize = 9.sp, fontWeight = FontWeight.Bold
                                 )
                             }
@@ -298,7 +298,7 @@ fun SettingsScreen(ctl: AppController) {
                                 NeonButton(tr("REPLAY TUTORIAL"), Color(0xFF35E0C8), {
                                     save.tutorialDone = false
                                     ctl.touch()
-                                    ctl.notifyToast("TUTORIAL WILL RUN ON WORLD I - LEVEL 1")
+                                    ctl.notifyToast(tr("TUTORIAL WILL RUN ON WORLD I - LEVEL 1"))
                                 }, Modifier.fillMaxWidth(), fontSize = 10.sp)
                             }
                         }
@@ -339,7 +339,7 @@ fun LoreScreen(ctl: AppController) {
     val v = ctl.version
     val save = ctl.save
     val unlockedCount = Lore.entries.count { it.unlocked(save) }
-    SubScreenFrame("STORY LOG  " + unlockedCount + "/" + Lore.entries.size, Color(0xFF35E0C8), { ctl.go(Screen.MENU) }) {
+    SubScreenFrame(tr("STORY LOG") + "  " + unlockedCount + "/" + Lore.entries.size, Color(0xFF35E0C8), { ctl.go(Screen.MENU) }) {
         for (e in Lore.entries) {
             val open = e.unlocked(save)
             Box(
@@ -349,7 +349,7 @@ fun LoreScreen(ctl: AppController) {
                     .padding(10.dp)
             ) {
                 Column {
-                    Text(if (open) e.title else "LOCKED ENTRY", color = if (open) Color(0xFF35E0C8) else Color(0xFF56686C), fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+                    Text(if (open) e.title else tr("LOCKED ENTRY"), color = if (open) Color(0xFF35E0C8) else Color(0xFF56686C), fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
                     if (open) {
                         Spacer(Modifier.height(2.dp))
                         Text(e.body, color = Color(0xFFCFE0E4), fontSize = 10.sp, lineHeight = 14.sp)
@@ -384,7 +384,7 @@ fun BestiaryScreen(ctl: AppController) {
     val v = ctl.version
     val save = ctl.save
     val seen = EnemyKind.all.count { save.seenEnemies.contains(it.key()) }
-    SubScreenFrame("BESTIARY  " + seen + "/" + EnemyKind.all.size, Color(0xFFFF7A3C), { ctl.go(Screen.MENU) }) {
+    SubScreenFrame(tr("BESTIARY") + "  " + seen + "/" + EnemyKind.all.size, Color(0xFFFF7A3C), { ctl.go(Screen.MENU) }) {
         for (k in EnemyKind.all) {
             val open = save.seenEnemies.contains(k.key())
             val nm = if (k.title().isNotEmpty()) k.title() else k.key().replace('_', ' ')
@@ -404,8 +404,8 @@ fun BestiaryScreen(ctl: AppController) {
                         Spacer(Modifier.width(8.dp))
                         Column(Modifier.weight(1f)) {
                             Text(nm, color = c(k.accent), fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
-                            Text(tr("BODY: ") + k.elem.label + (if (k.elem != Elem.NONE) " (IMMUNE)" else "") +
-                                    "   WEAK: " + k.weak.label + (if (k.elem != Elem.NONE) "   IMMUNE: " + k.elem.label else ""),
+                            Text(tr("BODY: ") + k.elem.label + (if (k.elem != Elem.NONE) tr(" (IMMUNE)") else "") +
+                                    tr("   WEAK: ") + k.weak.label + (if (k.elem != Elem.NONE) tr("   IMMUNE: ") + k.elem.label else ""),
                                 color = Color(0xFFFFE08A), fontSize = 9.sp, fontWeight = FontWeight.Bold
                             )
                             Text(bestiaryTip(k), color = Color(0xFFCFE0E4), fontSize = 10.sp, lineHeight = 13.sp)
@@ -422,7 +422,7 @@ fun AchievementsScreen(ctl: AppController) {
     val v = ctl.version
     val save = ctl.save
     val done = Achievements.list.count { save.unlockedAch.contains(it.id) }
-    SubScreenFrame("ACHIEVEMENTS  " + done + "/" + Achievements.list.size, Color(0xFFFFE08A), { ctl.go(Screen.MENU) }) {
+    SubScreenFrame(tr("ACHIEVEMENTS") + "  " + done + "/" + Achievements.list.size, Color(0xFFFFE08A), { ctl.go(Screen.MENU) }) {
         for (a in Achievements.list) {
             val open = save.unlockedAch.contains(a.id)
             Box(
@@ -438,7 +438,7 @@ fun AchievementsScreen(ctl: AppController) {
                         Text(a.name, color = if (open) Color(0xFFFFE08A) else Color(0xFF7E9296), fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
                         Text(a.desc, color = if (open) Color(0xFFCFE0E4) else Color(0xFF56686C), fontSize = 10.sp)
                     }
-                    Text(if (open) "UNLOCKED" else "LOCKED", color = if (open) Color(0xFF57E389) else Color(0xFF56686C), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text(if (open) tr("UNLOCKED") else tr("LOCKED"), color = if (open) Color(0xFF57E389) else Color(0xFF56686C), fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -490,7 +490,7 @@ fun DifficultyBar(selected: String, onPick: (String) -> Unit, modifier: Modifier
                     .padding(vertical = 6.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text(t.label, color = if (on) col else Color(0xFF9FB2B6), fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(tr(t.label), color = if (on) col else Color(0xFF9FB2B6), fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             }
         }
     }
@@ -514,7 +514,7 @@ fun NgPlusSheet(ctl: AppController, onClose: () -> Unit) {
                 })
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    tier.label + ":  enemy HP x" + fmt1(tier.hpMul) + "   damage x" + fmt1(tier.dmgMul) + "   coins x" + fmt1(tier.coinMul),
+                    tr(tier.label) + tr(":  enemy HP x") + fmt1(tier.hpMul) + tr("   damage x") + fmt1(tier.dmgMul) + tr("   coins x") + fmt1(tier.coinMul),
                     color = Color(0xFFFFE08A), fontSize = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(10.dp))
@@ -522,7 +522,7 @@ fun NgPlusSheet(ctl: AppController, onClose: () -> Unit) {
                     NeonButton(tr("START NG+"), Color(0xFFFF5C7A), {
                         if (ctl.activateNgPlus()) {
                             Sound.play("merge")
-                            ctl.notifyToast("NEW GAME+ ACTIVE  -  " + NgPlus.byId(save.ngDifficulty).label)
+                            ctl.notifyToast(tr("NEW GAME+ ACTIVE  -  ") + tr(NgPlus.byId(save.ngDifficulty).label))
                         }
                         onClose()
                     }, fontSize = 13.sp)
