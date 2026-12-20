@@ -160,9 +160,9 @@ fun TutorialHint(ctl: AppController, eng: GameEngine, modifier: Modifier = Modif
     }
     Panel(modifier.width(if (step == 3) 400.dp else 300.dp)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(tr("TUTORIAL  ") + (step + 1).coerceAtMost(4) + "/4  -  " + title, color = Color(0xFF35E0C8), fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+            Text(tr("TUTORIAL  ") + (step + 1).coerceAtMost(4) + "/4  -  " + tr(title), color = Color(0xFF35E0C8), fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
             Spacer(Modifier.height(4.dp))
-            Text(body, color = Color(0xFFE8F4F3), fontSize = 11.sp, textAlign = TextAlign.Center, lineHeight = 15.sp)
+            Text(tr(body), color = Color(0xFFE8F4F3), fontSize = 11.sp, textAlign = TextAlign.Center, lineHeight = 15.sp)
             if (step >= 3) {
                 Spacer(Modifier.height(8.dp))
                 NeonButton(tr("GOT IT"), Color(0xFF35E0C8), {
@@ -260,26 +260,26 @@ fun QuestPopup(ctl: AppController, eng: GameEngine, onClose: () -> Unit) {
                 Spacer(Modifier.height(6.dp))
                 if (q == null) {
                     Text(
-                        if (save.betrayalSeen) "No trial. The System no longer speaks through VESPER."
-                        else "No active trial. Visit VESPER in the Hub to accept a quest.",
+                        if (save.betrayalSeen) tr("No trial. The System no longer speaks through VESPER.")
+                        else tr("No active trial. Visit VESPER in the Hub to accept a quest."),
                         color = Color(0xFFCFE0E4), fontSize = 13.sp, textAlign = TextAlign.Center
                     )
                 } else {
-                    Text(q.rarity.label.uppercase() + " - " + q.title, color = c(q.rarity.color), fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    Text(tr(q.rarity.label.uppercase()) + " - " + tr(q.title), color = c(q.rarity.color), fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(4.dp))
-                    Text(q.desc, color = Color(0xFFCFE0E4), fontSize = 12.sp, textAlign = TextAlign.Center)
+                    Text(tr(q.desc), color = Color(0xFFCFE0E4), fontSize = 12.sp, textAlign = TextAlign.Center)
                     if (!q.clearTarget) {
                         Spacer(Modifier.height(4.dp))
                         Text(tr("Progress: ") + save.questProgress + " / " + q.killTarget + " slain", color = Color(0xFFFFE08A), fontSize = 12.sp)
                     }
                     Spacer(Modifier.height(4.dp))
-                    Text(tr("Reward: ") + q.rewardLine, color = Color(0xFF9FB2B6), fontSize = 11.sp, textAlign = TextAlign.Center)
+                    Text(tr("Reward: ") + tr(q.rewardLine), color = Color(0xFF9FB2B6), fontSize = 11.sp, textAlign = TextAlign.Center)
                 }
                 Spacer(Modifier.height(8.dp))
-                Text(tr("This stage: ") + MapContent.stageLabel(eng.spec) + " - " + eng.spec.rarity.label + " trial",
+                Text(tr("This stage: ") + tr(MapContent.stageLabel(eng.spec)) + " - " + tr(eng.spec.rarity.label) + tr(" trial"),
                     color = Color(0xFF7E9296), fontSize = 11.sp
                 )
-                Text(tr("Keys ") + save.keyCount() + "/5   -   Coins " + save.coins + "   -   Sword " + eng.equippedSword().name,
+                Text(tr("Keys ") + save.keyCount() + "/5   -   " + tr("Coins ") + save.coins + "   -   " + tr("Sword: ") + tr(eng.equippedSword().name),
                     color = Color(0xFFFFE08A), fontSize = 11.sp
                 )
                 Spacer(Modifier.height(10.dp))
@@ -323,14 +323,14 @@ fun ConfirmAsk(title: String, body: String, confirmLabel: String, color: Color, 
 fun PauseOverlay(ctl: AppController, eng: GameEngine) {
     var confirm by remember { mutableStateOf("") }
     if (confirm == "restart") {
-        ConfirmAsk("RESTART LEVEL?", "All progress in this run is lost, including coins picked up on the way.", "RESTART", Color(0xFFFFB84D), {
+        ConfirmAsk(tr("RESTART LEVEL?"), tr("All progress in this run is lost, including coins picked up on the way."), tr("RESTART"), Color(0xFFFFB84D), {
             confirm = ""
             eng.restartLevel()
         }, { confirm = "" })
         return
     }
     if (confirm == "quit") {
-        ConfirmAsk("QUIT TO WORLD MAP?", "This run ends now. Coins you picked up stay in your pouch.", "QUIT", Color(0xFFFF5C7A), {
+        ConfirmAsk(tr("QUIT TO WORLD MAP?"), tr("This run ends now. Coins you picked up stay in your pouch."), tr("QUIT"), Color(0xFFFF5C7A), {
             confirm = ""
             ctl.touch()
             ctl.leaveLevel()
@@ -342,7 +342,7 @@ fun PauseOverlay(ctl: AppController, eng: GameEngine) {
         Panel(Modifier.width(420.dp).padding(vertical = 2.dp)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(tr("PAUSED"), color = Color(0xFF35E0C8), fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
-                Text(tr("Sword: ") + eng.equippedSword().name + "   -   Keys " + ctl.save.keyCount() + "/5   -   Coins " + ctl.save.coins,
+                Text(tr("Sword: ") + tr(eng.equippedSword().name) + "   -   " + tr("Keys ") + ctl.save.keyCount() + "/5   -   " + tr("Coins ") + ctl.save.coins,
                     color = Color(0xFFFFE08A), fontSize = 10.sp
                 )
                 if (ctl.save.swords.size > 1 || ctl.save.masterSword) {
@@ -397,7 +397,7 @@ fun SwordChip(name: String, active: Boolean, onClick: () -> Unit) {
             .clickable(interactionSource = isrc, indication = null) { Sound.play("click"); onClick() }
             .padding(horizontal = 8.dp, vertical = 5.dp)
     ) {
-        Text(name, color = if (active) Color(0xFF04120F) else Color(0xFFCFE0E4), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(tr(name), color = if (active) Color(0xFF04120F) else Color(0xFFCFE0E4), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
@@ -405,14 +405,14 @@ fun SwordChip(name: String, active: Boolean, onClick: () -> Unit) {
 fun DeadOverlay(ctl: AppController, eng: GameEngine) {
     var confirm by remember { mutableStateOf("") }
     if (confirm == "restart") {
-        ConfirmAsk("RESTART LEVEL?", "Start again from the first room of this stage.", "RESTART", Color(0xFFFFB84D), {
+        ConfirmAsk(tr("RESTART LEVEL?"), tr("Start again from the first room of this stage."), tr("RESTART"), Color(0xFFFFB84D), {
             confirm = ""
             eng.restartLevel()
         }, { confirm = "" })
         return
     }
     if (confirm == "quit") {
-        ConfirmAsk("QUIT TO WORLD MAP?", "Leave this stage and keep what you collected.", "QUIT", Color(0xFFFF5C7A), {
+        ConfirmAsk(tr("QUIT TO WORLD MAP?"), tr("Leave this stage and keep what you collected."), tr("QUIT"), Color(0xFFFF5C7A), {
             confirm = ""
             ctl.touch()
             ctl.leaveLevel()
@@ -457,53 +457,53 @@ fun ClearedOverlay(ctl: AppController, eng: GameEngine) {
         Panel(Modifier.width(440.dp)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    if (isFinal) "THE STORY ENDS" else if (isEndless) "ENDLESS TRIAL CLEARED" else if (isDaily) "DAILY CHALLENGE CLEARED" else "STAGE CLEAR",
+                    tr(if (isFinal) "THE STORY ENDS" else if (isEndless) "ENDLESS TRIAL CLEARED" else if (isDaily) "DAILY CHALLENGE CLEARED" else "STAGE CLEAR"),
                     color = Color(0xFFFFE08A), fontSize = 24.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif
                 )
-                Text(MapContent.stageLabel(eng.spec) + " - " + eng.spec.title, color = Color(0xFFCFE0E4), fontSize = 12.sp)
+                Text(tr(MapContent.stageLabel(eng.spec)) + " - " + tr(eng.spec.title), color = Color(0xFFCFE0E4), fontSize = 12.sp)
                 Spacer(Modifier.height(6.dp))
                 val secs = eng.time.toInt()
                 val mm = secs / 60
                 val ss = secs % 60
-                Text(tr("Coins +") + eng.coinsRun + "   -   Foes " + eng.kills + "   -   Time " + mm + ":" + (if (ss < 10) "0" else "") + ss,
+                Text(tr("Coins +") + eng.coinsRun + tr("   -   Foes ") + eng.kills + tr("   -   Time ") + mm + ":" + (if (ss < 10) "0" else "") + ss,
                     color = Color(0xFFFFE08A), fontSize = 12.sp, fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(4.dp))
-                Text(tr("STYLE x") + eng.maxCombo + "   -   SCORE " + eng.score + "   -   BEST " + bestScore,
+                Text(tr("STYLE x") + eng.maxCombo + tr("   -   SCORE ") + eng.score + tr("   -   BEST ") + bestScore,
                     color = Color(0xFF9FF7EA), fontSize = 12.sp, fontWeight = FontWeight.Bold
                 )
                 if (isEndless) {
                     Spacer(Modifier.height(4.dp))
-                    Text(tr("DEPTH ") + save.endlessDepth + "   -   RANK " + endlessRank(save.endlessDepth) + (if (eng.endlessBonus > 0) "   -   MILESTONE +" + eng.endlessBonus + " COINS" else ""),
+                    Text(tr("DEPTH ") + save.endlessDepth + tr("   -   RANK ") + endlessRank(save.endlessDepth) + (if (eng.endlessBonus > 0) tr("   -   MILESTONE +") + eng.endlessBonus + tr(" COINS") else ""),
                         color = Color(0xFFFFB84D), fontSize = 11.sp, fontWeight = FontWeight.Bold
                     )
                 }
                 if (eng.keysGot > 0) {
                     Spacer(Modifier.height(6.dp))
-                    Text(tr("GATE KEY ") + eng.world.roman + " CLAIMED" + if (save.keyCount() < 5) " - WORLD " + Content.world(eng.spec.world + 1).roman + " OPEN" else " - THE FINAL GATE IS OPEN",
+                    Text(tr("GATE KEY ") + eng.world.roman + tr(" CLAIMED") + if (save.keyCount() < 5) tr(" - WORLD ") + Content.world(eng.spec.world + 1).roman + tr(" OPEN") else tr(" - THE FINAL GATE IS OPEN"),
                         color = Color(0xFFFFB84D), fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center
                     )
                 }
                 if (eng.swordGot.isNotEmpty()) {
                     Spacer(Modifier.height(4.dp))
-                    Text(tr("BLADE CLAIMED: ") + Content.sword(eng.swordGot).name.uppercase(), color = Color(0xFF57E389), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("BLADE CLAIMED: ") + tr(Content.sword(eng.swordGot).name).uppercase(), color = Color(0xFF57E389), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
                 if (isFinal) {
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        if (save.masterSword) {
+                        tr(if (save.masterSword) {
                             if (save.masterEnchanted) "THE ENCHANTED MASTER SWORD IS YOURS" else "THE MASTER SWORD IS YOURS"
                         } else {
                             "You threw a blade away, so the Master Sword will never answer."
-                        },
+                        }),
                         color = Color(0xFFFFE08A), fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center
                     )
                 }
                 if (eng.questTitleDone.isNotEmpty()) {
                     Spacer(Modifier.height(6.dp))
                     Text(tr("QUEST COMPLETE"), color = Color(0xFF57E389), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    Text(eng.questTitleDone, color = Color(0xFF57E389), fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                    Text(eng.questDoneLine, color = Color(0xFF9FB2B6), fontSize = 10.sp, textAlign = TextAlign.Center)
+                    Text(tr(eng.questTitleDone), color = Color(0xFF57E389), fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    Text(tr(eng.questDoneLine), color = Color(0xFF9FB2B6), fontSize = 10.sp, textAlign = TextAlign.Center)
                 }
                 Spacer(Modifier.height(10.dp))
                 if (save.betrayalPending) {

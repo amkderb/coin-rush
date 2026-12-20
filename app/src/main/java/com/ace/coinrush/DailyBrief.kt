@@ -49,15 +49,15 @@ fun DailyBrief(ctl: AppController, onClose: () -> Unit) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(tr("DAILY CHALLENGE"), color = Color(0xFF57E389), fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
                 Spacer(Modifier.height(4.dp))
-                Text(tr("Today: ") + w.name + "  -  " + tr("layout ") + spec.num + "/7", color = Color(0xFFCFE0E4), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(tr("Today: ") + tr(w.name) + "  -  " + tr("layout ") + spec.num + "/7", color = Color(0xFFCFE0E4), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 Box(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xEE0B1519))
                         .border(1.dp, Color(0x6657E389), RoundedCornerShape(8.dp)).padding(8.dp)
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(mod.name, color = Color(0xFFFFE08A), fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
-                        Text(mod.desc, color = Color(0xFFCFE0E4), fontSize = 10.sp, textAlign = TextAlign.Center)
+                        Text(tr(mod.name), color = Color(0xFFFFE08A), fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+                        Text(tr(mod.desc), color = Color(0xFFCFE0E4), fontSize = 10.sp, textAlign = TextAlign.Center)
                         Spacer(Modifier.height(3.dp))
                         Text(tr("Enemy HP x") + fmt1(spec.hpMul) + "   -   " + tr("Damage ") + spec.dmg, color = Color(0xFF9FB2B6), fontSize = 10.sp)
                     }

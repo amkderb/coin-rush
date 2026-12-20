@@ -258,7 +258,7 @@ fun HubScreen(ctl: AppController) {
                     ) {
                         Text(
                             if (gone) tr("VESPER - TRAITOR. He turned on you at the third gate and vanished.")
-                            else Content.vesperLine(save),
+                            else tr(Content.vesperLine(save)),
                             color = Color(0xFFE8F4F3),
                             fontSize = 10.sp,
                             fontFamily = FontFamily.Serif,
@@ -324,7 +324,7 @@ fun HubScreen(ctl: AppController) {
                         } else if (active != null) {
                             val whereLine = if (active.levelId > 0) {
                                 val spec = MapContent.level(active.levelId)
-                                tr("Enter: World ") + Content.world(spec.world).roman + tr(" - Level ") + spec.num + " - " + spec.title
+                                tr("Enter: World ") + Content.world(spec.world).roman + tr(" - Level ") + spec.num + " - " + tr(spec.title)
                             } else {
                                 tr("Any world counts toward this trial.")
                             }
@@ -387,7 +387,7 @@ fun HubScreen(ctl: AppController) {
                         }
                         val eqRel = Relics.bySaveName(save.equippedRelic)
                         if (eqRel != null) {
-                            Text(tr("Equipped relic: ") + eqRel.name + " - " + eqRel.desc, color = c(eqRel.color), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text(tr("Equipped relic: ") + tr(eqRel.name) + " - " + tr(eqRel.desc), color = c(eqRel.color), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -432,8 +432,8 @@ fun QuestCard(q: Quest, label: String, progress: Int, extra: String, action: @Co
                 Text(tr(label), color = Color(0xFFE8F4F3), fontSize = 10.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(4.dp))
-            Text(q.title, color = rc, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
-            Text(q.desc, color = Color(0xFFCFE0E4), fontSize = 11.sp)
+            Text(tr(q.title), color = rc, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+            Text(tr(q.desc), color = Color(0xFFCFE0E4), fontSize = 11.sp)
             Spacer(Modifier.height(6.dp))
             val target = if (q.clearTarget) 1 else q.killTarget.coerceAtLeast(1)
             val frac = (progress.toFloat() / target).coerceIn(0f, 1f)
@@ -451,14 +451,14 @@ fun QuestCard(q: Quest, label: String, progress: Int, extra: String, action: @Co
             Spacer(Modifier.height(3.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (q.rewardCoins > 0) RewardChip(q.rewardCoins.toString() + tr(" coins"), Color(0xFFFFE08A))
-                if (q.rewardHp > 0) RewardChip("+" + q.rewardHp + " HP", Color(0xFF57E389))
+                if (q.rewardHp > 0) RewardChip("+" + q.rewardHp + tr(" HP"), Color(0xFF57E389))
                 if (q.rewardDmg > 0f) RewardChip("+" + (q.rewardDmg * 100f + 0.5f).toInt() + "% DMG", Color(0xFFFF8478))
             }
             if (q.relic != null) {
                 Spacer(Modifier.height(4.dp))
                 val rs = Relics.bySaveName(q.relic)
                 val rname = Relics.canonicalRelicName(q.relic) ?: q.relic
-                RewardChip("Relic: " + rname + (if (rs != null) " - " + rs.desc else ""), if (rs != null) c(rs.color) else Color(0xFFB07CFF))
+                RewardChip(tr("Relic: ") + tr(rname) + (if (rs != null) " - " + tr(rs.desc) else ""), if (rs != null) c(rs.color) else Color(0xFFB07CFF))
             }
             if (extra.isNotEmpty()) {
                 Spacer(Modifier.height(6.dp))

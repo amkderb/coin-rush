@@ -152,10 +152,10 @@ fun MenuScreen(ctl: AppController) {
                     }
                     Spacer(Modifier.width(14.dp))
                     Column {
-                        Text(ch.name, color = c(ch.c1), fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
-                        Text(ch.role, color = Color(0xFF9FB2B6), fontSize = 12.sp)
+                        Text(tr(ch.name), color = c(ch.c1), fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+                        Text(tr(ch.role), color = Color(0xFF9FB2B6), fontSize = 12.sp)
                         Spacer(Modifier.height(6.dp))
-                        Text(tr("Coins ") + save.coins + "   -   Gate keys " + save.keyCount() + "/5",
+                        Text(tr("Coins ") + save.coins + "   -   " + tr("Gate keys ") + save.keyCount() + "/5",
                             color = Color(0xFFFFE08A), fontSize = 12.sp, fontWeight = FontWeight.Bold
                         )
                         if (save.finalCleared) {
@@ -188,7 +188,7 @@ fun MenuScreen(ctl: AppController) {
                 }
                 Spacer(Modifier.height(5.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth(0.92f)) {
-                    NeonButton(if (Daily.doneToday(save, ctl.todayKey())) "DAILY DONE" else "DAILY", Color(0xFF57E389), {
+                    NeonButton(tr(if (Daily.doneToday(save, ctl.todayKey())) "DAILY DONE" else "DAILY"), Color(0xFF57E389), {
                         dailyOpen = true
                     }, Modifier.weight(1f), fontSize = 10.sp)
                     NeonButton(tr("RECORDS"), Color(0xFF35E0C8), { ctl.go(Screen.RECORDS) }, Modifier.weight(1f), fontSize = 10.sp)
@@ -201,9 +201,20 @@ fun MenuScreen(ctl: AppController) {
                     NeonButton(tr("AWARDS"), Color(0xFFFFE08A), { ctl.go(Screen.ACHIEVEMENTS) }, Modifier.weight(1f), fontSize = 9.sp)
                 }
                 Spacer(Modifier.height(4.dp))
-                Text(tr("Daily streak ") + save.dailyStreak + (if (save.ngPlus) "  -  NEW GAME+" else "") + "  -  v" + Content.GAME_VERSION,
+                Text(tr("Daily streak ") + save.dailyStreak + (if (save.ngPlus) "  -  " + tr("NEW GAME+") else "") + "  -  v" + Content.GAME_VERSION,
                     color = Color(0xFF5C7074), fontSize = 9.sp
                 )
+                // 2.8: one glance tells you where the story stands next.
+                val nextLv = Content.levels.firstOrNull { it.id !in save.completed && it.id <= save.unlockedLevel && Content.worldUnlocked(save, it.world) }
+                val nextLine = when {
+                    save.finalCleared -> tr("The story is done - Endless Trial awaits")
+                    nextLv == null && save.keyCount() >= 5 -> tr("Final Gate open - bring every blade")
+                    nextLv == null -> ""
+                    else -> tr("NEXT: ") + tr("World ") + Content.world(nextLv.world).roman + " · " + nextLv.num + " · " + tr(nextLv.title)
+                }
+                if (nextLine.isNotEmpty()) {
+                    Text(nextLine, color = Color(0xFF35E0C8), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                }
             }
         }
         if (dailyOpen) DailyBrief(ctl) { dailyOpen = false }
@@ -249,7 +260,7 @@ fun CharSelectScreen(ctl: AppController) {
                 NeonButton(tr("BACK"), Color(0xFF9FB2B6), { ctl.go(if (ctl.save.charChosen) Screen.WORLDS else Screen.MENU) })
                 Spacer(Modifier.width(12.dp))
                 val ch = Content.chars[picked]
-                Text(tr("Selected: ") + ch.name + " - " + ch.passive,
+                Text(tr("Selected: ") + tr(ch.name) + " - " + tr(ch.passive),
                     color = c(ch.c1), fontSize = 12.sp, modifier = Modifier.weight(1f), maxLines = 2
                 )
                 NeonButton(tr(if (ctl.save.charChosen) "CONFIRM HERO" else "BEGIN"), Color(0xFF35E0C8), {
@@ -282,11 +293,11 @@ fun HeroCard(ch: CharSpec, selected: Boolean, onClick: () -> Unit, modifier: Mod
                 HeroEmblem(ch, 92.dp)
             }
             Text(
-                ch.name, color = if (selected) c(ch.c1) else Color(0xFFE8F4F3),
+                tr(ch.name), color = if (selected) c(ch.c1) else Color(0xFFE8F4F3),
                 fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif,
                 lineHeight = 17.sp, textAlign = TextAlign.Center, maxLines = 1
             )
-            Text(ch.role, color = Color(0xFF8FA3A8), fontSize = 10.sp, maxLines = 1)
+            Text(tr(ch.role), color = Color(0xFF8FA3A8), fontSize = 10.sp, maxLines = 1)
             Spacer(Modifier.height(5.dp))
             StatBar("HP", ch.hp / 170f, c(ch.c1))
             StatBar("SPD", ch.speed / 225f, c(ch.c1))
@@ -294,10 +305,10 @@ fun HeroCard(ch: CharSpec, selected: Boolean, onClick: () -> Unit, modifier: Mod
             StatBar("ATK", (0.58f - ch.atkCd) / 0.36f, c(ch.c1))
             StatBar("JMP", ch.jump / 660f, c(ch.c1))
             Spacer(Modifier.height(4.dp))
-            Text(ch.passive, color = Color(0xFF57E389), fontSize = 10.sp, lineHeight = 12.sp, textAlign = TextAlign.Center, maxLines = 2)
-            Text(ch.weakness, color = Color(0xFFFF8478), fontSize = 9.sp, lineHeight = 11.sp, textAlign = TextAlign.Center, maxLines = 2)
+            Text(tr(ch.passive), color = Color(0xFF57E389), fontSize = 10.sp, lineHeight = 12.sp, textAlign = TextAlign.Center, maxLines = 2)
+            Text(tr(ch.weakness), color = Color(0xFFFF8478), fontSize = 9.sp, lineHeight = 11.sp, textAlign = TextAlign.Center, maxLines = 2)
             if (ch.weakWorlds.isNotEmpty()) {
-                Text(tr("Weak in: ") + ch.weakWorlds.joinToString(", ") { Content.world(it).name }, color = Color(0xFFFF8478), fontSize = 9.sp, textAlign = TextAlign.Center, maxLines = 1)
+                Text(tr("Weak in: ") + ch.weakWorlds.joinToString(", ") { tr(Content.world(it).name) }, color = Color(0xFFFF8478), fontSize = 9.sp, textAlign = TextAlign.Center, maxLines = 1)
             }
         }
         if (selected) {

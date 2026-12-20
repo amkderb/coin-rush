@@ -1,4 +1,4 @@
-# Coin Rush - 2.7
+# Coin Rush - 2.8
 
 A Solo Leveling-inspired 2D side-scrolling action game for Android. Kotlin + Jetpack Compose, every pixel drawn in Compose Canvas (no images, no game engine).
 
@@ -15,6 +15,16 @@ Built by GitHub Actions on every push to main. The APK lands on the `latest` rel
 - Animated Canvas cutscenes: world intros, boss intros, key pickups, betrayal, final gate, ending.
 - Mythic trial: every 5 logins, and up to 6 launches a day count, so it arrives faster.
 - Save keeps every old key and adds worlds cleared, keys, swords, betrayal, final and endless state.
+
+## What 2.8 adds
+- Main menu Arabic fixes: the DAILY / DAILY DONE button and the coins / Gate keys line now translate (they were the last two hardcoded English labels on the menu), and the NEW GAME+ tag and daily streak footer follow the language too.
+- Content names in Arabic: the five worlds and their taglines, all 50 level titles, the five secret trials, the six blades and their blurbs, the seven heroes (name, role, passive, weakness), all 32 enemies, the eight relics, the nine achievements, the lore entry titles, the daily modifiers, the six elements and the quest popup and confirm dialogs. Anything left untranslated (lore paragraphs, bestiary tips, cutscene lines) is wrapped in a left-to-right isolate so Arabic UI can never scramble English punctuation or names.
+- RTL polish: the world map badge reads "/10" the right way round, the world path PLAY chevron and the map BACK chevron mirror in Arabic, and the gate key panel, world banners, Records, Hub quest cards, Inventory, Shop, Bestiary, Lore and Awards all show translated names instead of mixed English inside Arabic rows.
+- Stage preview now shows the boss or mini boss element: WEAK to (x2) and IMMUNE to (x0.45), so the right blade can be picked before the fight.
+- Shop has a BLADE strip: any blade you hold can be picked and upgraded there without changing what you have equipped.
+- Main menu shows the next objective under the footer (NEXT: World I · 3 · Broken Aqueduct, or that the Final Gate is open / the Endless Trial awaits).
+- Bestiary opens with the element rule in one line (WEAK x2, IMMUNE x0.45).
+- Gauntlet Arabic pass now also tours the Hub, Shop, Inventory, Records, Lore, Bestiary and Awards in Arabic and screenshots each, checking the app stays alive.
 
 ## What 2.7 adds
 - Stage preview now names the level kind properly: "Enemies [icons] · stage 3", "mini boss" or "world boss" instead of a bare "stage".
@@ -42,7 +52,7 @@ Push to main. Workflow: `.github/workflows/build.yml` (Gradle 8.9, AGP 8.7.3, Ko
 - main menu, hero select, world map, World I path, level 1 preview, story and opening cutscenes
 - World I level 1: run right, jump, attack, then pause, resume and quit back to the map
 - every main-menu button (Play, Quest Hub, Shop, Inventory, Hero, Daily, Records, Settings, Lore, Bestiary, Awards) and back
-- an Arabic pass at the end: switch language in Settings, then screenshot the Arabic world map, Gate Keys panel, world path and level preview
+- an Arabic pass at the end: switch language in Settings, then screenshot the Arabic world map, Gate Keys panel, world path and level preview, then tour the Hub, Shop, Inventory, Records, Lore, Bestiary and Awards in Arabic
 
 It screenshots each step as numbered PNGs in `gauntlet/`, streams logcat to `logcat.txt`, fails loudly when logcat shows `FATAL EXCEPTION` in `com.ace.coinrush` or the app/emulator drops out, uploads everything as the `gauntlet-screenshots` workflow artifact (30 days) and attaches it to the `gauntlet` release. It runs automatically after every successful Build APK, or by hand from Actions -> Gauntlet -> Run workflow.
 

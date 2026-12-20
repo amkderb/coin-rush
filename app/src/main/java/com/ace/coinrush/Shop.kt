@@ -6,6 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,14 +17,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -62,8 +66,13 @@ fun ShopScreen(ctl: AppController) {
     val accent = Color(0xFFFFB84D)
     val hero = Content.char(save.character)
     val swordId = save.activeSwordId()
-    val sw = Content.sword(swordId)
-    val tracks = Swords.tracksOf(swordId)
+    // 2.8: forge any blade you hold without leaving the shop (it used to follow the equipped
+    // sword only, so upgrading the Forest Blade meant a trip to the Inventory and back).
+    var pick by remember { mutableStateOf(swordId) }
+    val held = save.swords.map { it.id }
+    val shopId = if (pick in held) pick else swordId
+    val sw = Content.sword(shopId)
+    val tracks = Swords.tracksOf(shopId)
     val ready = Swords.masterReady(save)
     Box(Modifier.fillMaxSize()) {
         AmbientBackdrop(Color(0xFF0B0A07), Color(0xFF1B160C), accent, 22)
@@ -80,11 +89,30 @@ fun ShopScreen(ctl: AppController) {
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    sw.name.uppercase() + "  [" + Swords.elemOf(swordId).label + "]",
+                    tr(sw.name).uppercase() + "  [" + tr(Swords.elemOf(shopId).label) + "]",
                     color = c(sw.color), fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace
                 )
                 Spacer(Modifier.weight(1f))
-                Text(Swords.trackLine(save, swordId), color = Color(0xFF8FA3A8), fontSize = 10.sp, maxLines = 1)
+                Text(Swords.trackLine(save, shopId), color = Color(0xFF8FA3A8), fontSize = 10.sp, maxLines = 1)
+            }
+            if (held.size > 1) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(top = 5.dp)) {
+                    Text(tr("BLADE"), color = Color(0xFF7E9296), fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                    for (bid in held) {
+                        val bsw = Content.sword(bid)
+                        val on = bid == shopId
+                        val bc = c(bsw.color)
+                        Box(
+                            Modifier.clip(RoundedCornerShape(4.dp))
+                                .background(if (on) bc.copy(alpha = 0.30f) else Color(0xCC0A1418))
+                                .border(if (on) 2.dp else 1.dp, if (on) bc else Color(0x44506A70), RoundedCornerShape(4.dp))
+                                .clickable { Sound.play("click"); pick = bid }
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Text(tr(bsw.name), color = if (on) bc else Color(0xFFCFE0E4), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        }
+                    }
+                }
             }
             Spacer(Modifier.height(8.dp))
             Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -93,13 +121,13 @@ fun ShopScreen(ctl: AppController) {
                     if (u != null) {
                         ShopCard(
                             u = u,
-                            swordId = swordId,
-                            tier = Swords.tierOf(save, swordId, tid),
+                            swordId = shopId,
+                            tier = Swords.tierOf(save, shopId, tid),
                             coins = save.coins,
                             hero = hero,
                             modifier = Modifier.weight(1f).fillMaxHeight(),
                             onBuy = {
-                                if (Swords.buy(save, swordId, tid)) ctl.touch()
+                                if (Swords.buy(save, shopId, tid)) ctl.touch()
                             }
                         )
                     }

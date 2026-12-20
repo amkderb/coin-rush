@@ -214,7 +214,7 @@ fun SettingsScreen(ctl: AppController) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Text(tr("SLOT ") + (sl + 1), color = Color(0xFFE8F4F3), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                             Spacer(Modifier.width(8.dp))
-                                            Text(SaveStore.slotSummary(ctl.ctx, sl), color = if (active) Color(0xFF9FF7EA) else Color(0xFF9FB2B6), fontSize = 10.sp, modifier = Modifier.weight(1f), maxLines = 1)
+                                            Text(tr(SaveStore.slotSummary(ctl.ctx, sl)), color = if (active) Color(0xFF9FF7EA) else Color(0xFF9FB2B6), fontSize = 10.sp, modifier = Modifier.weight(1f), maxLines = 1)
                                             if (active) Text(tr("ACTIVE"), color = Color(0xFF35E0C8), fontSize = 9.sp, fontWeight = FontWeight.Bold)
                                         }
                                     }
@@ -349,10 +349,10 @@ fun LoreScreen(ctl: AppController) {
                     .padding(10.dp)
             ) {
                 Column {
-                    Text(if (open) e.title else tr("LOCKED ENTRY"), color = if (open) Color(0xFF35E0C8) else Color(0xFF56686C), fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+                    Text(if (open) tr(e.title) else tr("LOCKED ENTRY"), color = if (open) Color(0xFF35E0C8) else Color(0xFF56686C), fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
                     if (open) {
                         Spacer(Modifier.height(2.dp))
-                        Text(e.body, color = Color(0xFFCFE0E4), fontSize = 10.sp, lineHeight = 14.sp)
+                        Text(tr(e.body), color = Color(0xFFCFE0E4), fontSize = 10.sp, lineHeight = 14.sp)
                     }
                 }
             }
@@ -365,12 +365,12 @@ fun LoreScreen(ctl: AppController) {
             Text(tr("ART CREDITS"), color = Color(0xFF35E0C8), fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
             Spacer(Modifier.height(3.dp))
             Text(
-                "Hero knight sprites: Knight of Finlandia / Knight in Templar Colors and Orc sprite sheet by Master484 (CC-BY 3.0).\n" +
+                tr("Hero knight sprites: Knight of Finlandia / Knight in Templar Colors and Orc sprite sheet by Master484 (CC-BY 3.0).\n" +
                     "Enemy sprites: Redshrike, Emcee Flesher, Ansimuz, Calciumtrice, surt, Balmer, Puffolotti, Sparky (OpenGameArt, CC-BY 3.0).\n" +
                     "Sunken Forest background kit by ArtByte (CC-BY).\n" +
                     "Free Ice Forest pack by LudicArts (CC-BY).\n" +
                     "Kenney 1-bit Platformer Pack (CC0).\n" +
-                    "Music and sound: synthesised in the app with Kotlin and Jetpack Compose.",
+                    "Music and sound: synthesised in the app with Kotlin and Jetpack Compose."),
                 color = Color(0xFFCFE0E4), fontSize = 10.sp, lineHeight = 14.sp
             )
             Spacer(Modifier.height(4.dp))
@@ -385,6 +385,8 @@ fun BestiaryScreen(ctl: AppController) {
     val save = ctl.save
     val seen = EnemyKind.all.count { save.seenEnemies.contains(it.key()) }
     SubScreenFrame(tr("BESTIARY") + "  " + seen + "/" + EnemyKind.all.size, Color(0xFFFF7A3C), { ctl.go(Screen.MENU) }) {
+        // 2.8: the element rule in one line, right above the creatures it applies to
+        Text(tr("WEAK x2 damage  -  IMMUNE x0.45"), color = Color(0xFFFFE08A), fontSize = 10.sp, fontWeight = FontWeight.Bold)
         for (k in EnemyKind.all) {
             val open = save.seenEnemies.contains(k.key())
             val nm = if (k.title().isNotEmpty()) k.title() else k.key().replace('_', ' ')
@@ -403,12 +405,12 @@ fun BestiaryScreen(ctl: AppController) {
                         }
                         Spacer(Modifier.width(8.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(nm, color = c(k.accent), fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
-                            Text(tr("BODY: ") + k.elem.label + (if (k.elem != Elem.NONE) tr(" (IMMUNE)") else "") +
-                                    tr("   WEAK: ") + k.weak.label + (if (k.elem != Elem.NONE) tr("   IMMUNE: ") + k.elem.label else ""),
+                            Text(tr(nm), color = c(k.accent), fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+                            Text(tr("BODY: ") + tr(k.elem.label) + (if (k.elem != Elem.NONE) tr(" (IMMUNE)") else "") +
+                                    tr("   WEAK: ") + tr(k.weak.label) + (if (k.elem != Elem.NONE) tr("   IMMUNE: ") + tr(k.elem.label) else ""),
                                 color = Color(0xFFFFE08A), fontSize = 9.sp, fontWeight = FontWeight.Bold
                             )
-                            Text(bestiaryTip(k), color = Color(0xFFCFE0E4), fontSize = 10.sp, lineHeight = 13.sp)
+                            Text(tr(bestiaryTip(k)), color = Color(0xFFCFE0E4), fontSize = 10.sp, lineHeight = 13.sp)
                         }
                     }
                 }
@@ -435,8 +437,8 @@ fun AchievementsScreen(ctl: AppController) {
                     Glyph("star", if (open) Color(0xFFFFE08A) else Color(0xFF3A474C), 18.dp)
                     Spacer(Modifier.width(8.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(a.name, color = if (open) Color(0xFFFFE08A) else Color(0xFF7E9296), fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
-                        Text(a.desc, color = if (open) Color(0xFFCFE0E4) else Color(0xFF56686C), fontSize = 10.sp)
+                        Text(tr(a.name), color = if (open) Color(0xFFFFE08A) else Color(0xFF7E9296), fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+                        Text(tr(a.desc), color = if (open) Color(0xFFCFE0E4) else Color(0xFF56686C), fontSize = 10.sp)
                     }
                     Text(if (open) tr("UNLOCKED") else tr("LOCKED"), color = if (open) Color(0xFF57E389) else Color(0xFF56686C), fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 }

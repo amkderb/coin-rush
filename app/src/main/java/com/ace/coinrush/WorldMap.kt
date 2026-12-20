@@ -178,7 +178,7 @@ fun BoxScope.MapBackButton(onClick: () -> Unit) {
                 .padding(horizontal = 16.dp, vertical = 11.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Glyph("left", Color(0xFF35E0C8), 14.dp)
+                Glyph(if (Lang.arabic) "right" else "left", Color(0xFF35E0C8), 14.dp)
                 Spacer(Modifier.width(5.dp))
                 Text(tr("BACK"), color = Color(0xFFF2FBFA), fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
             }
@@ -205,7 +205,7 @@ fun MapHeader(save: SaveData, onKeys: () -> Unit = {}) {
         Text(tr("Coins ") + save.coins, color = Color(0xFFFFE08A), fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.width(14.dp))
         Text(
-            Content.char(save.character).name,
+            tr(Content.char(save.character).name),
             color = c(Content.char(save.character).c1), fontSize = 12.sp, fontWeight = FontWeight.Bold
         )
     }
@@ -275,8 +275,8 @@ fun GateKeysSheet(save: SaveData, onClose: () -> Unit) {
                         }
                         Spacer(Modifier.width(9.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(tr("KEY ") + w.roman + "  ·  " + w.name, color = if (has) Color(0xFFFFE08A) else Color(0xFFCFE0E4), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                            Text(MapContent.worldBossKind(w.id).title() + " " + tr("holds it"), color = Color(0xFF9FB2B6), fontSize = 9.sp)
+                            Text(tr("KEY ") + w.roman + "  ·  " + tr(w.name), color = if (has) Color(0xFFFFE08A) else Color(0xFFCFE0E4), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(tr(MapContent.worldBossKind(w.id).title()) + " " + tr("holds it"), color = Color(0xFF9FB2B6), fontSize = 9.sp)
                         }
                         Text(
                             if (has) tr("HELD") else tr("LOCKED"),
@@ -287,7 +287,7 @@ fun GateKeysSheet(save: SaveData, onClose: () -> Unit) {
                 }
                 Spacer(Modifier.height(3.dp))
                 Text(
-                    if (nextW != null) tr("Next key: ") + tr("KEY ") + nextW.roman + " - " + MapContent.worldBossKind(nextW.id).title() + " (" + nextW.name + ")"
+                    if (nextW != null) tr("Next key: ") + tr("KEY ") + nextW.roman + " - " + tr(MapContent.worldBossKind(nextW.id).title()) + " (" + tr(nextW.name) + ")"
                     else tr("All five keys held - the Final Gate is open."),
                     color = Color(0xFFFFE08A), fontSize = 10.sp, fontWeight = FontWeight.Bold
                 )
@@ -336,10 +336,10 @@ fun WorldBanner(
         Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
             Text(tr("WORLD ") + w.roman, color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
             Text(
-                w.name, color = Color(0xFFF2FBFA), fontSize = 21.sp,
+                tr(w.name), color = Color(0xFFF2FBFA), fontSize = 21.sp,
                 fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif
             )
-            Text(w.tagline, color = Color(0xFFAFC0C4), fontSize = 10.sp, maxLines = 1)
+            Text(tr(w.tagline), color = Color(0xFFAFC0C4), fontSize = 10.sp, maxLines = 1)
             Spacer(Modifier.height(7.dp))
             if (unlocked) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -493,7 +493,7 @@ fun EndlessCard(ctl: AppController, save: SaveData, tState: State<Float>) {
         }
         Column(Modifier.align(Alignment.CenterStart).padding(start = 92.dp)) {
             Text(tr("THE ENDLESS TRIAL"), color = red, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
-            Text(tr("depth ") + save.endlessDepth + " cleared - every run hits harder", color = Color(0xFFCFE0E4), fontSize = 10.sp)
+            Text(tr("depth ") + save.endlessDepth + " " + tr("cleared - every run hits harder"), color = Color(0xFFCFE0E4), fontSize = 10.sp)
             Text(tr("tap to go deeper"), color = Color(0xFFFFE08A), fontSize = 10.sp)
         }
     }

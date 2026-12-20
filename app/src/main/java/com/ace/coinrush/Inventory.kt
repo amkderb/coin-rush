@@ -109,7 +109,7 @@ fun InventoryScreen(ctl: AppController) {
                             }
                         } else {
                             EmptyInvSlot(
-                                tr("World ") + Content.world(i).roman + tr(" sword - ") + Content.world(i).name,
+                                tr("World ") + Content.world(i).roman + tr(" sword - ") + tr(Content.world(i).name),
                                 tr("Beat that world's boss to claim it")
                             )
                         }
@@ -117,7 +117,7 @@ fun InventoryScreen(ctl: AppController) {
                     if (save.masterSword) {
                         InvSwordCard(ctl, "master", -1, save.activeSword < 0, false) {}
                     } else {
-                        EmptyInvSlot("Master Sword", if (route == Content.MasterRoute.LOST) tr("Forfeited - a blade was thrown away") else tr("Clear the final gate with every blade kept"))
+                        EmptyInvSlot(tr("Master Sword"), if (route == Content.MasterRoute.LOST) tr("Forfeited - a blade was thrown away") else tr("Clear the final gate with every blade kept"))
                     }
                 }
                 Spacer(Modifier.width(8.dp))
@@ -146,7 +146,7 @@ fun InventoryScreen(ctl: AppController) {
                     NeonButton(tr("MERGE THE FIVE"), Color(0xFFFFE08A), {
                         if (ctl.mergeMasterSword()) {
                             Sound.play("merge")
-                            ctl.notifyToast("MASTER SWORD FORGED")
+                            ctl.notifyToast(tr("MASTER SWORD FORGED"))
                             ctl.touch()
                         }
                     }, fontSize = 11.sp)
@@ -154,7 +154,7 @@ fun InventoryScreen(ctl: AppController) {
                 Spacer(Modifier.weight(1f))
                 val eqRel = Relics.bySaveName(save.equippedRelic)
                 Text(
-                    if (eqRel != null) tr("Relic: ") + eqRel.name + " - " + eqRel.desc else tr("No relic equipped"),
+                    if (eqRel != null) tr("Relic: ") + tr(eqRel.name) + " - " + tr(eqRel.desc) else tr("No relic equipped"),
                     color = if (eqRel != null) c(eqRel.color) else Color(0xFF7E9296), fontSize = 10.sp, fontWeight = FontWeight.Bold,
                     maxLines = 2, modifier = Modifier.weight(1f)
                 )
@@ -194,10 +194,10 @@ fun HeroPreviewCard(save: SaveData, ch: CharSpec, sw: SwordSpec) {
             Text(tr("HERO"), color = c(ch.c1), fontSize = 10.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(2.dp))
             HeroEmblem(ch, 86.dp)
-            Text(ch.name, color = Color(0xFFF2FBFA), fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, textAlign = TextAlign.Center, maxLines = 1)
-            Text(ch.role, color = Color(0xFF9FB2B6), fontSize = 10.sp, maxLines = 1)
+            Text(tr(ch.name), color = Color(0xFFF2FBFA), fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, textAlign = TextAlign.Center, maxLines = 1)
+            Text(tr(ch.role), color = Color(0xFF9FB2B6), fontSize = 10.sp, maxLines = 1)
             Spacer(Modifier.height(4.dp))
-            Text(ch.passive, color = Color(0xFF57E389), fontSize = 9.sp, textAlign = TextAlign.Center, lineHeight = 11.sp, maxLines = 2)
+            Text(tr(ch.passive), color = Color(0xFF57E389), fontSize = 9.sp, textAlign = TextAlign.Center, lineHeight = 11.sp, maxLines = 2)
             Spacer(Modifier.height(6.dp))
             Text(tr("EQUIPPED BLADE"), color = Color(0xFF7E9296), fontSize = 9.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(2.dp))
@@ -209,7 +209,7 @@ fun HeroPreviewCard(save: SaveData, ch: CharSpec, sw: SwordSpec) {
                     SwordArt(sw.id, c(sw.color), Modifier.size(44.dp))
                     Spacer(Modifier.width(6.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(sw.name, color = c(sw.color), fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, maxLines = 1)
+                        Text(tr(sw.name), color = c(sw.color), fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, maxLines = 1)
                         Text(tr("Hit ") + fmt1(swDmg), color = Color(0xFFCFE0E4), fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         Text(tr("HP ") + hpShown + "  DMG x" + fmt1(ch.dmg * (1f + save.bonusDmg) * (if (eqRel?.id == "ember") 1.2f else 1f)), color = Color(0xFF9FB2B6), fontSize = 9.sp, maxLines = 1)
                     }
@@ -229,8 +229,8 @@ fun HeroPreviewCard(save: SaveData, ch: CharSpec, sw: SwordSpec) {
                 Column {
                     Text(tr("EQUIPPED RELIC"), color = Color(0xFF7E9296), fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     if (eqRel != null) {
-                        Text(eqRel.name, color = c(eqRel.color), fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, maxLines = 1)
-                        Text(eqRel.desc, color = Color(0xFFCFE0E4), fontSize = 9.sp, lineHeight = 11.sp)
+                        Text(tr(eqRel.name), color = c(eqRel.color), fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, maxLines = 1)
+                        Text(tr(eqRel.desc), color = Color(0xFFCFE0E4), fontSize = 9.sp, lineHeight = 11.sp)
                     } else {
                         Text(tr("None - equip one from the relic slots"), color = Color(0xFF8FA3A8), fontSize = 9.sp, lineHeight = 11.sp)
                     }
@@ -320,7 +320,7 @@ fun InvSwordCard(ctl: AppController, id: String, index: Int, active: Boolean, ca
                 Spacer(Modifier.width(7.dp))
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(sw.name, color = col, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+                        Text(tr(sw.name), color = col, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
                         if (active) {
                             Spacer(Modifier.width(5.dp))
                             Box(
@@ -330,8 +330,8 @@ fun InvSwordCard(ctl: AppController, id: String, index: Int, active: Boolean, ca
                             }
                         }
                     }
-                    Text(sw.desc, color = Color(0xFF8FA3A8), fontSize = 9.sp, lineHeight = 11.sp)
-                    Text(tr("Hit ") + fmt1(dmg) + "  -  " + Swords.elemOf(id).label, color = Color(0xFFCFE0E4), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text(tr(sw.desc), color = Color(0xFF8FA3A8), fontSize = 9.sp, lineHeight = 11.sp)
+                    Text(tr("Hit ") + fmt1(dmg) + "  -  " + tr(Swords.elemOf(id).label), color = Color(0xFFCFE0E4), fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 }
             }
             Spacer(Modifier.height(3.dp))
@@ -361,7 +361,7 @@ fun RelicSlotCard(ctl: AppController, name: String, equipped: Boolean, slot: Int
     val save = ctl.save
     val rel = Relics.bySaveName(name)
     if (rel == null) {
-        EmptyInvSlot("Relic slot " + (slot + 1), "Bosses, secret trials and legendary quests drop relics")
+        EmptyInvSlot(tr("Relic slot ") + (slot + 1), tr("Bosses, secret trials and legendary quests drop relics"))
         return
     }
     val col = c(rel.color)
@@ -378,7 +378,7 @@ fun RelicSlotCard(ctl: AppController, name: String, equipped: Boolean, slot: Int
             Spacer(Modifier.width(7.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(rel.name, color = col, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+                    Text(tr(rel.name), color = col, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
                     if (equipped) {
                         Spacer(Modifier.width(4.dp))
                         Box(
@@ -388,8 +388,8 @@ fun RelicSlotCard(ctl: AppController, name: String, equipped: Boolean, slot: Int
                         }
                     }
                 }
-                Text(rel.effect, color = Color(0xFFFFE08A), fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                Text(rel.desc, color = Color(0xFFCFE0E4), fontSize = 9.sp, lineHeight = 11.sp)
+                Text(tr(rel.effect), color = Color(0xFFFFE08A), fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(tr(rel.desc), color = Color(0xFFCFE0E4), fontSize = 9.sp, lineHeight = 11.sp)
             }
             if (!equipped) {
                 Spacer(Modifier.width(4.dp))
@@ -428,7 +428,7 @@ fun DiscardConfirm(ctl: AppController, idx: Int, onClose: () -> Unit) {
     ) {
         Panel(Modifier.width(320.dp)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(tr("THROW AWAY ") + sw.name.uppercase() + "?", color = Color(0xFFFF5C7A), fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, textAlign = TextAlign.Center)
+                Text(tr("THROW AWAY ") + tr(sw.name).uppercase() + "?", color = Color(0xFFFF5C7A), fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(6.dp))
                 Text(tr("This forfeits the Master Sword route for good."), color = Color(0xFFCFE0E4), fontSize = 12.sp, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(10.dp))

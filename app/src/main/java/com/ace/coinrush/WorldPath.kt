@@ -113,7 +113,7 @@ fun WorldPathScreen(ctl: AppController, worldId: Int, enter: Float, onBack: () -
                 Column {
                     Text(tr("WORLD ") + w.roman, color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        w.name, color = Color(0xFFF2FBFA), fontSize = 17.sp,
+                        tr(w.name), color = Color(0xFFF2FBFA), fontSize = 17.sp,
                         fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif
                     )
                 }
@@ -304,6 +304,11 @@ private fun NodePreview(ctl: AppController, save: SaveData, w: WorldSpec, spec: 
         LevelKind.MINI -> tr("mini boss")
         else -> tr("stage ") + spec.num
     }
+    // 2.8: a boss or mini boss card now names the element that breaks it and the one it shrugs off,
+    // so the right blade can be picked before the fight instead of after losing to it.
+    val bossK = if (spec.kind == LevelKind.BOSS || spec.kind == LevelKind.MINI || spec.kind == LevelKind.FINAL) MapContent.bossOf(spec) else null
+    val weakTxt = if (bossK != null && bossK.weak != Elem.NONE) tr("Weak: ") + tr(bossK.weak.label) else ""
+    val immTxt = if (bossK != null && bossK.elem != Elem.NONE) tr("Immune: ") + tr(bossK.elem.label) else ""
 
     Box(
         Modifier.fillMaxSize().background(Color(0xC7030709))
@@ -327,7 +332,7 @@ private fun NodePreview(ctl: AppController, save: SaveData, w: WorldSpec, spec: 
                 }
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    spec.title,
+                    tr(spec.title),
                     color = col, fontSize = 19.sp, fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.Serif, textAlign = TextAlign.Center
                 )
@@ -346,6 +351,14 @@ private fun NodePreview(ctl: AppController, save: SaveData, w: WorldSpec, spec: 
                         "·  " + kindLine,
                         color = Color(0xFF9FB2B6), fontSize = 9.sp
                     )
+                }
+                if (weakTxt.isNotEmpty() || immTxt.isNotEmpty()) {
+                    Spacer(Modifier.height(4.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (weakTxt.isNotEmpty()) Text(weakTxt, color = Color(0xFF57E389), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        if (weakTxt.isNotEmpty() && immTxt.isNotEmpty()) Spacer(Modifier.width(12.dp))
+                        if (immTxt.isNotEmpty()) Text(immTxt, color = Color(0xFFFF8478), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -416,7 +429,7 @@ fun SpringPlay(enabled: Boolean, color: Color, onClick: () -> Unit) {
         contentAlignment = Alignment.Center
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Glyph("right", Color(0xFFF2FBFA), 16.dp)
+            Glyph(if (Lang.arabic) "left" else "right", Color(0xFFF2FBFA), 16.dp)
             Spacer(Modifier.width(10.dp))
             Text(tr("PLAY"), color = Color(0xFFF2FBFA), fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
         }

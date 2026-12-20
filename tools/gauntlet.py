@@ -296,6 +296,30 @@ def return_to_menu():
     launch_app(wait=5.0)
 
 
+def back_to_arabic_menu():
+    """2.8: in Arabic the menu buttons are mirrored, so walk back by the translated labels
+    instead of fixed coordinates; the phone's Back key is the last resort."""
+    for _ in range(7):
+        nodes = dump_nodes()
+        if nodes is None:
+            break
+        if find_node(["الإعدادات"], nodes) and find_node(["العب", "ابدأ"], nodes):
+            return
+        moved = False
+        for label in ("رجوع", "القائمة", "إغلاق"):
+            t = find_node([label], nodes)
+            if t:
+                tap_xy(t["cx"], t["cy"], "arabic back '%s'" % label)
+                time.sleep(1.4)
+                moved = True
+                break
+        if not moved:
+            log("press system BACK (arabic)")
+            sh("input keyevent 4")
+            time.sleep(1.4)
+    log("arabic: back to menu loop ended")
+
+
 def find_crashes(logcat):
     lines = (logcat or "").splitlines()
     hits = []
@@ -529,13 +553,37 @@ def run():
         screenshot("gate_keys_arabic")
         tap_text(["إغلاق", "CLOSE"], timeout=4.0, fallback=px((W / U) / 2.0, 380.0))
         time.sleep(1.2)
-        tap_text(["ASHEN GATE", "العالم I"], timeout=6.0, fallback=px((W / U) / 2.0, 132.0))
+        tap_text(["ASHEN GATE", "العالم I", "البوابة الرمادية"], timeout=6.0, fallback=px((W / U) / 2.0, 132.0))
         time.sleep(2.5)
         screenshot("world_1_path_arabic")
         tx, ty = px((W / U) / 2.0, 96.0)
         tap_xy(tx, ty, "world 1 level 1 node arabic")
         time.sleep(2.0)
         screenshot("level1_preview_arabic")
+
+        # 2.8: close the preview, walk back to the menu and tour every menu screen in Arabic
+        tap_text(["إغلاق", "CLOSE"], timeout=4.0, fallback=None)
+        time.sleep(1.2)
+        back_to_arabic_menu()
+        screenshot("main_menu_arabic_again")
+        tour_ar = [
+            ("مركز المهام", "hub_arabic"),
+            ("المتجر", "shop_arabic"),
+            ("الحقيبة", "inventory_arabic"),
+            ("الأرقام القياسية", "records_arabic"),
+            ("القصة", "lore_arabic"),
+            ("الوحوش", "bestiary_arabic"),
+            ("الجوائز", "awards_arabic"),
+        ]
+        for label, slug in tour_ar:
+            back_to_arabic_menu()
+            if tap_text([label], timeout=6.0, fallback=None):
+                time.sleep(1.8)
+                screenshot("menu_" + slug)
+            else:
+                log("arabic tour: could not open %r" % (label,))
+        back_to_arabic_menu()
+        screenshot("main_menu_arabic_end")
     else:
         log("could not find the Arabic language button in Settings")
 

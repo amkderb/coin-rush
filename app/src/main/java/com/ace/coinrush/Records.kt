@@ -77,7 +77,7 @@ fun RecordsScreen(ctl: AppController) {
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        MapContent.stageLabel(spec) + "  " + spec.title,
+                        tr(MapContent.stageLabel(spec)) + "  " + tr(spec.title),
                         color = if (comp) Color(0xFF9FF7EA) else Color(0xFFE8F4F3), fontSize = 12.sp,
                         fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, maxLines = 1
                     )
