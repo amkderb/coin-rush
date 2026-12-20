@@ -236,7 +236,9 @@ class SaveData {
 
     fun attemptsOf(id: Int): Int = attempts[id] ?: 0
 
-    fun starsOf(id: Int): Int = MapContent.stars(attemptsOf(id))
+    // Stars come from clearing a stage on the first try; a stage that was only attempted
+    // has none (2.3 showed three stars for a single failed try on Records and the world path).
+    fun starsOf(id: Int): Int = if (id in completed) MapContent.stars(attemptsOf(id)) else 0
 
     fun worldCleared(w: Int): Boolean = (w * 10 + 10) in completed
 

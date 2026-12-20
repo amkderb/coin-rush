@@ -63,7 +63,12 @@ fun RecordsScreen(ctl: AppController) {
                     )
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("\u2605".repeat(save.starsOf(id)) + "\u2606".repeat(3 - save.starsOf(id)), color = Color(0xFFFFE08A), fontSize = 12.sp)
+                    val st = save.starsOf(id)
+                    if (comp) {
+                        Text("\u2605".repeat(st) + "\u2606".repeat(3 - st), color = Color(0xFFFFE08A), fontSize = 12.sp)
+                    } else {
+                        Text(tr("NOT CLEARED"), color = Color(0xFF8FA3A8), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    }
                     Text(tr("ATTEMPTS") + " " + att, color = Color(0xFF7E9296), fontSize = 9.sp)
                 }
             }

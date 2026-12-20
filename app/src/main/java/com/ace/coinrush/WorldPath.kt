@@ -108,7 +108,7 @@ fun WorldPathScreen(ctl: AppController, worldId: Int, enter: Float, onBack: () -
                 Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                NeonButton(tr("MAP"), Color(0xFF9FB2B6), onBack, fontSize = 11.sp)
+                NeonButton(tr("BACK"), Color(0xFF9FB2B6), onBack, fontSize = 11.sp)
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text(tr("WORLD ") + w.roman, color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
@@ -237,7 +237,7 @@ private fun PathScroll(
                         else -> drawStr(l.num.toString(), p.x, p.y + 7f * u, 17f * u, Color(0xFFF2FBFA), 1, true)
                     }
                     val attempts = save.attemptsOf(l.id)
-                    if (attempts > 0) {
+                    if (attempts > 0 && isDone) {
                         drawStarRow(p.x, p.y + r + 11f * u, 3.6f * u, save.starsOf(l.id), u)
                     }
                     if (l.kind == LevelKind.MINI || l.kind == LevelKind.BOSS) {

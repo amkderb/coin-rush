@@ -142,17 +142,16 @@ fun WorldMapScreen(ctl: AppController) {
         if (finalOpen && shown < 0) {
             FinalGateSheet(ctl, save, tState) { finalOpen = false }
         }
-        MapBackButton {
-            if (shown >= 0) {
-                scope.launch {
-                    zoom.animateTo(0f, tween(240, easing = FastOutSlowInEasing))
-                    shown = -1
-                    ctl.mapWorld = -1
+        // The world path screen has its own BACK button in its header row. Drawing this one too
+        // put it on top of the world title (Gauntlet caught it on 2.3), so it only shows on the
+        // world list.
+        if (shown < 0) {
+            MapBackButton {
+                if (finalOpen) {
+                    finalOpen = false
+                } else {
+                    ctl.go(Screen.MENU)
                 }
-            } else if (finalOpen) {
-                finalOpen = false
-            } else {
-                ctl.go(Screen.MENU)
             }
         }
     }
