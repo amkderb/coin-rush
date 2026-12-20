@@ -69,7 +69,7 @@ private fun secretPos(wPx: Float, u: Float): Offset =
     Offset(pathX(5.6f, wPx) + wPx * 0.155f, pathY(5.6f, u) + 40f * u)
 
 private fun fmtTime(v: Float?): String {
-    if (v == null) return "no time yet"
+    if (v == null) return "-"
     val secs = v.toInt()
     val ss = secs % 60
     return (secs / 60).toString() + ":" + (if (ss < 10) "0" else "") + ss
@@ -336,13 +336,15 @@ private fun NodePreview(ctl: AppController, save: SaveData, w: WorldSpec, spec: 
                         }
                         Spacer(Modifier.width(5.dp))
                     }
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(6.dp))
                     Text(
-                        when (spec.kind) {
-                            LevelKind.BOSS -> "world boss"
-                            LevelKind.MINI -> "mini boss"
-                            else -> "stage"
-                        },
+                        "·  " + tr(
+                            when (spec.kind) {
+                                LevelKind.BOSS -> "world boss"
+                                LevelKind.MINI -> "mini boss"
+                                else -> "stage"
+                            }
+                        ),
                         color = Color(0xFF9FB2B6), fontSize = 9.sp
                     )
                 }
@@ -357,7 +359,7 @@ private fun NodePreview(ctl: AppController, save: SaveData, w: WorldSpec, spec: 
                         Spacer(Modifier.width(2.dp))
                     }
                     Text(
-                        if (attempts == 0) "no tries yet" else "$attempts " + (if (attempts == 1) "try" else "tries"),
+                        if (attempts == 0) tr("no tries yet") else "$attempts " + tr(if (attempts == 1) "try" else "tries"),
                         color = Color(0xFF9FB2B6), fontSize = 10.sp
                     )
                 }

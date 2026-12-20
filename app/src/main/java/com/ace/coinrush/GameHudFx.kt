@@ -107,19 +107,22 @@ fun DrawScope.drawHudBig(e: GameEngine, cache: RenderCache) {
             drawStr(cache.titleText, hudW * 0.5f, 30f, 15f, c(e.world.accent), 1, false)
         }
 
-        // gate keys: clear key sprites, evenly spaced in the top-right corner
+        // 2.6: gate keys sit in their own slot frames under the quest star and pause buttons,
+        // so all five stay visible and never hide behind the buttons
+        val keyY = 74f
         var k = 0
         while (k < 5) {
             val has = e.ctl.save.hasKey(k)
-            val kx = hudW - 30f - k * 26f
-            pxKey(kx, 30f, 15f, if (has) Color(0xFFFFE08A) else Color(0xFF2A363A))
+            val kx = hudW - 30f - k * 28f
+            pxFrame(kx - 13f, keyY - 12f, 26f, 24f, if (has) Color(0xCCFFB84D) else Color(0x553A4A50), Color(0x990A1418), 1.5f)
+            pxKey(kx, keyY, 16f, if (has) Color(0xFFFFE08A) else Color(0xFF44565B))
             k++
         }
 
         // equipped relic badge, parked below the key row so the two never touch
         val eqRel = e.relic
         if (eqRel != null) {
-            drawRelicEmblem(eqRel.id, c(eqRel.color), hudW - 30f, 74f, 14f)
+            drawRelicEmblem(eqRel.id, c(eqRel.color), hudW - 30f, 112f, 14f)
         }
         if (e.relicProcT > 0f && e.relicProc.isNotEmpty()) {
             val a = (e.relicProcT / 1.5f).coerceIn(0f, 1f)

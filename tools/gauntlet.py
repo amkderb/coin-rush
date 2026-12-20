@@ -375,6 +375,13 @@ def run():
     time.sleep(2.5)
     screenshot("world_map")
 
+    # 1b) 2.6: tap the Gate Key slots, screenshot the Gate Keys panel, close it
+    tap_xy(*px(316.0, 26.0), label="gate key slots")
+    time.sleep(1.5)
+    screenshot("gate_keys")
+    tap_text(["CLOSE"], timeout=4.0, fallback=px((W / U) / 2.0, 380.0))
+    time.sleep(1.2)
+
     # 2) World I -> its path -> level 1 -> preview -> PLAY
     tap_text(["ASHEN GATE", "WORLD I"], timeout=6.0, fallback=px((W / U) / 2.0, 132.0))
     time.sleep(2.5)

@@ -13,6 +13,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -62,6 +63,7 @@ fun WorldMapScreen(ctl: AppController) {
     val zoom = remember { Animatable(if (ctl.mapWorld >= 0) 1f else 0f) }
     var toast by remember { mutableStateOf("") }
     var finalOpen by remember { mutableStateOf(false) }
+    var keysOpen by remember { mutableStateOf(false) }
 
     val trans = rememberInfiniteTransition(label = "map")
     val tState = trans.animateFloat(
@@ -84,7 +86,7 @@ fun WorldMapScreen(ctl: AppController) {
                 scaleY = 1f + 0.06f * zoom.value
             }
         ) {
-            MapHeader(save)
+            MapHeader(save, onKeys = { keysOpen = true })
             Column(
                 Modifier.weight(1f).fillMaxWidth().verticalScroll(ctl.mapScroll).padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -142,6 +144,9 @@ fun WorldMapScreen(ctl: AppController) {
         if (finalOpen && shown < 0) {
             FinalGateSheet(ctl, save, tState) { finalOpen = false }
         }
+        if (keysOpen) {
+            GateKeysSheet(save) { keysOpen = false }
+        }
         // The world path screen has its own BACK button in its header row. Drawing this one too
         // put it on top of the world title (Gauntlet caught it on 2.3), so it only shows on the
         // world list.
@@ -182,7 +187,7 @@ fun BoxScope.MapBackButton(onClick: () -> Unit) {
 }
 
 @Composable
-fun MapHeader(save: SaveData) {
+fun MapHeader(save: SaveData, onKeys: () -> Unit = {}) {
     Row(
         Modifier.fillMaxWidth().padding(start = 116.dp, end = 16.dp, top = 7.dp, bottom = 7.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -191,7 +196,7 @@ fun MapHeader(save: SaveData) {
             fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif
         )
         Spacer(Modifier.width(16.dp))
-        KeySlots(save)
+        KeySlots(save, onKeys)
         Spacer(Modifier.weight(1f))
         if (save.ngPlus) {
             Text(tr("NEW GAME+ ") + NgPlus.byId(save.ngDifficulty).label, color = Color(0xFFFF5C7A), fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -207,19 +212,22 @@ fun MapHeader(save: SaveData) {
 }
 
 @Composable
-fun KeySlots(save: SaveData) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+fun KeySlots(save: SaveData, onKeys: () -> Unit = {}) {
+    Row(
+        Modifier.clickable { onKeys() },
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         for (i in 0 until 5) {
             val has = (save.keysMask and (1 shl i)) != 0
             Box(
                 Modifier
-                    .size(26.dp)
-                    .clip(RoundedCornerShape(7.dp))
-                    .background(if (has) Color(0x2EFFB84D) else Color(0x220A1418))
-                    .border(1.dp, if (has) Color(0xFFFFB84D) else Color(0x33405A60), RoundedCornerShape(7.dp)),
+                    .size(30.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(if (has) Color(0x33FFB84D) else Color(0x330A1418))
+                    .border(1.4.dp, if (has) Color(0xFFFFB84D) else Color(0x55405A60), RoundedCornerShape(8.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                Glyph("key", if (has) Color(0xFFFFB84D) else Color(0xFF44565B), 16.dp)
+                Glyph("key", if (has) Color(0xFFFFB84D) else Color(0xFF4E6469), 20.dp)
             }
             Spacer(Modifier.width(4.dp))
         }
@@ -227,6 +235,66 @@ fun KeySlots(save: SaveData) {
         Text(tr("KEYS ") + save.keyCount() + "/5",
             color = Color(0xFFFFB84D), fontSize = 10.sp, fontWeight = FontWeight.Bold
         )
+    }
+}
+
+// 2.6: the world-map key row tells you which world boss holds each key and which one is next.
+@Composable
+fun GateKeysSheet(save: SaveData, onClose: () -> Unit) {
+    val isrc = remember { MutableInteractionSource() }
+    val nextW = Content.worlds.firstOrNull { !save.hasKey(it.id) }
+    Box(
+        Modifier.fillMaxSize().background(Color(0xC7030709))
+            .clickable(interactionSource = isrc, indication = null) { onClose() },
+        contentAlignment = Alignment.Center
+    ) {
+        Panel(Modifier.width(560.dp)) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(tr("THE FIVE GATE KEYS"), color = Color(0xFFFFB84D), fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+                Spacer(Modifier.height(3.dp))
+                Text(tr("Each world boss holds one Gate Key. All five open the Final Gate."), color = Color(0xFFCFE0E4), fontSize = 10.sp)
+                Spacer(Modifier.height(8.dp))
+                for (w in Content.worlds) {
+                    val has = save.hasKey(w.id)
+                    val rowCol = if (has) Color(0xFFFFB84D) else Color(0x55405A60)
+                    Row(
+                        Modifier.fillMaxWidth().padding(bottom = 5.dp)
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(if (has) Color(0x22FFB84D) else Color(0xAA0A1418))
+                            .border(1.dp, rowCol, RoundedCornerShape(9.dp))
+                            .padding(horizontal = 9.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            Modifier.size(30.dp).clip(RoundedCornerShape(8.dp))
+                                .background(if (has) Color(0x2EFFB84D) else Color(0x220A1418))
+                                .border(1.dp, rowCol, RoundedCornerShape(8.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Glyph("key", if (has) Color(0xFFFFB84D) else Color(0xFF44565B), 20.dp)
+                        }
+                        Spacer(Modifier.width(9.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(tr("KEY ") + w.roman + "  ·  " + w.name, color = if (has) Color(0xFFFFE08A) else Color(0xFFCFE0E4), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(MapContent.worldBossKind(w.id).title() + " " + tr("holds it"), color = Color(0xFF9FB2B6), fontSize = 9.sp)
+                        }
+                        Text(
+                            if (has) tr("HELD") else tr("LOCKED"),
+                            color = if (has) Color(0xFFFFB84D) else Color(0xFF8FA3A8),
+                            fontSize = 10.sp, fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    if (nextW != null) tr("Next key: ") + "Key " + nextW.roman + " - " + MapContent.worldBossKind(nextW.id).title() + " (" + nextW.name + ")"
+                    else tr("All five keys held - the Final Gate is open."),
+                    color = Color(0xFFFFE08A), fontSize = 10.sp, fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(10.dp))
+                NeonButton(tr("CLOSE"), Color(0xFF35E0C8), onClose, fontSize = 12.sp)
+            }
+        }
     }
 }
 
@@ -372,19 +440,19 @@ fun FinalGateCard(ctl: AppController, save: SaveData, tState: State<Float>, onTa
         }
         Column(Modifier.align(Alignment.TopStart).padding(14.dp)) {
             Text(
-                if (save.finalCleared) "THE FINAL GATE - CLEARED" else "THE FINAL LEVEL",
+                if (save.finalCleared) tr("THE FINAL GATE - CLEARED") else tr("THE FINAL LEVEL"),
                 color = if (ready) gold else Color(0xFF9FB2B6),
                 fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif
             )
             Text(
-                if (ready) "five bosses, then VESPER, then the first hunter" else "$keys of 5 gate keys held",
+                if (ready) tr("five bosses, then VESPER, then the first hunter") else "$keys " + tr("of 5 gate keys held"),
                 color = Color(0xFFCFE0E4), fontSize = 10.sp
             )
             Text(
                 when {
-                    save.finalCleared -> "the story is done - endless trial unlocked"
-                    ready -> "tap to enter - bring every blade"
-                    else -> "one key from each world boss opens it"
+                    save.finalCleared -> tr("the story is done - endless trial unlocked")
+                    ready -> tr("tap to enter - bring every blade")
+                    else -> tr("one key from each world boss opens it")
                 },
                 color = if (ready) Color(0xFFFFE08A) else Color(0xFF6F8388), fontSize = 10.sp, maxLines = 2
             )
@@ -455,7 +523,7 @@ fun FinalGateSheet(ctl: AppController, save: SaveData, tState: State<Float>, onC
                 modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
             ) {
                 Text(
-                    if (save.finalCleared) "THE FINAL GATE - CLEARED" else "THE FINAL GATE",
+                    if (save.finalCleared) tr("THE FINAL GATE - CLEARED") else tr("THE FINAL GATE"),
                     color = if (ready) gold else Color(0xFF9FB2B6),
                     fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif
                 )
@@ -476,7 +544,7 @@ fun FinalGateSheet(ctl: AppController, save: SaveData, tState: State<Float>, onC
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("$keys of 5 gate keys held", color = Color(0xFFFFE08A), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text("$keys " + tr("of 5 gate keys held"), color = Color(0xFFFFE08A), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 Text(tr("Five world bosses, then VESPER the traitor, then the First Hunter who wore all five crowns."),
                     color = Color(0xFFCFE0E4), fontSize = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -484,9 +552,9 @@ fun FinalGateSheet(ctl: AppController, save: SaveData, tState: State<Float>, onC
                 Spacer(Modifier.height(4.dp))
                 Text(
                     when {
-                        save.finalCleared -> "The story is done. The Endless Trial waits on the map."
-                        ready -> "All five keys answer. Every blade you kept goes in with you."
-                        else -> "One key from each world boss opens this gate."
+                        save.finalCleared -> tr("The story is done. The Endless Trial waits on the map.")
+                        ready -> tr("All five keys answer. Every blade you kept goes in with you.")
+                        else -> tr("One key from each world boss opens this gate.")
                     },
                     color = if (ready) Color(0xFFFFE08A) else Color(0xFF6F8388), fontSize = 11.sp
                 )

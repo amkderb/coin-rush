@@ -1,4 +1,4 @@
-# Coin Rush - 2.5
+# Coin Rush - 2.6
 
 A Solo Leveling-inspired 2D side-scrolling action game for Android. Kotlin + Jetpack Compose, every pixel drawn in Compose Canvas (no images, no game engine).
 
@@ -15,6 +15,12 @@ Built by GitHub Actions on every push to main. The APK lands on the `latest` rel
 - Animated Canvas cutscenes: world intros, boss intros, key pickups, betrayal, final gate, ending.
 - Mythic trial: every 5 logins, and up to 6 launches a day count, so it arrives faster.
 - Save keeps every old key and adds worlds cleared, keys, swords, betrayal, final and endless state.
+
+## What 2.6 adds
+- The five Gate Key slots on the world map redrawn as proper horizontal keys (they used to read as tiny "9." marks), larger and with a held/empty frame; tapping the key row opens a Gate Keys panel listing each world, its boss, which keys you hold and which key is next.
+- In-game gate keys moved into slot frames under the quest-star and pause buttons so all five stay visible instead of hiding behind them; the relic badge moved below the key row.
+- Stage preview wording fixed ("Best time -", "Enemies [icons] · stage") and the missing Arabic entries for preview, key panel and final gate filled in, with the final gate card and sheet now translated too.
+- Gauntlet now opens and closes the Gate Keys panel on the world map.
 
 ## What 2.4 and 2.5 add
 - 2.4: daily briefing card before the daily stage, overall totals on Records, secret trials listed, NOT CLEARED rows, enemy art in the Bestiary, in-app art credits and a REPLAY TUTORIAL button.

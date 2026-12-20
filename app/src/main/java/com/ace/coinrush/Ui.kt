@@ -147,7 +147,11 @@ fun Glyph(glyph: String, color: Color, size: Dp) {
                 blk(4, 2, 4, 2); blk(2, 4, 2, 3); blk(8, 4, 2, 3); blk(2, 7, 8, 5); blk(5, 9, 2, 2)
             }
             "key" -> {
-                blk(2, 3, 4, 2); blk(1, 4, 2, 3); blk(5, 4, 2, 3); blk(2, 6, 4, 2); blk(5, 6, 2, 5); blk(8, 7, 2, 2)
+                // 2.6: a clear horizontal key - round bow on the left, shaft to the right, two teeth down.
+                // (The old vertical key read as a "9." at slot size.)
+                blk(1, 3, 5, 1); blk(1, 7, 5, 1); blk(1, 4, 1, 3); blk(5, 4, 1, 3)
+                blk(6, 4, 6, 2)
+                blk(8, 6, 1, 2); blk(10, 6, 1, 2)
             }
             "heart" -> {
                 blk(3, 2, 2, 2); blk(7, 2, 2, 2); blk(2, 4, 8, 2); blk(3, 6, 6, 2); blk(5, 8, 2, 2)
