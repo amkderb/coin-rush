@@ -345,11 +345,11 @@ fun WorldBanner(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TinyBar(done / 10f, accent)
                     Spacer(Modifier.width(6.dp))
-                    Text("$done/10 " + tr("levels"), color = Color(0xFFCFE0E4), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("levels") + " " + ltr("$done/10"), color = Color(0xFFCFE0E4), fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.width(12.dp))
                     TinyBar(trials / 5f, Color(0xFFFFB84D))
                     Spacer(Modifier.width(6.dp))
-                    Text("$trials/5 " + tr("trials"), color = Color(0xFFFFE08A), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("trials") + " " + ltr("$trials/5"), color = Color(0xFFFFE08A), fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 }
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -445,7 +445,7 @@ fun FinalGateCard(ctl: AppController, save: SaveData, tState: State<Float>, onTa
                 fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif
             )
             Text(
-                if (ready) tr("five bosses, then VESPER, then the first hunter") else "$keys " + tr("of 5 gate keys held"),
+                if (ready) tr("five bosses, then VESPER, then the first hunter") else tr("gate keys held ") + ltr("$keys/5"),
                 color = Color(0xFFCFE0E4), fontSize = 10.sp
             )
             Text(
@@ -544,7 +544,7 @@ fun FinalGateSheet(ctl: AppController, save: SaveData, tState: State<Float>, onC
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("$keys " + tr("of 5 gate keys held"), color = Color(0xFFFFE08A), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(tr("gate keys held ") + ltr("$keys/5"), color = Color(0xFFFFE08A), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 Text(tr("Five world bosses, then VESPER the traitor, then the First Hunter who wore all five crowns."),
                     color = Color(0xFFCFE0E4), fontSize = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center

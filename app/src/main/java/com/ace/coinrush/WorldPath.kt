@@ -119,8 +119,8 @@ fun WorldPathScreen(ctl: AppController, worldId: Int, enter: Float, onBack: () -
                 }
                 Spacer(Modifier.weight(1f))
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("$done/10 " + tr("levels") + " · $trials/5 " + tr("trials"), color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Text(tr("keys ") + Integer.bitCount(save.keysMask and 0x1F) + "/5 · " + tr("coins ") + save.coins,
+                    Text(tr("levels") + " " + ltr("$done/10") + " · " + tr("trials") + " " + ltr("$trials/5"), color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("keys ") + ltr(Integer.bitCount(save.keysMask and 0x1F).toString() + "/5") + " · " + tr("coins ") + ltr(save.coins.toString()),
                         color = Color(0xFF9FB2B6), fontSize = 10.sp
                     )
                 }

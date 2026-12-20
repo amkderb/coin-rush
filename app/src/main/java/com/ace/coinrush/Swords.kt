@@ -96,7 +96,7 @@ object Swords {
     private fun ltr(s: String): String = "\u2066" + s + "\u2069"
 
     fun effectLine(trackId: String, tier: Int, hero: CharSpec): String = when (trackId) {
-        "edge" -> tr("Sword damage x") + ltr(fmt2(Content.EDGE_MUL[tier]) + " (+" + ((Content.EDGE_MUL[tier] - 1f) * 100f).toInt() + "%)")
+        "edge" -> tr("Sword damage ") + ltr("x" + fmt2(Content.EDGE_MUL[tier]) + " (+" + ((Content.EDGE_MUL[tier] - 1f) * 100f).toInt() + "%)")
         "draw" -> tr("Swing cooldown ") + ltr(fmt2(hero.atkCd * Content.DRAW_CD[tier]) + "s (-" + ((1f - Content.DRAW_CD[tier]) * 100f).toInt() + "%)")
         "reach" -> tr("Sword reach +") + ltr(((Content.REACH_MUL[tier] - 1f) * 100f).toInt().toString() + "%")
         "crit" -> tr("Critical chance +") + ltr((4 * tier).toString() + "%")

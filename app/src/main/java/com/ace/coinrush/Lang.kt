@@ -15,14 +15,43 @@ object Lang {
     }
 }
 
+fun ltr(s: String): String = "\u2066" + s + "\u2069"
+
+// 2.10: every number group (signs, %, x, fractions) gets its own left-to-right isolate,
+// so Arabic shows "+20%" and "x1.00" the right way round. Anything already inside an
+// isolate (built with ltr()) is left untouched.
+private val RX_NUM = Regex("[+\\-±]?[x×]?\\s?\\d[\\d.,]*(?:\\s?[/:]\\s?\\d[\\d.,]*)*(?:\\s?%)?")
+private fun arFixNums(s: String): String {
+    if (s.indexOfAny(charArrayOf('0','1','2','3','4','5','6','7','8','9')) < 0) return s
+    val sb = StringBuilder()
+    var i = 0
+    var iso = 0
+    while (i < s.length) {
+        val ch = s[i]
+        if (ch == '\u2066') { iso++; sb.append(ch); i++; continue }
+        if (ch == '\u2069') { if (iso > 0) iso--; sb.append(ch); i++; continue }
+        if (iso == 0) {
+            val m = RX_NUM.find(s, i)
+            if (m != null && m.range.first == i && m.value.isNotEmpty()) {
+                sb.append('\u2066').append(m.value).append('\u2069')
+                i = m.range.last + 1
+                continue
+            }
+        }
+        sb.append(ch)
+        i++
+    }
+    return sb.toString()
+}
+
 fun tr(s: String): String {
     if (!Lang.arabic) return s
-    val hit = AR[s]
-    if (hit != null) return hit
     if (s.isEmpty()) return s
+    val hit = AR[s]
+    if (hit != null) return arFixNums(hit)
     // 2.9: composed sentences (quests, VESPER lines, sigils) built from names AR already knows.
     val dyn = arDynamic(s)
-    if (dyn != null) return dyn
+    if (dyn != null) return arFixNums(dyn)
     // 2.8: wrap an untranslated English label in a left-to-right isolate so it cannot be
     // reordered by the Arabic right-to-left layout (punctuation, names, counts).
     return "\u2066" + s + "\u2069"
@@ -46,6 +75,20 @@ private val RX_TAKE_KEY = Regex("^Every open trial is done\\. Take Gate Key ([IV
 private val RX_ENTER_LEVEL = Regex("^Enter: World ([IV]+) - Level (\\d+) - (.+)$")
 private val RX_SIGIL = Regex("^Sigil of (.+)$")
 private val RX_PROGRESS_SLAIN = Regex("^Progress: (\\d+) / (\\d+) slain$")
+// 2.10: story cutscene lines, boss keeper lines, rewards, toasts and remap keys.
+private val RX_KEEP_KEY = Regex("^The (.+) keeps its key in the hands of (.+)\\.$")
+private val RX_OLD_GUARD = Regex("^Something old guards (.+)\\. It hits harder than it speaks\\.$")
+private val RX_WEAK_IMMUNE = Regex("^WEAK: (.+)   IMMUNE: (.+)$")
+private val RX_WORLD_TAG = Regex("^World ([IV]+)\\. (.+)\\.$")
+private val RX_NG_INTRO = Regex("^New Game\\+ (.+): the gate kept one more secret\\.$")
+private val RX_KEY_DIGIT = Regex("^KEY (\\d+)$")
+private val RX_REWARD_RELIC = Regex("^(\\d+) coins, \\+(\\d+) HP, \\+(\\d+)% DMG, (.+) relic$")
+private val RX_REWARD_A = Regex("^(\\d+) coins, \\+(\\d+) HP, \\+(\\d+)% DMG, a relic$")
+private val RX_REWARD_COINS = Regex("^(\\d+) coins$")
+private val RX_CLAIM_HUB = Regex("^(.+) - claim it in the Hub$")
+private val RX_DAILY_TOAST = Regex("^DAILY CLEARED  \\+(\\d+) COINS  ·  STREAK (\\d+)$")
+private val RX_WEEKLY_TOAST = Regex("^WEEKLY HUNT CLEARED  \\+(\\d+) COINS$")
+private val RX_SLOT_SUMMARY = Regex("^(\\d+)c  (\\d+) stages(  NG\\+)?$")
 
 private fun arDynamic(s: String): String? {
     RX_RARITY_TITLE.matchEntire(s)?.let {
@@ -69,6 +112,40 @@ private fun arDynamic(s: String): String? {
     }
     RX_SIGIL.matchEntire(s)?.let { return "ختم " + arName(it.groupValues[1]) }
     RX_PROGRESS_SLAIN.matchEntire(s)?.let { return "التقدم: " + it.groupValues[1] + " / " + it.groupValues[2] + " قتيل" }
+    RX_KEEP_KEY.matchEntire(s)?.let {
+        return "تحفظ " + arName(it.groupValues[1]) + " مفتاحها بين يدي " + arName(it.groupValues[2]) + "."
+    }
+    RX_OLD_GUARD.matchEntire(s)?.let {
+        return "شيء قديم يحرس " + arName(it.groupValues[1]) + ". يضرب أقسى مما يتكلم."
+    }
+    RX_WEAK_IMMUNE.matchEntire(s)?.let {
+        return "ضعيف: " + arName(it.groupValues[1]) + "   محصن: " + arName(it.groupValues[2])
+    }
+    RX_WORLD_TAG.matchEntire(s)?.let {
+        return "العالم " + it.groupValues[1] + ". " + arName(it.groupValues[2]) + "."
+    }
+    RX_NG_INTRO.matchEntire(s)?.let {
+        return "اللعب الجديد بلس " + arName(it.groupValues[1]) + ": احتفظت البوابة بسر آخر."
+    }
+    RX_KEY_DIGIT.matchEntire(s)?.let { return "مفتاح " + it.groupValues[1] }
+    RX_REWARD_RELIC.matchEntire(s)?.let {
+        return it.groupValues[1] + " عملة، +" + it.groupValues[2] + " صحة، +" + it.groupValues[3] + "% ضرر، ختم " + arName(it.groupValues[4])
+    }
+    RX_REWARD_A.matchEntire(s)?.let {
+        return it.groupValues[1] + " عملة، +" + it.groupValues[2] + " صحة، +" + it.groupValues[3] + "% ضرر، ختم"
+    }
+    RX_CLAIM_HUB.matchEntire(s)?.let {
+        val inner = arDynamic(it.groupValues[1]) ?: arName(it.groupValues[1])
+        return inner + " - استلمها في مركز المهام"
+    }
+    RX_REWARD_COINS.matchEntire(s)?.let { return it.groupValues[1] + " عملة" }
+    RX_DAILY_TOAST.matchEntire(s)?.let {
+        return "أُكمل التحدي اليومي  +" + it.groupValues[1] + " عملة  ·  سلسلة " + it.groupValues[2]
+    }
+    RX_WEEKLY_TOAST.matchEntire(s)?.let { return "اكتمل صيد الأسبوع  +" + it.groupValues[1] + " عملة" }
+    RX_SLOT_SUMMARY.matchEntire(s)?.let {
+        return it.groupValues[1] + " عملة  " + it.groupValues[2] + " مراحل" + (if (it.groupValues[3].isNotEmpty()) "  NG+" else "")
+    }
     return null
 }
 
@@ -799,4 +876,73 @@ private val AR: Map<String, String> = mapOf(
     "The traitor. Weak to LIGHTNING; teleports, charges and slams. Punish his pauses." to "الخائن. ضعيف ضد البرق؛ ينتقل آنياً ويندفع ويضرب. عاقب توقفه.",
     "The First Hunter. No element answers him; learn the pattern and take the exposed core." to "الصياد الأول. لا عنصر يطيعه؛ احفظ النمط واستهدف القلب المكشوف.",
     "Study its pattern; every enemy leaves an opening." to "ادرس نمطه؛ كل عدو يترك ثغرة.",
+    // 2.10: remap labels and keys, hero stat bars, cutscene and story titles, rewards and toasts
+    "HP" to "الصحة",
+    "ATK" to "سرعة الهجوم",
+    "JMP" to "القفز",
+    "MOVE LEFT" to "الحركة يساراً",
+    "MOVE RIGHT" to "الحركة يميناً",
+    "SPRINT" to "الاندفاع",
+    "PAUSE" to "إيقاف مؤقت",
+    "D-PAD LEFT" to "اتجاه يسار",
+    "D-PAD RIGHT" to "اتجاه يمين",
+    "SPACE" to "مسافة",
+    "A KEY" to "مفتاح A",
+    "D KEY" to "مفتاح D",
+    "ENTER" to "إدخال",
+    "ESC" to "خروج",
+    "gate keys held " to "مفاتيح البوابات المحمولة ",
+    " DMG" to " ضرر",
+    "Sword damage " to "ضرر السيف ",
+    "THE SYSTEM" to "النظام",
+    "TAP TO CONTINUE" to "المس للمتابعة",
+    "TAP TO BEGIN" to "المس للبدء",
+    "BETRAYAL" to "الخيانة",
+    "THE END" to "النهاية",
+    "A blade answers your call" to "سيف يلبي نداءك",
+    "Guardian of Gate Key " to "حارس مفتاح البوابة ",
+    " IS OPEN" to " مفتوحة",
+    "Five worlds. Five keys. One hunt." to "خمسة عوالم. خمسة مفاتيح. صيد واحد.",
+    "Five kings. One traitor. One hunter. Then nothing." to "خمسة ملوك. خائن واحد. صياد واحد. ثم لا شيء.",
+    "The Emissary serves only the System." to "المبعوث يخدم النظام وحده.",
+    "Endless Trial unlocked. Every blade kept, if you kept them." to "فُتحت التجربة اللانهائية. كل سيف أبقيته، إن أبقيته.",
+    "WORLD BOSS" to "زعيم العالم",
+    "MINI BOSS" to "زعيم صغير",
+    "Coming Soon" to "قريباً",
+    // Story cutscene lines
+    "The Endless Trial begins again. Nothing here is kept but the record." to "تبدأ التجربة اللانهائية من جديد. لا يُحفظ هنا شيء سوى الرقم القياسي.",
+    "So you came. The first hunter always does." to "إذن جئت. الصياد الأول يفعل ذلك دائماً.",
+    "Five keys, five dead kings, and me at the end of them." to "خمسة مفاتيح، خمسة ملوك موتى، وأنا في نهايتهم.",
+    "All five worlds answer to one blade. End it, hunter." to "العوالم الخمسة كلها تستجيب لسيف واحد. أنهِ الأمر أيها الصياد.",
+    "You broke the First Hunter once. What waits now is what he was running from - his TRUE FORM." to "كسرت الصياد الأول مرة. ما ينتظرك الآن هو ما كان يهرب منه - هيئته الحقيقية.",
+    "The Endless Trial begins again." to "تبدأ التجربة اللانهائية من جديد.",
+    "Awaken, hunter. The System has chosen you." to "استيقظ أيها الصياد. لقد اختارك النظام.",
+    "Beyond this gate lies the Ashen Gate, your first trial." to "خلف هذه البوابة تقع البوابة الرمادية، تجربتك الأولى.",
+    "Five worlds. Five keys. Take the first from the Colossus." to "خمسة عوالم. خمسة مفاتيح. خذ الأول من العملاق.",
+    "Break it and the key is yours. Fail and stay here." to "اكسره فيصبح المفتاح لك. افشل فتبقى هنا.",
+    "A legendary trial waits past this hall. Slay its foes in one run." to "تجربة أسطورية تنتظر خلف هذه القاعة. اقتل أعداءها في جولة واحدة.",
+    "Again, hunter? The gate remembers. This time it bites back - but you carry every blade you forged." to "من جديد أيها الصياد؟ البوابة تتذكر. هذه المرة تعض من جديد - لكنك تحمل كل سيف صنعته.",
+    "The roots drank once already. On the second pass they know your step." to "الجذور شربت مرة من قبل. في المرور الثاني تعرف خطوك.",
+    "The Crags burned you once. In NG+ they have had time to think about it." to "أحرقتك الصخور مرة. في اللعب الجديد+ كان لديها وقت للتفكير.",
+    "The cold kept your name. It kept the door too - and the door is narrower now." to "البرد حفظ اسمك. حفظ الباب أيضاً - والباب أضيق الآن.",
+    "The Citadel rebuilt itself around you. VESPER is gone; what remains is worse." to "أعادت القلعة بناء نفسها حولك. اختفى فيسبير؛ وما بقي أسوأ.",
+    // Boss keepers
+    "the Gate Warden" to "حارس البوابة",
+    "Twin Fang" to "النابان التوأمان",
+    "the Gate Colossus" to "عملاق البوابة",
+    "the Root Warden" to "حارس الجذور",
+    "the Marsh Hydra" to "أفعى المستنقع",
+    "the Drowned Overlord" to "السيد الغريق",
+    "the Ember Golem" to "غول الجمر",
+    "the Twin Blades of Ash" to "نصلا الرماد",
+    "the Magma Tyrant" to "طاغية الصهارة",
+    "the Glacial Sentinel" to "حارس الجليد",
+    "the Frozen Twin" to "التوأم المتجمد",
+    "the Winter Sovereign" to "سيد الشتاء",
+    "the Shadow Champion" to "بطل الظلال",
+    "the Citadel Keeper" to "حارس القلعة",
+    "the Shadow Warlord" to "أمير حرب الظلال",
+    "its guardian" to "حارسه",
+    // Art credits (names kept as they are, the lines around them in Arabic)
+    "Hero knight sprites: Knight of Finlandia / Knight in Templar Colors and Orc sprite sheet by Master484 (CC-BY 3.0).\nEnemy sprites: Redshrike, Emcee Flesher, Ansimuz, Calciumtrice, surt, Balmer, Puffolotti, Sparky (OpenGameArt, CC-BY 3.0).\nSunken Forest background kit by ArtByte (CC-BY).\nFree Ice Forest pack by LudicArts (CC-BY).\nKenney 1-bit Platformer Pack (CC0).\nMusic and sound: synthesised in the app with Kotlin and Jetpack Compose." to "رسوم الأبطال: Knight of Finlandia / Knight in Templar Colors وورقة Orc sprite sheet بقلم Master484 (CC-BY 3.0).\nرسوم الأعداء: Redshrike، Emcee Flesher، Ansimuz، Calciumtrice، surt، Balmer، Puffolotti، Sparky (OpenGameArt، CC-BY 3.0).\nخلفيات Sunken Forest من ArtByte (CC-BY).\nحزمة Free Ice Forest من LudicArts (CC-BY).\nحزمة Kenney 1-bit Platformer Pack (CC0).\nالموسيقى والأصوات: مُصنَّعة داخل التطبيق بـ Kotlin وJetpack Compose.",
 )

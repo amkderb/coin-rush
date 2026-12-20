@@ -89,7 +89,7 @@ fun DrawScope.sceneWorldIntro(t: Float, viewW: Float, world: Int) {
         drawLine(Color(0xFFFFFFFF).copy(alpha = 0.85f * sin(slash * PI).toFloat()), Offset(lx - 160f, 60f), Offset(lx + 160f, 460f), strokeWidth = 22f, cap = StrokeCap.Round)
     }
     val titleIn = sep(sseg(t, 8.0f, 9.4f))
-    if (titleIn > 0f) {
+    if (titleIn > 0f && !Lang.arabic) {
         drawRect(Color(0xE605090B).copy(alpha = 0.7f * titleIn), topLeft = Offset(0f, 186f), size = Size(viewW, 150f))
         val pulse = 0.75f + 0.25f * sin(t * 3f)
         drawStr("WORLD " + w.roman, cx, 258f, 62f, accent.copy(alpha = titleIn * pulse), 1, true)
@@ -151,7 +151,7 @@ fun DrawScope.sceneBossIntroFor(t: Float, viewW: Float, world: Int) {
     }
     if (t > 3.2f && t < 3.5f) drawRect(Color.White.copy(alpha = 0.5f * (1f - sseg(t, 3.2f, 3.5f))), size = Size(viewW, VIEW_H))
     val titleIn = sep(sseg(t, 4.4f, 5.6f))
-    if (titleIn > 0f) {
+    if (titleIn > 0f && !Lang.arabic) {
         drawRect(Color(0xCC030A0C).copy(alpha = 0.72f * titleIn), topLeft = Offset(0f, 196f), size = Size(viewW, 130f))
         drawStr(boss.title(), cx, 258f, 42f, c(boss.eye).copy(alpha = titleIn), 1, true)
         drawStr("Guardian of Gate Key " + w.roman, cx, 294f, 18f, Color(0xFFF2FBFA).copy(alpha = titleIn), 1, false)
@@ -198,7 +198,7 @@ fun DrawScope.sceneKeyFor(t: Float, viewW: Float, world: Int) {
         drawRect(Color.White.copy(alpha = 0.3f * (1f - burst)), size = Size(viewW, VIEW_H))
     }
     val titleIn = sep(sseg(t, 2.8f, 4.0f))
-    if (titleIn > 0f) {
+    if (titleIn > 0f && !Lang.arabic) {
         drawStr("GATE KEY " + w.roman, cx, 448f, 44f, gold.copy(alpha = titleIn), 1, true)
         drawStr(w.name.uppercase() + " IS OPEN", cx, 480f, 16f, accent.copy(alpha = titleIn), 1, false)
     }
@@ -255,7 +255,7 @@ fun DrawScope.sceneBetrayal(t: Float, viewW: Float) {
     val flash = sseg(t, 5.8f, 6.2f)
     if (flash > 0f && flash < 1f) drawRect(Color(0xFFFFE6EA).copy(alpha = 0.5f * (1f - flash)), size = Size(viewW, VIEW_H))
     val titleIn = sep(sseg(t, 6.4f, 7.6f))
-    if (titleIn > 0f) {
+    if (titleIn > 0f && !Lang.arabic) {
         drawRect(Color(0xCC0A0406).copy(alpha = 0.72f * titleIn), topLeft = Offset(0f, 190f), size = Size(viewW, 150f))
         drawStr("BETRAYAL", cx, 264f, 60f, Color(0xFFFF4D5E).copy(alpha = titleIn), 1, true)
         drawStr("The Emissary serves only the System.", cx, 304f, 18f, Color(0xFFE8F4F3).copy(alpha = titleIn), 1, false)
@@ -310,7 +310,7 @@ fun DrawScope.sceneFinalIntro(t: Float, viewW: Float) {
         drawCircle(Color(0xFFFF4D5E).copy(alpha = fig), radius = 4f, center = Offset(cx + 8f, fy - fh + 22f))
     }
     val titleIn = sep(sseg(t, 6.4f, 7.8f))
-    if (titleIn > 0f) {
+    if (titleIn > 0f && !Lang.arabic) {
         drawRect(Color(0xE6030406).copy(alpha = 0.75f * titleIn), topLeft = Offset(0f, 40f), size = Size(viewW, 92f))
         drawStr("THE FINAL GATE", cx, 88f, 40f, Color(0xFFFFE08A).copy(alpha = titleIn), 1, true)
         drawStr("Five kings. One traitor. One hunter. Then nothing.", cx, 118f, 14f, Color(0xFFCFE0E4).copy(alpha = titleIn), 1, false)
@@ -363,14 +363,14 @@ fun DrawScope.sceneEnding(t: Float, viewW: Float) {
         )
     }
     val titleIn = sep(sseg(t, 6.0f, 8.0f))
-    if (titleIn > 0f) {
+    if (titleIn > 0f && !Lang.arabic) {
         drawRect(Color(0xCC02060A).copy(alpha = 0.8f * titleIn), topLeft = Offset(0f, 170f), size = Size(viewW, 170f))
         drawStr("COIN RUSH", cx, 236f, 54f, Color(0xFFF2FBFA).copy(alpha = titleIn), 1, true)
         drawStr("Five worlds. Five keys. One hunt.", cx, 276f, 18f, Color(0xFF9FF7EA).copy(alpha = titleIn), 1, false)
         drawStr("THE END", cx, 312f, 22f, Color(0xFFFFE08A).copy(alpha = titleIn), 1, true)
     }
     val thanks = sep(sseg(t, 10.0f, 12.5f))
-    if (thanks > 0f) {
+    if (thanks > 0f && !Lang.arabic) {
         drawStr("Endless Trial unlocked. Every blade kept, if you kept them.", cx, 470f, 15f, Color(0xFFCFE0E4).copy(alpha = thanks), 1, false)
     }
 }

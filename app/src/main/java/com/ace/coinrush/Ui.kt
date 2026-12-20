@@ -240,7 +240,8 @@ fun StatBar(label: String, value: Float, color: Color, modifier: Modifier = Modi
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
             label, color = Color(0xFF9FB2B6), fontSize = 9.sp, fontWeight = FontWeight.Bold,
-            maxLines = 1, softWrap = false, fontFamily = FontFamily.Monospace, modifier = Modifier.width(34.dp)
+            maxLines = 1, softWrap = false, fontFamily = FontFamily.Monospace,
+            modifier = Modifier.width(if (Lang.arabic) 52.dp else 34.dp)
         )
         Canvas(Modifier.weight(1f).height(9.dp)) {
             drawRect(Color(0xFF1B2A2E), Offset.Zero, size)

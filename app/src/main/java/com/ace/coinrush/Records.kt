@@ -84,7 +84,7 @@ fun RecordsScreen(ctl: AppController) {
                     Text(
                         tr("BEST TIME") + " " + (if (time != null && time > 0f) fmtTimeStr(time.toInt()) else "-") +
                             "   " + tr("BEST SCORE") + " " + score +
-                            "   " + tr("BEST COMBO") + " x" + combo,
+                            "   " + tr("BEST COMBO") + " " + ltr("x" + combo),
                         color = Color(0xFFFFE08A), fontSize = 10.sp, fontWeight = FontWeight.Bold
                     )
                 }
@@ -115,7 +115,7 @@ fun RecordsScreen(ctl: AppController) {
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(p[0], color = Color(0xFFCFE0E4), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                Text(tr("SCORE") + " " + p[1] + "   " + tr("TIME") + " " + fmtTimeStr(p[2].toIntOrNull() ?: 0) + "   " + tr("COMBO") + " x" + p[3], color = Color(0xFFFFE08A), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text(tr("SCORE") + " " + ltr(p[1]) + "   " + tr("TIME") + " " + ltr(fmtTimeStr(p[2].toIntOrNull() ?: 0)) + "   " + tr("COMBO") + " " + ltr("x" + p[3]), color = Color(0xFFFFE08A), fontSize = 10.sp, fontWeight = FontWeight.Bold)
             }
         }
     }

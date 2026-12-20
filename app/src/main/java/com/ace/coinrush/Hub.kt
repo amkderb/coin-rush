@@ -443,16 +443,16 @@ fun QuestCard(q: Quest, label: String, progress: Int, extra: String, action: @Co
             Spacer(Modifier.height(3.dp))
             Text(
                 if (q.clearTarget) (if (progress >= 1) tr("Progress: 1 / 1 complete") else tr("Progress: 0 / 1 - clear the stage"))
-                else tr("Progress: ") + progress.coerceAtMost(target) + " / " + target + tr(" slain"),
+                else tr("Progress: ") + ltr(progress.coerceAtMost(target).toString() + " / " + target) + tr(" slain"),
                 color = Color(0xFFFFE08A), fontSize = 11.sp, fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(6.dp))
             Text(tr("REWARD PREVIEW"), color = Color(0xFF7E9296), fontSize = 9.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(3.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (q.rewardCoins > 0) RewardChip(q.rewardCoins.toString() + tr(" coins"), Color(0xFFFFE08A))
-                if (q.rewardHp > 0) RewardChip("+" + q.rewardHp + tr(" HP"), Color(0xFF57E389))
-                if (q.rewardDmg > 0f) RewardChip("+" + (q.rewardDmg * 100f + 0.5f).toInt() + "% DMG", Color(0xFFFF8478))
+                if (q.rewardCoins > 0) RewardChip(ltr(q.rewardCoins.toString()) + tr(" coins"), Color(0xFFFFE08A))
+                if (q.rewardHp > 0) RewardChip(ltr("+" + q.rewardHp) + tr(" HP"), Color(0xFF57E389))
+                if (q.rewardDmg > 0f) RewardChip(ltr("+" + (q.rewardDmg * 100f + 0.5f).toInt() + "%") + tr(" DMG"), Color(0xFFFF8478))
             }
             if (q.relic != null) {
                 Spacer(Modifier.height(4.dp))

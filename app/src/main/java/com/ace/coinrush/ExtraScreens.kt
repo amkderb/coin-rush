@@ -61,7 +61,7 @@ fun SliderCard(title: String, note: String, value: Float, range: ClosedFloatingP
             .border(1.dp, Color(0x44506A70), RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 6.dp)
     ) {
         Column {
-            Text(title + "  " + ((cur * 100).toInt()) + "%", color = Color(0xFFE8F4F3), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(title + "  " + ltr(((cur * 100).toInt()).toString() + "%"), color = Color(0xFFE8F4F3), fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Slider(
                 value = cur,
                 onValueChange = { cur = it },
@@ -111,7 +111,7 @@ fun RemapRow(ctl: AppController, id: String, label: String) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(tr(label), color = Color(0xFFE8F4F3), fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text(if (waiting) tr("PRESS A KEY...") else keyLabel(code), color = if (waiting) Color(0xFF35E0C8) else Color(0xFFFFE08A), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text(if (waiting) tr("PRESS A KEY...") else tr(keyLabel(code)), color = if (waiting) Color(0xFF35E0C8) else Color(0xFFFFE08A), fontSize = 11.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -463,7 +463,7 @@ fun ToastHost(ctl: AppController) {
                 .clickable(interactionSource = isrc, indication = null) { ctl.achToast = "" }
                 .padding(horizontal = 14.dp, vertical = 6.dp)
         ) {
-            Text(msg, color = Color(0xFFFFE08A), fontSize = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            Text(tr(msg), color = Color(0xFFFFE08A), fontSize = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         }
     }
     androidx.compose.runtime.LaunchedEffect(key) {

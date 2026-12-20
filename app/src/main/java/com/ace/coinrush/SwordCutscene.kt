@@ -133,7 +133,7 @@ fun DrawScope.sceneSwordFor(t: Float, viewW: Float, world: Int) {
     }
 
     val titleIn = swEase(swSeg(t, 6.5f, 7.5f))
-    if (titleIn > 0f) {
+    if (titleIn > 0f && !Lang.arabic) {
         drawRect(Color(0xE604080A).copy(alpha = 0.78f * titleIn), topLeft = Offset(0f, 150f), size = Size(viewW, 128f))
         drawRect(accent.copy(alpha = 0.5f * titleIn), topLeft = Offset(0f, 150f), size = Size(viewW, 2f))
         drawRect(accent.copy(alpha = 0.5f * titleIn), topLeft = Offset(0f, 278f), size = Size(viewW, 2f))
