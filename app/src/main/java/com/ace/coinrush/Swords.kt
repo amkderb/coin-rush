@@ -96,11 +96,11 @@ object Swords {
     private fun ltr(s: String): String = "\u2066" + s + "\u2069"
 
     fun effectLine(trackId: String, tier: Int, hero: CharSpec): String = when (trackId) {
-        "edge" -> tr("Sword damage ") + ltr("x" + fmt2(Content.EDGE_MUL[tier]) + " (+" + ((Content.EDGE_MUL[tier] - 1f) * 100f).toInt() + "%)")
+        "edge" -> tr("Sword damage ") + ltr("x" + fmt2(Content.EDGE_MUL[tier])) + "  " + (if (tier > 0) ltr("(+" + ((Content.EDGE_MUL[tier] - 1f) * 100f).toInt() + "%)") else tr("(base)"))
         "draw" -> tr("Swing cooldown ") + ltr(fmt2(hero.atkCd * Content.DRAW_CD[tier]) + "s") + "  " + (if (tier > 0) ltr("(-" + ((1f - Content.DRAW_CD[tier]) * 100f).toInt() + "%)") else tr("(base)"))
-        "reach" -> tr("Sword reach +") + ltr(((Content.REACH_MUL[tier] - 1f) * 100f).toInt().toString() + "%")
-        "crit" -> tr("Critical chance +") + ltr((4 * tier).toString() + "%")
-        "leech" -> ltr("+" + fmt1(0.6f * tier)) + tr(" HP per kill")
-        else -> tr("Knockback +") + ltr((12 * tier).toString() + "%")
+        "reach" -> tr("Sword reach ") + (if (tier > 0) ltr("+" + ((Content.REACH_MUL[tier] - 1f) * 100f).toInt() + "%") else tr("(base)"))
+        "crit" -> tr("Critical chance ") + (if (tier > 0) ltr("+" + (4 * tier) + "%") else tr("(base)"))
+        "leech" -> if (tier > 0) ltr("+" + fmt1(0.6f * tier)) + tr(" HP per kill") else tr("HP per kill ") + tr("(base)")
+        else -> tr("Knockback ") + (if (tier > 0) ltr("+" + (12 * tier) + "%") else tr("(base)"))
     }
 }

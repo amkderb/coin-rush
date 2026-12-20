@@ -531,6 +531,13 @@ def run():
                 if tap_text(["ASSIST MODE"], timeout=4.0, fallback=None):
                     time.sleep(1.0)
                     screenshot("settings_assist_off")
+            # 2.14: PASTE asks before it overwrites the slot
+            if tap_text(["PASTE"], timeout=4.0, fallback=None):
+                time.sleep(1.0)
+                screenshot("settings_paste_confirm")
+                if tap_text(["CANCEL"], timeout=4.0, fallback=None):
+                    time.sleep(0.8)
+                    screenshot("settings_paste_cancelled")
         if slug == "quest_hub":
             # 2.13: scroll the VESPER panel down to show the Weekly Hunt and the totals row
             sh("input swipe 700 600 700 200 500")

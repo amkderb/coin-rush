@@ -383,7 +383,7 @@ fun HubScreen(ctl: AppController) {
                             Spacer(Modifier.width(12.dp))
                             Text(tr("Relics: ") + save.relics.size + "/8", color = Color(0xFFB07CFF), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.width(12.dp))
-                            Text(tr("Bonus HP +") + save.bonusHp + "  -  DMG +" + (save.bonusDmg * 100).toInt() + "%", color = Color(0xFF57E389), fontSize = 11.sp)
+                            Text(tr("Bonus HP +") + ltr(save.bonusHp.toString()) + tr("  -  DMG +") + ltr((save.bonusDmg * 100).toInt().toString() + "%"), color = Color(0xFF57E389), fontSize = 11.sp)
                         }
                         val eqRel = Relics.bySaveName(save.equippedRelic)
                         if (eqRel != null) {

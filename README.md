@@ -16,6 +16,13 @@ Built by GitHub Actions on every push to main. The APK lands on the `latest` rel
 - Mythic trial: every 5 logins, and up to 6 launches a day count, so it arrives faster.
 - Save keeps every old key and adds worlds cleared, keys, swords, betrayal, final and endless state.
 
+## What 2.14 adds
+- Forge cards: every track now reads "(base)" at tier 0 instead of noisy "+0%", "+0.0 HP" or "x1.00 (+0%)" text, matching the Swing cooldown card (Arabic too).
+- Quest Hub totals row: the " - DMG +" piece was hardcoded in English, so Arabic showed "DMG +0%" in the middle of the line; it now translates and both numbers are isolated.
+- Main menu: the RISE FROM THE GATE tagline now shows in Arabic (the pixel font cannot draw Arabic, so it is drawn as a text overlay there).
+- Settings: IMPORT and PASTE now ask for confirmation before they replace the whole save slot, so a mis-tap cannot wipe a run. The dialog names the slot action and can be cancelled.
+- Gauntlet: taps PASTE in Settings to capture the new confirmation dialog and CANCEL, alongside the existing scrolled Settings and Assist toggle shots.
+
 ## What 2.13 adds
 - Forge cards: a track at tier 0 no longer reads "Swing cooldown 0.30s (-0%)" - it shows "(base)" until the first tier is bought (Arabic too).
 - Settings: both columns get bottom padding so the save-slot backup row (SHARE / COPY / PASTE) and its hint scroll fully clear of the bottom bar.

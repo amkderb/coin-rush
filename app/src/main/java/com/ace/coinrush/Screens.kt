@@ -78,6 +78,7 @@ fun GameTitle(width: Dp) {
         infiniteRepeatable(tween(14000, easing = LinearEasing), RepeatMode.Restart), label = "ts"
     )
     val pA = remember { Path() }
+    Box(contentAlignment = Alignment.BottomCenter) {
     Canvas(Modifier.size(width, 130.dp)) {
         val w = size.width
         val h = size.height
@@ -117,7 +118,11 @@ fun GameTitle(width: Dp) {
         pA.close()
         drawPath(pA, Color(0x55E8FFFA))
         drawLine(Color(0xFF35E0C8).copy(alpha = 0.30f), Offset(sx - 52f, 14f), Offset(sx + 8f, 100f), strokeWidth = 10f, cap = StrokeCap.Round)
-        drawStr("RISE FROM THE GATE", cx, 104f, 12f, Color(0xFF9FB2B6), 1, false)
+        if (!Lang.arabic) drawStr("RISE FROM THE GATE", cx, 104f, 12f, Color(0xFF9FB2B6), 1, false)
+    }
+    if (Lang.arabic) {
+        Text(tr("RISE FROM THE GATE"), color = Color(0xFF9FB2B6), fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 18.dp))
+    }
     }
 }
 

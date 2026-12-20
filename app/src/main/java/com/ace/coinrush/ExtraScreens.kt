@@ -122,6 +122,8 @@ fun SettingsScreen(ctl: AppController) {
     val save = ctl.save
     var confirmReset by remember { mutableStateOf(false) }
     var confirmSlot by remember { mutableStateOf(-1) }
+    var confirmPaste by remember { mutableStateOf(false) }
+    var confirmImport by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
         AmbientBackdrop(Color(0xFF070B10), Color(0xFF131C26), Color(0xFF9FB2B6), 14)
         if (confirmReset) {
@@ -135,6 +137,18 @@ fun SettingsScreen(ctl: AppController) {
                 confirmSlot = -1
                 ctl.switchSlot(target)
             }, { confirmSlot = -1 })
+        } else if (confirmPaste) {
+            ConfirmAsk(tr("PASTE BACKUP INTO THIS SLOT?"), tr("This replaces everything in the selected slot with the clipboard backup. This cannot be undone."), tr("PASTE"), Color(0xFFB07CFF), {
+                confirmPaste = false
+                val ok = ctl.pasteBackup()
+                ctl.notifyToast(if (ok) tr("BACKUP PASTED INTO THIS SLOT") else tr("CLIPBOARD IS NOT A COIN RUSH BACKUP"))
+            }, { confirmPaste = false })
+        } else if (confirmImport) {
+            ConfirmAsk(tr("IMPORT BACKUP INTO THIS SLOT?"), tr("This replaces everything in the selected slot with the export file on this phone. This cannot be undone."), tr("IMPORT"), Color(0xFFFFB84D), {
+                confirmImport = false
+                val ok = ctl.importSlot()
+                ctl.notifyToast(if (ok) tr("SLOT IMPORTED") else tr("NO EXPORT FILE FOR THIS SLOT"))
+            }, { confirmImport = false })
         } else {
             Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -224,10 +238,7 @@ fun SettingsScreen(ctl: AppController) {
                                         val nm = ctl.exportSlot()
                                         ctl.notifyToast(if (nm.isEmpty()) tr("EXPORT FAILED") else tr("EXPORTED ") + nm + tr(" TO APP FILES"))
                                     }, Modifier.weight(1f), fontSize = 10.sp)
-                                    NeonButton(tr("IMPORT"), Color(0xFFFFB84D), {
-                                        val ok = ctl.importSlot()
-                                        ctl.notifyToast(if (ok) tr("SLOT IMPORTED") else tr("NO EXPORT FILE FOR THIS SLOT"))
-                                    }, Modifier.weight(1f), fontSize = 10.sp)
+                                    NeonButton(tr("IMPORT"), Color(0xFFFFB84D), { confirmImport = true }, Modifier.weight(1f), fontSize = 10.sp)
                                 }
                                 Spacer(Modifier.height(4.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -239,10 +250,7 @@ fun SettingsScreen(ctl: AppController) {
                                         val ok = ctl.copyBackup()
                                         ctl.notifyToast(if (ok) tr("BACKUP COPIED") else tr("NOTHING TO COPY IN THIS SLOT"))
                                     }, Modifier.weight(1f), fontSize = 10.sp)
-                                    NeonButton(tr("PASTE"), Color(0xFFB07CFF), {
-                                        val ok = ctl.pasteBackup()
-                                        ctl.notifyToast(if (ok) tr("BACKUP PASTED INTO THIS SLOT") else tr("CLIPBOARD IS NOT A COIN RUSH BACKUP"))
-                                    }, Modifier.weight(1f), fontSize = 10.sp)
+                                    NeonButton(tr("PASTE"), Color(0xFFB07CFF), { confirmPaste = true }, Modifier.weight(1f), fontSize = 10.sp)
                                 }
                                 Spacer(Modifier.height(3.dp))
                                 Text(tr("Share or copy this slot as text, or paste a backup into it."), color = Color(0xFF8FA3A8), fontSize = 9.sp)
