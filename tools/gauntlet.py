@@ -552,6 +552,11 @@ def run():
                 if tap_text(["CANCEL"], timeout=4.0, fallback=None):
                     time.sleep(0.8)
                     screenshot("settings_paste_cancelled")
+            # cancelling a confirm dialog returns to the top of Settings; scroll down again for IMPORT
+            sh("input swipe 300 600 300 180 500")
+            time.sleep(0.8)
+            sh("input swipe 300 600 300 180 500")
+            time.sleep(1.0)
             # 2.15: IMPORT asks before it overwrites the slot too
             if tap_text(["IMPORT"], timeout=4.0, fallback=None):
                 time.sleep(1.0)
