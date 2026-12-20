@@ -30,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -125,6 +126,7 @@ fun MenuScreen(ctl: AppController) {
     val v = ctl.version
     val save = ctl.save
     val ch = Content.char(save.character)
+    var dailyOpen by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
         AmbientBackdrop(Color(0xFF040C0E), Color(0xFF0C2426), Color(0xFF35E0C8), 32)
         Row(
@@ -187,7 +189,7 @@ fun MenuScreen(ctl: AppController) {
                 Spacer(Modifier.height(5.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth(0.92f)) {
                     NeonButton(if (Daily.doneToday(save, ctl.todayKey())) "DAILY DONE" else "DAILY", Color(0xFF57E389), {
-                        ctl.launchDaily()
+                        dailyOpen = true
                     }, Modifier.weight(1f), fontSize = 10.sp)
                     NeonButton(tr("RECORDS"), Color(0xFF35E0C8), { ctl.go(Screen.RECORDS) }, Modifier.weight(1f), fontSize = 10.sp)
                     NeonButton(tr("SETTINGS"), Color(0xFF9FB2B6), { ctl.go(Screen.SETTINGS) }, Modifier.weight(1f), fontSize = 10.sp)
@@ -204,6 +206,7 @@ fun MenuScreen(ctl: AppController) {
                 )
             }
         }
+        if (dailyOpen) DailyBrief(ctl) { dailyOpen = false }
     }
 }
 

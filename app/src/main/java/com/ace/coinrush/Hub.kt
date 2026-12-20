@@ -221,6 +221,7 @@ fun HubScreen(ctl: AppController) {
     val offer = if (gone) null else Content.offerQuest(save)
     val accent = if (gone) Color(0xFFFF5C7A) else Color(0xFF35E0C8)
     var ngSheet by remember { mutableStateOf(false) }
+    var dailyOpen by remember { mutableStateOf(false) }
     var claimBurst by remember { mutableIntStateOf(0) }
     var claimLine by remember { mutableStateOf("") }
     var claimCol by remember { mutableStateOf(0xFFB07CFF) }
@@ -351,7 +352,7 @@ fun HubScreen(ctl: AppController) {
                         Daily.ensureWeek(save, ctl.todayKey())
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             val dailyDone = Daily.doneToday(save, ctl.todayKey())
-                            NeonButton(if (dailyDone) "DAILY DONE" else "DAILY CHALLENGE", Color(0xFF57E389), { ctl.launchDaily() }, fontSize = 11.sp)
+                            NeonButton(if (dailyDone) "DAILY DONE" else "DAILY CHALLENGE", Color(0xFF57E389), { dailyOpen = true }, fontSize = 11.sp)
                             Text(tr("Streak ") + save.dailyStreak + "  -  reward " + Daily.rewardForStreak(save.dailyStreak + (if (dailyDone) 0 else 1)) + " coins",
                                 color = Color(0xFF9FB2B6), fontSize = 10.sp
                             )
@@ -393,6 +394,7 @@ fun HubScreen(ctl: AppController) {
             }
         }
         if (ngSheet) NgPlusSheet(ctl) { ngSheet = false }
+        if (dailyOpen) DailyBrief(ctl) { dailyOpen = false }
         if (claimLine.isNotEmpty()) {
             ClaimBurstOverlay(claimBurst, claimLine, c(claimCol)) { claimLine = "" }
         }
