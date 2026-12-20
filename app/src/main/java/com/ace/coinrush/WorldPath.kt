@@ -341,7 +341,7 @@ private fun NodePreview(ctl: AppController, save: SaveData, w: WorldSpec, spec: 
                         when (spec.kind) {
                             LevelKind.BOSS -> "world boss"
                             LevelKind.MINI -> "mini boss"
-                            else -> "trial"
+                            else -> "stage"
                         },
                         color = Color(0xFF9FB2B6), fontSize = 9.sp
                     )
@@ -363,7 +363,7 @@ private fun NodePreview(ctl: AppController, save: SaveData, w: WorldSpec, spec: 
                 }
                 Spacer(Modifier.height(12.dp))
                 when {
-                    comingSoon -> Text(tr("This level is still being forged. It lands with phase 2."),
+                    comingSoon -> Text(tr("This stage is not open yet."),
                         color = Color(0xFFCFE0E4), fontSize = 11.sp, textAlign = TextAlign.Center
                     )
                     !canPlay -> Text(tr("Clear the level before it on the trail first."),
