@@ -4,7 +4,7 @@ on:
     paths:
       - '.github/workflows/ap24-2.yml'
 concurrency:
-  group: ap24
+  group: ap24-2
   cancel-in-progress: false
 permissions:
   contents: write
