@@ -1,0 +1,27 @@
+name: ap24 part 1
+on:
+  push:
+    paths:
+      - '.github/workflows/ap24-1.yml'
+concurrency:
+  group: ap24
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Apply part 1
+        run: |
+          echo 'H4sIAOdrJ2sC/5VUTY/aMBC951eMcgKFJJAFJA6t+NjQRgV2tUFb9bQyxCTuGjuKvbBttf+9dgLiK6CsD7YzM88zec/jiKxWYNsxkYBclKbu4o3QyIkzFFHsvEoBi1KzYdv2FYRhWdY1VL8PdstrdMHK537fgP1YExZGr/AFvO7BKFEWY1nY7zqGvbdvcCYIZyMeYeW5dMzQWjtMz7kzDasc1b1wHFBts6jhwwAjOqdIZEt3jQhzf6MNcpd87aIlVith2ZtI3BFnEjOp/nfHQuX4I1KrYw5sV8doGTqNDlh62ouw5ExI2CAKz3746D9pJoqdeR4Q/grn/lQHzL/7uy+zEOEQ9G0w9V+e/acweJidanErpn2RbBzMBpOX4F5L1jx3+rP7iR+GhbvXbH5arZ88o9EjkkllvY4R1RU7QVXW7ASlVbtre1q3Yjlun7IxwRtMfxAWOcOHMAT7K5hbfSAsuBBmVew0mAU5VnUo2UHtW1BMBc4BMiOIHvXfzWAhUYxvFPXRuO5bcsozdQFGeq0138fj3njoDbv1BqzUrQ/JX93XPUekBYnddk5ivpSRGKZKhaw25eo2EZw5CSZxImstz4nSev0yfptgBv/KWVGaEhaHnDP9m3P8Lmsyq5nzhAigmmRQGyEJpbDAKlJVrN68yIFAAkUsErAlMoE0QYoozzHrjXJCb+XJudV5GJfAU1XsHyzzoz5B6WjsN/32KaWtluK0AVJlG1ASM2Wa7/fOSL02OCtPUTf+A3iKap56BgAA' | base64 -d | gunzip > /tmp/p.patch
+          git apply --whitespace=nowarn /tmp/p.patch
+          git rm .github/workflows/ap24-1.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Coin Rush 2.4 part 1: version 2.4 / code 6, GAME_VERSION, stage wording"
+          git push origin HEAD:main

@@ -1,0 +1,27 @@
+name: ap24 part 4
+on:
+  push:
+    paths:
+      - '.github/workflows/ap24-4.yml'
+concurrency:
+  group: ap24
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Apply part 4
+        run: |
+          echo 'H4sIAOdrJ2sC/71XW3PaOBR+51ec5cksYHCAlmSmsyEEttmQyxDaTGf2RbGPg4oteySZhHby3/fIdiAXLk6mWxjGWNK56nyfjjzu+1Cv33INrMHiuKGk2wgZF43vbM4abhQ2mIv05EImatoY3GvJrlyJKJQ903DzDqFSvV5/l7VStVp9n8XDQ6g7tTZUnVoHDg9LEDN3xm4RSNImSftRsgSlKg/jSFI+hCcj7t3THA0otP0oER7TPBJ2n4k5UyUosPSGLN1K815seSQ9lJnD7dTjTu5yAeGALaJE21Pkt1P9FomYeR4Xt4Viz0UU/4FvMXHHPT0tJCAxxPAGJe1fFARXmmlM87G33zIJ2dvv1JxmmpJdnwnea0tLqzz5MrkYn/RG5UqNtjyIJHyCvnlazfvhcNAdtoctmvIjoa8oLpp19mwVZyPXaTppbLh8sY+iwKsUdID7YCk2R1snOpKcBceRwAqkfuUjpg7jADXa5QpgoPD5rEyEAi7gOpKBBydQhxHOMQDHXh9Qd9hr9bovAmpSQJVSdZfLVwQNlNZZ5HGfo8yLyerYXlwpIH6OkThKtI5Emvjx4HLU+wZP879ys9UZNPvGzZ+79ZrPqyRSWD6jbBUTd3Vg6yhxp1aluICINPcXk4gpvSojuD4ZjWD85RwuzuH6Yjw6zjZl8HUwAqdcQP1DDZYZ9nkQnLH7awMQa+2mbVdV2jJlcNPqNA1uWp1uba/1CjdPxB9WfjcasGe3D0BPERjhNeAuChcVWP1+/ehbBZiakaMSiGM9rmugIuBm2RzTSk3l4hhEdLdSSjufhMJ6np0NabDdgMfW2LACev1ICuKDKYvRopSYSnzCq9ZjRR0fN4+cjrO/rk5zYrUckl7VYLu9rMEtpnJ2zN9XuisvC3fJN73xBPrjwfHJ5Go9Qpdm30Y52eyQhTxY5LPZi32Fkvsv4t4A5dYaKKeev85a+TPKCGYi9UbFkmtUB3CavUc+DLkIiMo5g8bjKG3+BInMmMzCVYbr4UK6uTyoKSI1Dgs4I0yhbHfbeVFBy25W7H9FGarrAVQeCAwXKz/G6Kmp5DOswSB0EWEYIGmXNegJxcPkB200C1yehFpS/VKRJpJK9YgFoVl0mfg+eag1r5lUydkCrIsYxd8sxJ5ZWNCrq0TMUNBmSFQU2LIuYcbTOEnX0YICz6GzVdeQWhY4cfFRm+lTjI5R4nGXFKlCWk5RCFyAU78hDy4DpgmpFDJcGm2kYEdAZ4nibrptysRxAGohCNCKK/SegvuO6ymcRjqgMbP6H9Spv/38TC/XXht4DYX+cNActNfwXo3oRODnRyg4bRp7rrBYvbc31btBap8aPxhT5wecKhVilCoSdOTGMvqOrrZhwNwpsZ2immU30RzNusQkwtCFJNJTEN0J8M3G5Sz5hlN5//mhnJMxPXLq/ujUHIe4e79bcz5u7HmW0fwF5gt0FgFRr4YFeU0e0S4S0tBb71fnw4fuh/6LDXDe0/48ZL3Lz1J9nZcZ/W+aXcYhwpWTrjWj9pySqn89VdZ3do1HF8ffDoA6sirMbAwwpF72htquKqQ9XTYGf3yCgZk7vzgfVKAM1snZ2Rf6W86SUTbym40tQUe/60HvlOyl5u6QzQqZA8jsPQo+8fPRfm27+dcVQS1xs9t7XanbM77Zyq5k3xDVcSYXEzryZ2trtDBJtDZ3uePozpqj1NxlQS/gtyKkuiKZ5X+7jwYnX/M1waKyrTPN7oArtjEXIquVtQy7OlpPsrv0MDtxqVGe0clEwtkVCf6Ept3x86GMwrKx5WDIxTEnhxXdltKpdpOmnmBlSwP6sHnqJX2m7ljdHY1/3tStpDLSdfzdWfitcK8Wuij+QsgXumL8v7Df6cIvg/5WS0WS/3soYMt9ac3wQ+k/iy07mR8TAAA=' | base64 -d | gunzip > /tmp/p.patch
+          git apply --whitespace=nowarn /tmp/p.patch
+          git rm .github/workflows/ap24-4.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Coin Rush 2.4 part 4: bestiary enemy art, in-app art credits, replay tutorial button"
+          git push origin HEAD:main
