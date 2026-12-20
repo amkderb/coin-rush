@@ -1,0 +1,25 @@
+name: Fix and apply 2.10
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Fix the base64 string and apply
+        run: |
+          sed -i 's/IxNwUfnjDG6znem/IxNwUfnjDGL6znem/' .github/workflows/apply-210.yml
+          B64=$(grep -o "echo '[^']*'" .github/workflows/apply-210.yml | sed "s/echo '//;s/'//")
+          echo "$B64" | base64 -d | python3 -c "import sys,lzma;sys.stdout.buffer.write(lzma.decompress(sys.stdin.buffer.read()))" > /tmp/p210.patch
+          wc -c /tmp/p210.patch
+          git apply --whitespace=nowarn /tmp/p210.patch
+          git rm .github/workflows/apply-210.yml .github/workflows/fix-210.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Coin Rush 2.10: Arabic story lines, cutscene titles, remap keys, stat bars, number isolation, rewards and toasts [skip ci]"
+          git push origin HEAD:main
