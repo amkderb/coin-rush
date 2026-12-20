@@ -60,6 +60,8 @@ fun RecordsScreen(ctl: AppController) {
                 color = Color(0xFFCFE0E4), fontSize = 10.sp, fontWeight = FontWeight.Bold
             )
         }
+        Spacer(Modifier.height(2.dp))
+        Text(tr("Stars: 3 = cleared on the first try, 2 = in 2-3 tries, 1 = in 4 or more."), color = Color(0xFF7E9296), fontSize = 9.sp)
         var any = false
         for (id in (1..50) + (101..105)) {
             val att = save.attempts[id] ?: 0
@@ -77,13 +79,14 @@ fun RecordsScreen(ctl: AppController) {
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        tr(MapContent.stageLabel(spec)) + "  " + tr(spec.title),
+                        if (Lang.arabic) tr(spec.title) + "  " + ltr(tr(MapContent.stageLabel(spec)))
+                        else tr(MapContent.stageLabel(spec)) + "  " + tr(spec.title),
                         color = if (comp) Color(0xFF9FF7EA) else Color(0xFFE8F4F3), fontSize = 12.sp,
                         fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, maxLines = 1
                     )
                     Text(
-                        tr("BEST TIME") + " " + (if (time != null && time > 0f) fmtTimeStr(time.toInt()) else "-") +
-                            "   " + tr("BEST SCORE") + " " + score +
+                        tr("BEST TIME") + " " + ltr(if (time != null && time > 0f) fmtTimeStr(time.toInt()) else "-") +
+                            "   " + tr("BEST SCORE") + " " + ltr(score.toString()) +
                             "   " + tr("BEST COMBO") + " " + ltr("x" + combo),
                         color = Color(0xFFFFE08A), fontSize = 10.sp, fontWeight = FontWeight.Bold
                     )
@@ -95,7 +98,7 @@ fun RecordsScreen(ctl: AppController) {
                     } else {
                         Text(tr("NOT CLEARED"), color = Color(0xFF8FA3A8), fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     }
-                    Text(tr("ATTEMPTS") + " " + att, color = Color(0xFF7E9296), fontSize = 9.sp)
+                    Text(tr("ATTEMPTS") + " " + ltr(att.toString()), color = Color(0xFF7E9296), fontSize = 9.sp)
                 }
             }
         }

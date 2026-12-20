@@ -201,7 +201,7 @@ fun MenuScreen(ctl: AppController) {
                     NeonButton(tr("AWARDS"), Color(0xFFFFE08A), { ctl.go(Screen.ACHIEVEMENTS) }, Modifier.weight(1f), fontSize = 9.sp)
                 }
                 Spacer(Modifier.height(4.dp))
-                Text(tr("Daily streak ") + save.dailyStreak + (if (save.ngPlus) "  -  " + tr("NEW GAME+") else "") + "  -  v" + Content.GAME_VERSION,
+                Text(tr("Daily streak ") + ltr(save.dailyStreak.toString()) + (if (save.ngPlus) "  -  " + tr("NEW GAME+") else "") + "  -  " + ltr("v" + Content.GAME_VERSION),
                     color = Color(0xFF5C7074), fontSize = 9.sp
                 )
                 // 2.8: one glance tells you where the story stands next.

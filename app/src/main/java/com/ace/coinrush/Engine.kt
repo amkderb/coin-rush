@@ -1520,6 +1520,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         if (spec.world in ch.weakWorlds) dmg *= 1.2f
         if (spec.world in ch.favoured) dmg *= 0.92f
         dmg *= relicDefenseMul()
+        if (ctl.save.assistMode) dmg *= 0.5f
         hp -= dmg
         invuln = 0.95f
         stun = 0.16f

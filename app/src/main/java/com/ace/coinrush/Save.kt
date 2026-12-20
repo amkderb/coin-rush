@@ -1,6 +1,9 @@
 package com.ace.coinrush
 
 import android.content.Context
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Intent
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -206,6 +209,7 @@ object SaveStore {
             d.sfxVol = j.optDouble("sfxVol", 1.0).toFloat().coerceIn(0f, 1f)
             d.musicVol = j.optDouble("musicVol", 1.0).toFloat().coerceIn(0f, 1f)
             d.colorBlind = j.optBoolean("colorBlind", false)
+            d.assistMode = j.optBoolean("assistMode", false)
             d.shakeScale = j.optDouble("shakeScale", 1.0).toFloat().coerceIn(0f, 1.5f)
             val lg = j.optString("lang", "en")
             d.lang = if (lg == "ar") "ar" else "en"
@@ -341,6 +345,7 @@ object SaveStore {
             j.put("sfxVol", d.sfxVol.toDouble())
             j.put("musicVol", d.musicVol.toDouble())
             j.put("colorBlind", d.colorBlind)
+            j.put("assistMode", d.assistMode)
             j.put("shakeScale", d.shakeScale.toDouble())
             j.put("lang", d.lang)
             val bcoOut = JSONObject()
@@ -403,6 +408,52 @@ object SaveStore {
             return true
         } catch (e: Exception) {
             return false
+        }
+    }
+
+    // 2.11: a backup that can leave the phone and come back: share sheet or clipboard.
+    fun shareSlot(ctx: Context, slot: Int): Boolean {
+        return try {
+            val raw = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(keyFor(slot), null)
+            if (raw.isNullOrEmpty()) return false
+            val i = Intent(Intent.ACTION_SEND)
+            i.type = "text/plain"
+            i.putExtra(Intent.EXTRA_SUBJECT, "Coin Rush backup slot " + (slot + 1))
+            i.putExtra(Intent.EXTRA_TEXT, raw)
+            val chooser = Intent.createChooser(i, "Coin Rush backup")
+            chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            ctx.startActivity(chooser)
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    fun copySlot(ctx: Context, slot: Int): Boolean {
+        return try {
+            val raw = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(keyFor(slot), null)
+            if (raw.isNullOrEmpty()) return false
+            val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return false
+            cm.setPrimaryClip(ClipData.newPlainText("Coin Rush backup", raw))
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    fun pasteSlot(ctx: Context, slot: Int): Boolean {
+        return try {
+            val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return false
+            val clip = cm.primaryClip ?: return false
+            if (clip.itemCount <= 0) return false
+            val raw = clip.getItemAt(0).coerceToText(ctx)?.toString() ?: return false
+            if (raw.isEmpty()) return false
+            val j = JSONObject(raw)
+            if (!j.has("character")) return false
+            ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(keyFor(slot), raw).apply()
+            true
+        } catch (e: Exception) {
+            false
         }
     }
 

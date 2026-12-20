@@ -189,6 +189,7 @@ class SaveData {
     var sfxVol: Float = 1f
     var musicVol: Float = 1f
     var colorBlind: Boolean = false
+    var assistMode: Boolean = false
     var shakeScale: Float = 1f
     var lang: String = "en"
     val bestCombos: MutableMap<Int, Int> = mutableMapOf()

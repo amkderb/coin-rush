@@ -348,7 +348,7 @@ private fun NodePreview(ctl: AppController, save: SaveData, w: WorldSpec, spec: 
                     }
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        "·  " + kindLine,
+                        kindLine,
                         color = Color(0xFF9FB2B6), fontSize = 9.sp
                     )
                 }

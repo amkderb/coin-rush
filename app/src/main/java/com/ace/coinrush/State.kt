@@ -31,6 +31,7 @@ class AppController(val ctx: Context) {
     var engine: GameEngine? = null
     var mapWorld by mutableIntStateOf(-1)
     var charFrom: Screen = Screen.MENU
+    var settingsFrom: Screen = Screen.MENU
     val mapScroll = ScrollState(0)
     val pathScroll = ScrollState(0)
 
@@ -41,6 +42,7 @@ class AppController(val ctx: Context) {
 
     fun go(s: Screen) {
         if (s == Screen.WORLDS) mapWorld = -1
+        if (s == Screen.SETTINGS && screen != Screen.GAME) settingsFrom = Screen.MENU
         screen = s
     }
 
@@ -89,6 +91,10 @@ class AppController(val ctx: Context) {
                 onAnimDone()
                 return true
             }
+            Screen.SETTINGS -> {
+                go(if (settingsFrom == Screen.GAME) Screen.GAME else Screen.MENU)
+                return true
+            }
             Screen.MENU -> return false
             else -> {
                 go(Screen.MENU)
@@ -134,6 +140,21 @@ class AppController(val ctx: Context) {
     fun exportSlot(): String {
         SaveStore.saveSlot(ctx, slot, save)
         return SaveStore.exportSlot(ctx, slot)
+    }
+
+    fun shareBackup(): Boolean = SaveStore.shareSlot(ctx, slot)
+
+    fun copyBackup(): Boolean = SaveStore.copySlot(ctx, slot)
+
+    fun pasteBackup(): Boolean {
+        val ok = SaveStore.pasteSlot(ctx, slot)
+        if (ok) {
+            save = SaveStore.loadSlot(ctx, slot)
+            engine = null
+            syncPrefs()
+            touch()
+        }
+        return ok
     }
 
     fun importSlot(): Boolean {
