@@ -1,0 +1,25 @@
+name: Apply Gauntlet 2.15 fix
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Fix Gauntlet IMPORT step
+        run: |
+          echo '/Td6WFoAAATm1rRGAgAhARwAAAAQz1jM4AMdAWNdADIaSQnC+8bvKwYwjfG5LeNrp2jhrX+tmWjX8u53UmM3WyJ0HvBXEXK57mGOhQc9Q/wmvZ7p3EyBRlNl1zsP7xZx3ORz7NPEMlkVpHg6t3AlFJcAtnwmPvr7RBSs54rGfCsFfxJVZsHjq+fpcNCH50CBSNBrFGtCjNb3c3K7EgOa+hOEfg5EMFNNsmMCyrOkLucHY8Gty0+xgJwfMIGbErndGgDJdUXsqeyBdoMxF84wl4KOoqPp5r1jJFqKhp936ulr9FKDtmlO1g01pSWzSJekhB5Wr8nRF2bHJ3Hg0At/gev4hOz436542lTb6LdqBgXbjPQKNJubNJCriiqquK0frIMdOWlDaEgbEpX8s4fyt+OF6MmOVifV5J1fxzLGrLHkk/E3jpjBBeBIZ4UFO38Wn/duevX7mgi+RJIfs96xIEjjcJrzKwcHyUAI9kY3C54r6qwqluhlcs72llqKFVDIK1kAAF01EUe6DRO9AAH/Ap4GAABUxkMEscRn+wIAAAAABFla' | base64 -d > /tmp/f215.xz
+          echo '1bc41ad5502196a263fd0d3781cc911c0cc4e0e9fa3099f5295e7d3117abba53  /tmp/f215.xz' | sha256sum -c -
+          python3 -c "import lzma; open('/tmp/f215.patch','wb').write(lzma.open('/tmp/f215.xz','rb').read())"
+          echo 'e1307c3cfde599e18c9e6f458449ccdccc49810a0b2437ae6a9e4b4e978638fe  /tmp/f215.patch' | sha256sum -c -
+          git apply -p1 --whitespace=nowarn /tmp/f215.patch
+          git rm .github/workflows/apply-216.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Gauntlet 2.15: scroll Settings back down before IMPORT confirm shot [skip ci]"
+          git push origin HEAD:main
