@@ -1,5 +1,6 @@
 package com.ace.coinrush
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -292,6 +294,12 @@ fun SettingsScreen(ctl: AppController) {
                             Column {
                                 Text(tr("TUTORIAL"), color = Color(0xFFE8F4F3), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 Text(if (save.tutorialDone) tr("Tutorial complete.") else tr("Tutorial runs in World I - Level 1."), color = Color(0xFF8FA3A8), fontSize = 10.sp)
+                                Spacer(Modifier.height(5.dp))
+                                NeonButton(tr("REPLAY TUTORIAL"), Color(0xFF35E0C8), {
+                                    save.tutorialDone = false
+                                    ctl.touch()
+                                    ctl.notifyToast("TUTORIAL WILL RUN ON WORLD I - LEVEL 1")
+                                }, Modifier.fillMaxWidth(), fontSize = 10.sp)
                             }
                         }
                         NeonButton(tr("RESET SAVE"), Color(0xFFFF5C7A), { confirmReset = true }, Modifier.fillMaxWidth(), fontSize = 12.sp)
@@ -349,6 +357,25 @@ fun LoreScreen(ctl: AppController) {
                 }
             }
         }
+        // 2.4: the art licences (CC-BY) ask for credit, so it lives in the app now
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xDD0B1519))
+                .border(1.dp, Color(0x4435E0C8), RoundedCornerShape(10.dp)).padding(10.dp)
+        ) {
+            Text(tr("ART CREDITS"), color = Color(0xFF35E0C8), fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+            Spacer(Modifier.height(3.dp))
+            Text(
+                "Hero knight sprites: Knight of Finlandia / Knight in Templar Colors and Orc sprite sheet by Master484 (CC-BY 3.0).\n" +
+                    "Enemy sprites: Redshrike, Emcee Flesher, Ansimuz, Calciumtrice, surt, Balmer, Puffolotti, Sparky (OpenGameArt, CC-BY 3.0).\n" +
+                    "Sunken Forest background kit by ArtByte (CC-BY).\n" +
+                    "Free Ice Forest pack by LudicArts (CC-BY).\n" +
+                    "Kenney 1-bit Platformer Pack (CC0).\n" +
+                    "Music and sound: synthesised in the app with Kotlin and Jetpack Compose.",
+                color = Color(0xFFCFE0E4), fontSize = 10.sp, lineHeight = 14.sp
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(tr("Coin Rush is a personal project. Each asset above is used under its own free licence."), color = Color(0xFF8FA3A8), fontSize = 9.sp)
+        }
     }
 }
 
@@ -370,13 +397,19 @@ fun BestiaryScreen(ctl: AppController) {
                 if (!open) {
                     Text(tr("? ? ?   -   not yet encountered"), color = Color(0xFF56686C), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 } else {
-                    Column {
-                        Text(nm, color = c(k.accent), fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
-                        Text(tr("BODY: ") + k.elem.label + (if (k.elem != Elem.NONE) " (IMMUNE)" else "") +
-                                "   WEAK: " + k.weak.label + (if (k.elem != Elem.NONE) "   IMMUNE: " + k.elem.label else ""),
-                            color = Color(0xFFFFE08A), fontSize = 9.sp, fontWeight = FontWeight.Bold
-                        )
-                        Text(bestiaryTip(k), color = Color(0xFFCFE0E4), fontSize = 10.sp, lineHeight = 13.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Canvas(Modifier.size(30.dp)) {
+                            drawEnemyIcon(k, size.width * 0.5f, size.height * 0.55f, size.minDimension * 0.40f, c(k.accent))
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(nm, color = c(k.accent), fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+                            Text(tr("BODY: ") + k.elem.label + (if (k.elem != Elem.NONE) " (IMMUNE)" else "") +
+                                    "   WEAK: " + k.weak.label + (if (k.elem != Elem.NONE) "   IMMUNE: " + k.elem.label else ""),
+                                color = Color(0xFFFFE08A), fontSize = 9.sp, fontWeight = FontWeight.Bold
+                            )
+                            Text(bestiaryTip(k), color = Color(0xFFCFE0E4), fontSize = 10.sp, lineHeight = 13.sp)
+                        }
                     }
                 }
             }
