@@ -148,6 +148,9 @@ class SaveData {
     var bonusDmg: Float = 0f
     var seenIntro: Boolean = false
     var totalKills: Int = 0
+    // 2.20: lifetime play time and deaths, shown on Records
+    var playSeconds: Int = 0
+    var totalDeaths: Int = 0
     // Upgrades belong to one blade: key is "swordId:trackId".
     val upg: MutableMap<String, Int> = mutableMapOf()
     val bestTimes: MutableMap<Int, Float> = mutableMapOf()

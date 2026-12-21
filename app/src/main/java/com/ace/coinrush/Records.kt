@@ -30,6 +30,17 @@ fun fmtTimeStr(secs: Int): String {
     return m.toString() + ":" + (if (s < 10) "0" else "") + s
 }
 
+// 2.20: lifetime play time reads as 1h 30m, 5m 30s or 20s.
+fun fmtPlayTime(secs: Int): String {
+    val t = if (secs < 0) 0 else secs
+    val h = t / 3600
+    val m = (t % 3600) / 60
+    val s = t % 60
+    return if (h > 0) h.toString() + "h " + (if (m < 10) "0" else "") + m + "m"
+    else if (m > 0) m.toString() + "m " + (if (s < 10) "0" else "") + s + "s"
+    else s.toString() + "s"
+}
+
 // 2.3 local leaderboards: best time, best score and best combo for every stage you have
 // touched, plus your own past daily runs (newest first) with their score and combo.
 @Composable
@@ -60,6 +71,11 @@ fun RecordsScreen(ctl: AppController) {
                 tr("ENDLESS BEST ") + save.endlessDepth + " (" + endlessRank(save.endlessDepth) + ")" +
                     "   -   " + tr("ACHIEVEMENTS ") + save.unlockedAch.size + "/" + Achievements.list.size +
                     "   -   " + tr("BESTIARY ") + EnemyKind.all.count { save.seenEnemies.contains(it.key()) } + "/" + EnemyKind.all.size,
+                color = Color(0xFFCFE0E4), fontSize = 10.sp, fontWeight = FontWeight.Bold
+            )
+            Text(
+                tr("TIME PLAYED ") + ltr(fmtPlayTime(save.playSeconds)) +
+                    "   -   " + tr("DEATHS ") + save.totalDeaths,
                 color = Color(0xFFCFE0E4), fontSize = 10.sp, fontWeight = FontWeight.Bold
             )
         }

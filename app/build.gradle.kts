@@ -11,9 +11,9 @@ android {
         applicationId = "com.ace.coinrush"
         minSdk = 26
         targetSdk = 35
-        versionCode = 21
-        versionName = "2.19"
-        // 2.19: New Game+ restarts the story, Sword Art ultimate, more awards
+        versionCode = 22
+        versionName = "2.20"
+        // 2.20: lifetime play time and deaths on Records and the shared records card
     }
 
     signingConfigs {

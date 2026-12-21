@@ -213,6 +213,36 @@ class AppController(val ctx: Context) {
         touch()
     }
 
+    // 2.20: Gauntlet seed hook for the Records check. A save with known lifetime numbers:
+    // 1h 30m played and 7 deaths, plus a few cleared stages. Only an explicit intent extra reaches it.
+    fun seedRecords() {
+        val d = SaveData()
+        d.character = "shadow"
+        d.charChosen = true
+        d.unlockedLevel = 6
+        for (i in 1..4) d.completed.add(i)
+        for (i in 1..4) {
+            d.attempts[i] = if (i == 4) 3 else 1
+            d.bestTimes[i] = 30f + i * 4f
+            d.bestScores[i] = 400 + i * 50
+            d.bestCombos[i] = 4 + i
+        }
+        d.attempts[5] = 2
+        d.coins = 360
+        d.totalKills = 88
+        d.playSeconds = 5400
+        d.totalDeaths = 7
+        d.seenIntro = true
+        d.tutorialDone = true
+        d.lang = "en"
+        SaveStore.setActiveSlot(ctx, 0)
+        slot = 0
+        save = d
+        engine = null
+        syncPrefs()
+        touch()
+    }
+
     fun switchSlot(i: Int) {
         val target = i.coerceIn(0, 2)
         if (target == slot) return
@@ -247,12 +277,14 @@ class AppController(val ctx: Context) {
             "Coin Rush v" + Content.GAME_VERSION + "  -  " + tr(hero) + "\n" +
                 tr("Stages ") + ltr(cleared50.toString()) + "/50  -  " + tr("Stars ") + ltr(starSum.toString()) + "/150\n" +
                 tr("Foes slain ") + ltr(s.totalKills.toString()) + "  -  " + tr("Endless best ") + ltr(s.endlessDepth.toString()) + " (" + tr(endlessRank(s.endlessDepth)) + ")\n" +
-                tr("Coins ") + ltr(s.coins.toString()) + "  -  " + tr("Gate keys ") + ltr(s.keyCount().toString()) + "/5  -  " + tr("Daily streak ") + ltr(s.dailyStreak.toString())
+                tr("Coins ") + ltr(s.coins.toString()) + "  -  " + tr("Gate keys ") + ltr(s.keyCount().toString()) + "/5  -  " + tr("Daily streak ") + ltr(s.dailyStreak.toString()) + "\n" +
+                tr("Time played ") + ltr(fmtPlayTime(s.playSeconds)) + "  -  " + tr("Deaths ") + ltr(s.totalDeaths.toString())
         } else {
             "Coin Rush v" + Content.GAME_VERSION + "  -  " + hero + "\n" +
                 "Stages " + cleared50 + "/50  -  Stars " + starSum + "/150\n" +
                 "Foes slain " + s.totalKills + "  -  Endless best " + s.endlessDepth + " (" + endlessRank(s.endlessDepth) + ")\n" +
-                "Coins " + s.coins + "  -  Gate keys " + s.keyCount() + "/5  -  Daily streak " + s.dailyStreak
+                "Coins " + s.coins + "  -  Gate keys " + s.keyCount() + "/5  -  Daily streak " + s.dailyStreak + "\n" +
+                "Time played " + fmtPlayTime(s.playSeconds) + "  -  Deaths " + s.totalDeaths
         }
         return SaveStore.shareText(ctx, tr("Coin Rush records"), txt)
     }

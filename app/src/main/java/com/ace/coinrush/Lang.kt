@@ -1024,5 +1024,10 @@ private val AR: Map<String, String> = mapOf(
     "THIRTY DAYS" to "ثلاثون يوماً",
     "Hold a 30-day daily challenge streak." to "حافظ على سلسلة 30 يوماً في التحدي اليومي.",
     "SLAYER" to "القاتل",
-    "Slay 1,000 foes." to "اهزم 1000 عدو."
+    "Slay 1,000 foes." to "اهزم 1000 عدو.",
+    // 2.20: lifetime play time and deaths on the Records card and the shared records card
+    "TIME PLAYED " to "وقت اللعب ",
+    "DEATHS " to "الوفيات ",
+    "Time played " to "وقت اللعب ",
+    "Deaths " to "الوفيات "
 )

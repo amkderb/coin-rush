@@ -116,6 +116,8 @@ object SaveStore {
             d.bonusDmg = j.optDouble("bonusDmg", 0.0).toFloat().coerceIn(0f, 2f)
             d.seenIntro = j.optBoolean("seenIntro", false)
             d.totalKills = j.optInt("totalKills", 0)
+            d.playSeconds = j.optInt("playSeconds", 0).coerceAtLeast(0)
+            d.totalDeaths = j.optInt("totalDeaths", 0).coerceAtLeast(0)
             val upgObj = j.optJSONObject("upg")
             if (upgObj != null) {
                 val keys = upgObj.keys()
@@ -290,6 +292,8 @@ object SaveStore {
             j.put("bonusDmg", d.bonusDmg.toDouble())
             j.put("seenIntro", d.seenIntro)
             j.put("totalKills", d.totalKills)
+            j.put("playSeconds", d.playSeconds)
+            j.put("totalDeaths", d.totalDeaths)
             val upgObj = JSONObject()
             for ((k, v) in d.upg) if (v > 0) upgObj.put(k, v)
             j.put("upg", upgObj)

@@ -632,6 +632,9 @@ def run():
         if slug == "records":
             nodes = dump_nodes() or []
             check("Records shows SHARE RECORDS", find_node(["SHARE RECORDS"], nodes) is not None)
+            # 2.20: the OVERALL card now counts lifetime play time and deaths
+            check("Records OVERALL card shows TIME PLAYED and DEATHS",
+                  find_node(["TIME PLAYED"], nodes) is not None and find_node(["DEATHS"], nodes) is not None)
         if slug == "awards":
             # 2.19: the award list grew past the original nine (18 total). The new entries
             # sit below the first screen, so check the total in the header, then scroll the
@@ -771,6 +774,10 @@ def run():
                     sh("input swipe 400 600 400 200 500")
                     time.sleep(1.0)
                     screenshot("menu_quest_hub_scrolled_arabic")
+                if slug == "records_arabic":
+                    nodes = dump_nodes() or []
+                    check("Arabic Records shows TIME PLAYED and DEATHS",
+                          find_node(["وقت اللعب"], nodes) is not None and find_node(["الوفيات"], nodes) is not None)
             else:
                 log("arabic tour: could not open %r" % (label,))
         back_to_arabic_menu()
@@ -898,6 +905,22 @@ def run():
             check("Hub shows START NEW GAME+ after the story ends", False)
     else:
         check("Quest Hub opens in the story-cleared seed", False)
+
+    # 7f) 2.20: lifetime play time and deaths. Seed a save with 1h 30m played and 7 deaths,
+    # open Records and check the OVERALL card shows both numbers.
+    log("seeding a save for the play time and deaths check (seed_records)")
+    launch_app(wait=7.0, dismiss_dialog=True, extras="--ez seed_records true")
+    screenshot("records_seed_main_menu")
+    if tap_text(["RECORDS"], timeout=6.0, fallback=menu_fallback("RECORDS")):
+        time.sleep(1.8)
+        screenshot("records_playtime_deaths")
+        nodes = dump_nodes() or []
+        check("Records OVERALL card shows TIME PLAYED", find_node(["TIME PLAYED"], nodes) is not None)
+        check("Records OVERALL card shows DEATHS", find_node(["DEATHS"], nodes) is not None)
+        check("Records shows the seeded play time 1h 30m", find_node(["1h 30m"], nodes) is not None)
+        check("Records shows the seeded death count 7", find_node(["DEATHS 7"], nodes) is not None)
+    else:
+        check("Records opens in the seeded save", False)
 
     # 8) Crash check from the live logcat file and the app process
     logcat = ""

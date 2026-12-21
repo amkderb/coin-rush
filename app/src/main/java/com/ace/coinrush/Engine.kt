@@ -169,6 +169,9 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
     var arenaLockX = 0f
     var camFocus = 150f
     var time = 0f
+    // 2.20: lifetime play time is counted in whole seconds while the run is live
+    private var playAcc = 0f
+    private var playSaveAcc = 0
     var kills = 0
     var coinsRun = 0
     var boss: Enemy? = null
@@ -774,6 +777,17 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
             return
         }
         time += dt
+        playAcc += dt
+        if (playAcc >= 1f) {
+            val whole = playAcc.toInt()
+            playAcc -= whole
+            ctl.save.playSeconds += whole
+            playSaveAcc += whole
+            if (playSaveAcc >= 10) {
+                playSaveAcc = 0
+                SaveStore.save(ctl.ctx, ctl.save)
+            }
+        }
         if (comboT > 0f) {
             comboT -= dt
             if (comboT <= 0f) combo = 0
@@ -1685,6 +1699,8 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
 
     private fun die() {
         state = GameState.DEAD
+        ctl.save.totalDeaths++
+        ctl.touch()
         Sound.play("death")
         shake = 14f
         burst(px, py - 24f, 26, 0xFFFF5C7A)

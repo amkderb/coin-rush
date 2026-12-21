@@ -1,4 +1,4 @@
-# Coin Rush - 2.19
+# Coin Rush - 2.20
 
 A Solo Leveling-inspired 2D side-scrolling action game for Android. Kotlin + Jetpack Compose, every pixel drawn in Compose Canvas (no images, no game engine).
 
@@ -15,6 +15,11 @@ Built by GitHub Actions on every push to main. The APK lands on the `latest` rel
 - Animated Canvas cutscenes: world intros, boss intros, key pickups, betrayal, final gate, ending.
 - Mythic trial: every 5 logins, and up to 6 launches a day count, so it arrives faster.
 - Save keeps every old key and adds worlds cleared, keys, swords, betrayal, final and endless state.
+
+## What 2.20 adds
+- Records keeps a lifetime counter: the OVERALL card now shows TIME PLAYED and DEATHS beside tries, foes slain, the daily streak and the rest. The shared records card carries the same two lines, in Arabic too.
+- Play time is counted in whole seconds while a run is live and saved as it goes (pausing, the death overlay or leaving the stage stop the clock); old saves start both counters at 0. A death counts when the hero dies, so a System Core revive is not one.
+- Gauntlet: checks the Records OVERALL card shows TIME PLAYED and DEATHS in English and in Arabic, and adds a seeded save (`seed_records`: 1h 30m played, 7 deaths, four stages cleared) that opens Records and checks the exact numbers.
 
 ## What 2.19 adds
 - New Game+ now really restarts the story: starting it from the Hub asks for confirmation, resets levels cleared, the unlocked level, gate keys, story scenes, quests, betrayal and the final gate, while coins, blades and their forge tracks, relics, bonuses, the hero, records, awards and the bestiary carry over. The map opens at World I with 0/5 keys and the chosen NG+ difficulty tag.
