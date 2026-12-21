@@ -808,6 +808,12 @@ def run():
     if tap_text(["QUEST HUB"], timeout=6.0, fallback=menu_fallback("QUEST HUB")):
         time.sleep(2.0)
         screenshot("ngplus_ready_hub")
+        # the START NEW GAME+ row sits low in the scrollable Hub panel; scroll it into view
+        sh("input swipe 700 600 700 200 500")
+        time.sleep(0.8)
+        sh("input swipe 700 600 700 200 500")
+        time.sleep(1.0)
+        screenshot("ngplus_ready_hub_scrolled")
         if tap_text(["START NEW GAME+"], timeout=6.0, fallback=None):
             time.sleep(1.5)
             screenshot("ngplus_difficulty_sheet")
