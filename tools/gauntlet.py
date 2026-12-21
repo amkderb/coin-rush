@@ -213,7 +213,8 @@ def control_pos(name):
     if name == "right":
         return px(115.0, hd - 34.0)
     if name == "sprint":
-        return px(wd - 182.0, hd - 29.0)
+        # 2.19: the ART button now sits between SPRINT and JUMP in the act row
+        return px(wd - 244.0, hd - 29.0)
     if name == "jump":
         return px(wd - 119.0, hd - 34.0)
     if name == "attack":
@@ -225,14 +226,32 @@ def control_pos(name):
     return px(wd / 2.0, hd / 2.0)
 
 
+def control_node(name, nodes):
+    """2.19: the touch controls carry their name as content-desc (left, right, sprint,
+    ART, jump, attack), so read the live button position instead of trusting old coords."""
+    if not nodes:
+        return None
+    t = norm(name)
+    for n in nodes:
+        if norm(n["desc"]) == t:
+            return n
+    return None
+
+
 def hold_control(name, ms):
     x, y = control_pos(name)
+    n = control_node(name, dump_nodes())
+    if n:
+        x, y = n["cx"], n["cy"]
     log("hold %s for %dms at (%d, %d)" % (name, ms, x, y))
     sh("input swipe %d %d %d %d %d" % (x, y, x, y, ms), timeout=60)
 
 
 def tap_control(name):
     x, y = control_pos(name)
+    n = control_node(name, dump_nodes())
+    if n:
+        x, y = n["cx"], n["cy"]
     tap_xy(x, y, "control " + name)
 
 
@@ -597,9 +616,29 @@ def run():
             nodes = dump_nodes() or []
             check("Records shows SHARE RECORDS", find_node(["SHARE RECORDS"], nodes) is not None)
         if slug == "awards":
-            # 2.19: the award list grew past the original nine
+            # 2.19: the award list grew past the original nine (18 total). The new entries
+            # sit below the first screen, so check the total in the header, then scroll the
+            # list and require all nine 2.19 achievements to appear.
             nodes = dump_nodes() or []
-            check("Awards lists the new 2.19 achievements", find_node(["RELIC HUNTER"], nodes) is not None)
+            check("Awards shows the 18-achievement total", find_node(["/18"], nodes) is not None)
+            new_awards = [
+                "RELIC HUNTER", "GATE WALKER", "GOLDEN EDGE", "SECOND CYCLE", "ECOLOGIST",
+                "ARCHIVIST", "DEPTH TWENTY", "THIRTY DAYS", "SLAYER",
+            ]
+            found = set()
+            for page in range(8):
+                nodes = dump_nodes() or []
+                for a in new_awards:
+                    if a not in found and find_node([a], nodes) is not None:
+                        found.add(a)
+                if page == 1:
+                    screenshot("menu_awards_scrolled")
+                if len(found) == len(new_awards):
+                    break
+                sh("input swipe 640 560 640 160 450")
+                time.sleep(0.9)
+            missing = [a for a in new_awards if a not in found]
+            check("Awards lists the new 2.19 achievements", not missing, "missing: " + ", ".join(missing))
         if slug == "settings":
             # 2.12: scroll the left column down to show the save slots backups
             # 2.13: swipe to the very bottom so the whole SHARE/COPY/PASTE row and its hint show
