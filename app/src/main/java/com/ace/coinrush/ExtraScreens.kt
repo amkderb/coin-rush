@@ -86,6 +86,7 @@ private fun keyLabel(code: Int): String = when (code) {
     32 -> "D KEY"
     66 -> "ENTER"
     111 -> "ESC"
+    40 -> "L"
     else -> "KEY " + code
 }
 
@@ -98,6 +99,7 @@ fun RemapRow(ctl: AppController, id: String, label: String) {
         "jump" -> save.ctrlJump
         "attack" -> save.ctrlAttack
         "sprint" -> save.ctrlSprint
+        "art" -> save.ctrlArt
         else -> save.ctrlPause
     }
     val waiting = ctl.remapTarget == id
@@ -310,12 +312,13 @@ fun SettingsScreen(ctl: AppController) {
                         ) {
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(tr("CONTROLS"), color = Color(0xFFE8F4F3), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                Text(tr("Controller D-pad / stick, A jump, X attack, B sprint, Start pause. Keyboard: arrows/WASD, Space, J, K, Esc. Tap a row then press the new key."), color = Color(0xFF8FA3A8), fontSize = 9.sp)
+                                Text(tr("Controller D-pad / stick, A jump, X attack, B sprint, Y Sword Art, Start pause. Keyboard: arrows/WASD, Space, J, K, L, Esc. Tap a row then press the new key."), color = Color(0xFF8FA3A8), fontSize = 9.sp)
                                 RemapRow(ctl, "left", "MOVE LEFT")
                                 RemapRow(ctl, "right", "MOVE RIGHT")
                                 RemapRow(ctl, "jump", "JUMP")
                                 RemapRow(ctl, "attack", "ATTACK")
                                 RemapRow(ctl, "sprint", "SPRINT")
+                                RemapRow(ctl, "art", "SWORD ART")
                                 RemapRow(ctl, "pause", "PAUSE")
                             }
                         }
@@ -539,12 +542,31 @@ fun NgPlusSheet(ctl: AppController, onClose: () -> Unit) {
     val v = ctl.version
     val save = ctl.save
     val tier = NgPlus.byId(save.ngDifficulty)
+    // 2.19: New Game+ now resets the story, so it asks first and names what is kept.
+    var confirm by remember { mutableStateOf(false) }
+    if (confirm) {
+        ConfirmAsk(
+            tr("BEGIN NEW GAME+?"),
+            tr("The story restarts at World I, and enemies hit at ") + tr(tier.label) + tr(" strength. You keep coins, blades, upgrades, relics, records and awards. Levels, keys and story scenes reset."),
+            tr("START"), Color(0xFFFF5C7A), {
+                confirm = false
+                if (ctl.activateNgPlus()) {
+                    Sound.play("merge")
+                    ctl.notifyToast(tr("NEW GAME+ ACTIVE  -  ") + tr(NgPlus.byId(save.ngDifficulty).label))
+                    ctl.leaveLevel()
+                    ctl.openMap()
+                }
+                onClose()
+            }, { confirm = false }
+        )
+        return
+    }
     Box(Modifier.fillMaxSize().background(Color(0xB8030709)), contentAlignment = Alignment.Center) {
         Panel(Modifier.width(460.dp)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(tr("NEW GAME+  DIFFICULTY"), color = Color(0xFFFF5C7A), fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
                 Spacer(Modifier.height(4.dp))
-                Text(tr("Pick how hard the second run hits. Everything you own carries over."), color = Color(0xFFCFE0E4), fontSize = 11.sp, textAlign = TextAlign.Center)
+                Text(tr("Pick how hard the second run hits. Everything you own carries over and the story starts again at World I."), color = Color(0xFFCFE0E4), fontSize = 11.sp, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(8.dp))
                 DifficultyBar(save.ngDifficulty, {
                     save.ngDifficulty = it
@@ -557,13 +579,7 @@ fun NgPlusSheet(ctl: AppController, onClose: () -> Unit) {
                 )
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NeonButton(tr("START NG+"), Color(0xFFFF5C7A), {
-                        if (ctl.activateNgPlus()) {
-                            Sound.play("merge")
-                            ctl.notifyToast(tr("NEW GAME+ ACTIVE  -  ") + tr(NgPlus.byId(save.ngDifficulty).label))
-                        }
-                        onClose()
-                    }, fontSize = 13.sp)
+                    NeonButton(tr("START NG+"), Color(0xFFFF5C7A), { confirm = true }, fontSize = 13.sp)
                     NeonButton(tr("CANCEL"), Color(0xFF9FB2B6), onClose, fontSize = 12.sp)
                 }
             }

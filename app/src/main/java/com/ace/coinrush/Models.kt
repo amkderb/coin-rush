@@ -200,6 +200,7 @@ class SaveData {
     var ctrlPause: Int = 108
     var ctrlLeft: Int = 21
     var ctrlRight: Int = 22
+    var ctrlArt: Int = 100
 
     fun activeSwordId(): String {
         if (activeSword < 0 && masterSword) return "master"

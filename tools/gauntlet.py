@@ -477,6 +477,13 @@ def run():
     time.sleep(2.5)
     screenshot("level1_game_start")
 
+    # 2.19: the touch controls are named for accessibility, so the Sword Art button can be found
+    nodes = dump_nodes() or []
+    check("Sword Art button is on the touch controls", find_node(["ART"], nodes) is not None)
+    # tap it once while the gauge is still charging: nothing should happen and nothing should crash
+    tap_text(["ART"], timeout=2.0, fallback=None)
+    time.sleep(0.5)
+
     # 3b) 2.5: open pause and resume right away, before the run to the right can get the hero killed
     tap_control("pause")
     time.sleep(1.4)
@@ -589,6 +596,10 @@ def run():
         if slug == "records":
             nodes = dump_nodes() or []
             check("Records shows SHARE RECORDS", find_node(["SHARE RECORDS"], nodes) is not None)
+        if slug == "awards":
+            # 2.19: the award list grew past the original nine
+            nodes = dump_nodes() or []
+            check("Awards lists the new 2.19 achievements", find_node(["RELIC HUNTER"], nodes) is not None)
         if slug == "settings":
             # 2.12: scroll the left column down to show the save slots backups
             # 2.13: swipe to the very bottom so the whole SHARE/COPY/PASTE row and its hint show
@@ -787,6 +798,44 @@ def run():
             check("Arabic Gate Keys all-five-keys line is on screen",
                   ar_all["y1"] >= 0 and ar_all["y2"] <= H,
                   "y=%d..%d H=%d" % (ar_all["y1"], ar_all["y2"], H))
+
+    # 7e) 2.19: New Game+ really restarts the story. Seed a save that cleared the story but has
+    # not started NG+ yet (1234 coins, all five blades, final gate cleared), open the Hub, start
+    # New Game+, confirm, and check the map is back at World I with no keys while coins are kept.
+    log("seeding a story-cleared save for the New Game+ restart check (seed_ngplus_ready)")
+    launch_app(wait=7.0, dismiss_dialog=True, extras="--ez seed_ngplus_ready true")
+    screenshot("ngplus_ready_main_menu")
+    if tap_text(["QUEST HUB"], timeout=6.0, fallback=menu_fallback("QUEST HUB")):
+        time.sleep(2.0)
+        screenshot("ngplus_ready_hub")
+        if tap_text(["START NEW GAME+"], timeout=6.0, fallback=None):
+            time.sleep(1.5)
+            screenshot("ngplus_difficulty_sheet")
+            if tap_text(["START NG+"], timeout=5.0, fallback=None):
+                time.sleep(1.2)
+                screenshot("ngplus_confirm")
+                nodes = dump_nodes() or []
+                check("New Game+ asks before restarting the story",
+                      find_node(["BEGIN NEW GAME+"], nodes) is not None)
+                if tap_text(["START"], timeout=4.0, fallback=None):
+                    time.sleep(2.4)
+                    screenshot("ngplus_restarted_world_map")
+                    nodes = dump_nodes() or []
+                    check("New Game+ restarts the story at World I with no keys",
+                          find_node(["KEYS 0/5"], nodes) is not None and find_node(["ASHEN GATE"], nodes) is not None,
+                          "map header or banners missing")
+                    check("New Game+ header shows the difficulty tag and kept coins",
+                          find_node(["NEW GAME+ NORMAL"], nodes) is not None and find_node(["Coins 1234"], nodes) is not None)
+                    check("New Game+ resets World I progress to 0/10",
+                          find_node(["0/10"], nodes) is not None)
+                else:
+                    check("New Game+ confirm START button answered", False)
+            else:
+                check("New Game+ sheet has START NG+", False)
+        else:
+            check("Hub shows START NEW GAME+ after the story ends", False)
+    else:
+        check("Quest Hub opens in the story-cleared seed", False)
 
     # 8) Crash check from the live logcat file and the app process
     logcat = ""

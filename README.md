@@ -1,4 +1,4 @@
-# Coin Rush - 2.18
+# Coin Rush - 2.19
 
 A Solo Leveling-inspired 2D side-scrolling action game for Android. Kotlin + Jetpack Compose, every pixel drawn in Compose Canvas (no images, no game engine).
 
@@ -15,6 +15,15 @@ Built by GitHub Actions on every push to main. The APK lands on the `latest` rel
 - Animated Canvas cutscenes: world intros, boss intros, key pickups, betrayal, final gate, ending.
 - Mythic trial: every 5 logins, and up to 6 launches a day count, so it arrives faster.
 - Save keeps every old key and adds worlds cleared, keys, swords, betrayal, final and endless state.
+
+## What 2.19 adds
+- New Game+ now really restarts the story: starting it from the Hub asks for confirmation, resets levels cleared, the unlocked level, gate keys, story scenes, quests, betrayal and the final gate, while coins, blades and their forge tracks, relics, bonuses, the hero, records, awards and the bestiary carry over. The map opens at World I with 0/5 keys and the chosen NG+ difficulty tag.
+- Sword Art: land hits to fill the new ART gauge beside the health bar (8 hits). When it is full the ART touch button turns gold, and tapping it (or pressing Y on a controller / L on a keyboard) spends the gauge on a wide elemental burst around the hero: 2.4x sword damage to every enemy in range, with the blade's own element rules (WEAK x2, IMMUNE x0.45, status effects, Master Sword all-element behaviour), a shockwave, screen shake and its own sound.
+- Sword Art is rebindable in Settings > Controls alongside move, jump, attack, sprint and pause, and is taught on the final tutorial card.
+- Every touch control now has an accessibility label (LEFT, RIGHT, SPRINT, ART, JUMP, ATTACK), and the ART button is on the controls band.
+- Achievements expanded from 9 to 18: Relic Hunter, Gate Walker, Golden Edge, Second Cycle, Ecologist, Archivist, Depth Twenty, Thirty Days and Slayer, all in Arabic too.
+- Tutorial card moved to the top centre so it no longer covers the HUD clock, best time and blade column or the hero on the ground.
+- Gauntlet: checks the ART control exists and taps it, checks the Awards list shows the new achievements, and adds a seeded end-game save (`seed_ngplus_ready`: story cleared, 1234 coins, five blades) that opens the Hub, starts New Game+, confirms the warning, and checks the World Map restarted at World I with 0/5 keys, 0/10 levels, kept coins and the NG+ tag.
 
 ## What 2.18 adds
 - Tutorial is now five steps: after MOVE, JUMP and ATTACK it teaches SPRINT (hold SPRINT with LEFT or RIGHT to burst forward, clear the widest gaps and outrun charging foes) before the ELEMENTS & THE FORGE card. Step and card counters read n/5.

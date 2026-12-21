@@ -41,6 +41,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -156,6 +158,11 @@ fun Glyph(glyph: String, color: Color, size: Dp) {
             "heart" -> {
                 blk(3, 2, 2, 2); blk(7, 2, 2, 2); blk(2, 4, 8, 2); blk(3, 6, 6, 2); blk(5, 8, 2, 2)
             }
+            // 2.19: Sword Art - a four-point burst with a bright core
+            "art" -> {
+                blk(5, 1, 2, 10); blk(1, 5, 10, 2); blk(4, 3, 2, 6); blk(6, 3, 2, 6); blk(3, 4, 6, 2); blk(3, 6, 6, 2)
+                blk(5, 5, 2, 2, Color.White)
+            }
             else -> blk(4, 4, 4, 4)
         }
     }
@@ -169,7 +176,8 @@ fun ControlButton(
     onDown: () -> Unit,
     onUp: () -> Unit,
     modifier: Modifier = Modifier,
-    filled: Boolean = false
+    filled: Boolean = false,
+    label: String = glyph
 ) {
     var pressed by remember { mutableStateOf(false) }
     val down by rememberUpdatedState(onDown)
@@ -182,6 +190,8 @@ fun ControlButton(
         modifier = modifier
             .size(size)
             .graphicsLayer { scaleX = sc; scaleY = sc }
+            // 2.19: name each touch control for accessibility (and so the Gauntlet can find it)
+            .semantics { contentDescription = label }
             .pointerInput(Unit) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)

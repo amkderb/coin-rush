@@ -47,6 +47,7 @@ class MainActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         ctl = AppController(applicationContext)
         if (intent?.getBooleanExtra("seed_ngplus_full", false) == true) ctl.seedNgPlusFull()
+        if (intent?.getBooleanExtra("seed_ngplus_ready", false) == true) ctl.seedNgPlusReady()
         ctl.onLaunch()
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -94,6 +95,11 @@ class MainActivity : ComponentActivity() {
                 }
                 if (kc == s.ctrlSprint || kc == KeyEvent.KEYCODE_K || kc == KeyEvent.KEYCODE_SHIFT_LEFT) {
                     eng.inSprint = down
+                    return true
+                }
+                // 2.19: Sword Art bound key (Y on a controller, L on a keyboard by default)
+                if (kc == s.ctrlArt || kc == KeyEvent.KEYCODE_L) {
+                    if (down) eng.artQueued = true
                     return true
                 }
                 if (kc == s.ctrlPause || kc == KeyEvent.KEYCODE_ESCAPE || kc == KeyEvent.KEYCODE_ENTER || kc == KeyEvent.KEYCODE_P) {

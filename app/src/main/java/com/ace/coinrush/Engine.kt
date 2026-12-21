@@ -14,6 +14,10 @@ import kotlin.math.sqrt
 
 enum class GameState { PLAY, PAUSED, DEAD, CLEARED }
 
+// 2.19: Sword Art, the combo meter ultimate. Land ART_MAX hits to fill the gauge,
+// then tap ART (or press the bound key) for a wide elemental burst.
+const val ART_MAX = 8
+
 class Enemy(
     val kind: EnemyKind,
     var x: Float,
@@ -221,6 +225,10 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
     var modDmgTakenMul = 1f
     var modHpMul = 1f
     var sprintSfxCd = 0f
+    var artMeter = 0
+    var artQueued = false
+    var artCd = 0f
+    var artFlash = 0f
 
     init {
         hpMax = ((ch.hp + ctl.save.bonusHp).toFloat() * (if (relic?.id == "forest") 1.25f else 1f)).coerceAtLeast(1f)
@@ -279,6 +287,23 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
     private fun ngCoinMul(): Float = ngTier()?.coinMul ?: 1f
 
     fun bossName(k: EnemyKind): String = if (trueFinal && k === EnemyKind.FINAL) "THE FIRST HUNTER - TRUE FORM" else k.title()
+
+    // 2.19: Sword Art names and tint, driven by the blade in hand.
+    fun artTint(): Long {
+        val sid = swordId()
+        if (sid == "master") return 0xFFFFE08A
+        val el = Swords.elemOf(sid)
+        return if (el == Elem.NONE) 0xFFFFE08A else el.tint
+    }
+
+    fun artName(): String = when (swordId()) {
+        "ashen" -> "LIGHTNING ART: STORMCLEAVE"
+        "forest" -> "NATURE ART: ROOTBURST"
+        "flame" -> "FIRE ART: CINDER NOVA"
+        "frost" -> "WATER ART: FROST TIDE"
+        "shadow" -> "GROUND ART: QUAKE"
+        else -> "MASTER ART: SYSTEM BREAK"
+    }
 
     private fun addGround(x: Float, w: Float) {
         solids.add(RectX(x, GROUND_Y, w, 90f))
@@ -754,6 +779,12 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
             if (comboT <= 0f) combo = 0
         }
         if (relicProcT > 0f) relicProcT = max(0f, relicProcT - dt)
+        if (artCd > 0f) artCd = max(0f, artCd - dt)
+        if (artFlash > 0f) artFlash = max(0f, artFlash - dt * 2.4f)
+        if (artQueued) {
+            artQueued = false
+            if (artMeter >= ART_MAX && artCd <= 0f) castSwordArt()
+        }
         if (invuln > 0f) invuln -= dt
         if (atkTimer > 0f) atkTimer -= dt
         if (atkCd > 0f) atkCd -= dt
@@ -1089,6 +1120,7 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
                     e.vx += facing * 34f * (1f + Swords.knockBonus(ctl.save, sid) * 0.5f)
                 }
                 hitAny = true
+                if (artMeter < ART_MAX) artMeter += 1
                 combo++
                 comboT = 2.2f
                 if (combo > maxCombo) maxCombo = combo
@@ -1115,6 +1147,84 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
             hitAny = true
         }
         if (hitAny) atkCd += 0.04f
+    }
+
+    // 2.19: Sword Art - spends the full gauge for a wide burst in the blade's element.
+    // It follows every element rule the sword follows: x2 on a weakness, x0.45 on an immune
+    // body, statuses applied, and the Master Sword uses the foe's own weakness and is never
+    // immune.
+    private fun castSwordArt() {
+        artMeter = 0
+        artCd = 0.45f
+        artFlash = 1f
+        hitStop = 0.07f
+        shake = max(shake, 10f)
+        Sound.play("art")
+        val sid = swordId()
+        val allElem = sid == "master"
+        val elem = Swords.elemOf(sid)
+        val dmgBase = swordDamage() * 2.4f
+        val tint = artTint()
+        val cx = px
+        val cy = py - 24f
+        addRing(cx, cy, 18f, 320f, 0.55f, tint, 7f)
+        addRing(cx, cy, 10f, 200f, 0.42f, 0xFFFFFFFF, 3.5f)
+        burst(cx, cy, 30, tint)
+        msg = artName()
+        msgTimer = 1.7f
+        msgColor = tint
+        val reachR = 360f
+        val snapshot = enemies.toList()
+        for (e in snapshot) {
+            if (!e.alive || !e.active) continue
+            if (abs(e.x - px) > reachR) continue
+            var d = dmgBase
+            val weakHit = if (allElem) e.kind.weak != Elem.NONE else (elem != Elem.NONE && e.kind.weak == elem)
+            val immuneHit = !allElem && elem != Elem.NONE && e.kind.elem == elem
+            val procElem = if (allElem) (if (e.kind.weak != Elem.NONE) e.kind.weak else Elem.NONE) else elem
+            if (weakHit) d *= 2f
+            if (immuneHit) d *= 0.45f
+            if (e.vuln > 0f) d *= 2f
+            e.hp -= d
+            e.flash = 0.22f
+            e.hitT = 0.24f
+            val dmgN = max(1, d.toInt())
+            floatTexts.add(FloatText(e.x, e.y - e.kind.h - 8f, dmgN.toString(), 0xFFFFE27A, true, 0.8f, 0.8f))
+            if (weakHit) floatTexts.add(FloatText(e.x, e.y - e.kind.h - 26f, "WEAK", procElem.tint, true, 0.75f, 0.75f))
+            if (immuneHit) floatTexts.add(FloatText(e.x, e.y - e.kind.h - 26f, "IMMUNE", 0xFF8FA3A8, false, 0.7f, 0.7f))
+            if (!immuneHit) {
+                when (procElem) {
+                    Elem.FIRE -> {
+                        e.burn = 2.8f
+                        if (e.burnTick <= 0f) e.burnTick = 0.4f
+                    }
+                    Elem.WATER -> e.chillT = max(e.chillT, 2.6f)
+                    Elem.NATURE -> e.rootT = max(e.rootT, if (e.kind.boss) 0.9f else 1.8f)
+                    Elem.LIGHTNING -> {
+                        e.stunT = max(e.stunT, if (e.kind.boss) 0.6f else 1.4f)
+                        chainShock(e, dmgBase * 0.5f)
+                    }
+                    else -> {
+                    }
+                }
+            }
+            if (ch.burn) {
+                e.burn = 2.6f
+                if (e.burnTick <= 0f) e.burnTick = 0.4f
+            }
+            if (e.hp <= 0f) killEnemy(e)
+        }
+        var bi = 0
+        while (bi < breakables.size) {
+            val b = breakables[bi]
+            bi++
+            if (!b.alive) continue
+            if (abs((b.x + b.w * 0.5f) - px) > reachR) continue
+            b.hp -= dmgBase * 0.8f
+            b.flash = 0.18f
+            if (b.hp <= 0f) breakOpen(b)
+        }
+        while (floatTexts.size > 30) floatTexts.removeAt(0)
     }
 
     private fun chainShock(src: Enemy, dmg: Float) {
@@ -1609,6 +1719,10 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         jumpQueued = false
         atkTimer = 0f
         atkCd = 0f
+        artMeter = 0
+        artQueued = false
+        artCd = 0f
+        artFlash = 0f
         clearFx()
     }
 
@@ -1671,6 +1785,10 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         jumpQueued = false
         atkTimer = 0f
         atkCd = 0f
+        artMeter = 0
+        artQueued = false
+        artCd = 0f
+        artFlash = 0f
         clearFx()
     }
 

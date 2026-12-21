@@ -235,6 +235,7 @@ object SaveStore {
             d.ctrlPause = j.optInt("ctrlPause", 108)
             d.ctrlLeft = j.optInt("ctrlLeft", 21)
             d.ctrlRight = j.optInt("ctrlRight", 22)
+            d.ctrlArt = j.optInt("ctrlArt", 100)
         } catch (e: Exception) {
             return SaveData()
         }
@@ -360,6 +361,7 @@ object SaveStore {
             j.put("ctrlPause", d.ctrlPause)
             j.put("ctrlLeft", d.ctrlLeft)
             j.put("ctrlRight", d.ctrlRight)
+            j.put("ctrlArt", d.ctrlArt)
             ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(keyFor(slot), j.toString()).apply()
         } catch (e: Exception) {
             // ignore write errors

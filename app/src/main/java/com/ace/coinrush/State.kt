@@ -172,6 +172,47 @@ class AppController(val ctx: Context) {
         Sound.sync(save)
     }
 
+    // 2.19: Gauntlet seed hook for the New Game+ restart check. Writes a save that has just
+    // finished the story (all 50 stages, final gate and all five keys cleared) with 1234 coins,
+    // all five blades, some forge tiers and relics, but has NOT started New Game+ yet. Only an
+    // explicit intent extra reaches it.
+    fun seedNgPlusReady() {
+        val d = SaveData()
+        d.character = "shadow"
+        d.charChosen = true
+        d.unlockedLevel = 50
+        for (i in 1..50) d.completed.add(i)
+        d.completed.add(Content.FINAL_ID)
+        d.coins = 1234
+        d.keys = 5
+        d.keysMask = 0x1F
+        d.swords.clear()
+        for (id in listOf("ashen", "forest", "flame", "frost", "shadow")) d.swords.add(SwordInst(id, 0))
+        d.upg["ashen:edge"] = 2
+        d.upg["flame:crit"] = 1
+        d.activeSword = 0
+        for (w in 0..4) d.seenSwordCuts.add(w)
+        d.relics.add("Colossus Core")
+        d.relics.add("Ember Core")
+        d.equippedRelic = "Ember Core"
+        d.betrayalSeen = true
+        d.seenIntro = true
+        d.tutorialDone = true
+        d.finalCleared = true
+        d.endingSeen = true
+        d.masterSword = true
+        d.loginCount = 12
+        d.totalKills = 420
+        d.endlessDepth = 6
+        d.lang = "en"
+        SaveStore.setActiveSlot(ctx, 0)
+        slot = 0
+        save = d
+        engine = null
+        syncPrefs()
+        touch()
+    }
+
     fun switchSlot(i: Int) {
         val target = i.coerceIn(0, 2)
         if (target == slot) return
@@ -248,6 +289,7 @@ class AppController(val ctx: Context) {
             "jump" -> save.ctrlJump = code
             "attack" -> save.ctrlAttack = code
             "sprint" -> save.ctrlSprint = code
+            "art" -> save.ctrlArt = code
             "pause" -> save.ctrlPause = code
             "left" -> save.ctrlLeft = code
             "right" -> save.ctrlRight = code
@@ -256,9 +298,29 @@ class AppController(val ctx: Context) {
         touch()
     }
 
+    // 2.19: New Game+ really restarts the story. The hunter keeps everything they earned
+    // (coins, blades and their forge tracks, relics, bonuses, hero, records, awards, bestiary)
+    // while the levels, gate keys, story scenes and the final gate reset for the second run.
     fun activateNgPlus(): Boolean {
         if (!save.finalCleared || save.ngPlus) return false
         save.ngPlus = true
+        save.completed.clear()
+        save.unlockedLevel = 1
+        save.keysMask = 0
+        save.keys = 0
+        save.seenIntros.clear()
+        save.seenBossIntros.clear()
+        save.seenIntro = false
+        save.betrayalSeen = false
+        save.betrayalPending = false
+        save.finalCleared = false
+        save.endingSeen = false
+        save.endingPending = false
+        save.activeQuest = ""
+        save.questProgress = 0
+        save.claimQuest = ""
+        save.lastLevel = 0
+        engine = null
         touch()
         return true
     }

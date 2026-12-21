@@ -284,6 +284,15 @@ object Sound {
                 for (i in notes.indices) sweep(o, i * 0.07f, i * 0.07f + 0.12f, notes[i], notes[i], 0, 0.4f)
                 return o
             }
+            "art" -> {
+                // 2.19: Sword Art burst - rising sweep, bright chime and a burst of noise
+                val o = buf(0.75f)
+                sweep(o, 0f, 0.38f, 220f, 1320f, 2, 0.5f)
+                sweep(o, 0.08f, 0.55f, 880f, 1760f, 0, 0.35f)
+                sweep(o, 0.2f, 0.75f, 1760f, 440f, 1, 0.3f)
+                noise(o, 0f, 0.3f, 0.35f, 61)
+                return o
+            }
             else -> return ShortArray(0)
         }
     }

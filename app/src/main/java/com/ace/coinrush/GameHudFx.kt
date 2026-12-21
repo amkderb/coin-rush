@@ -93,6 +93,23 @@ fun DrawScope.drawHudBig(e: GameEngine, cache: RenderCache) {
             }
             s++
         }
+        // 2.19: Sword Art gauge beside the health bar. Land hits to fill it, then tap ART.
+        val artTint = c(e.artTint())
+        val artReadyNow = e.artMeter >= ART_MAX && e.artCd <= 0f
+        val artBX = 238f
+        val artBY = 52f
+        val artPulse = if (artReadyNow) 0.6f + 0.4f * sin(time * 9f) else 1f
+        pxFrame(artBX - 2f, artBY - 2f, 128f, 18f,
+            if (artReadyNow) Color(0xFFFFE08A).copy(alpha = 0.65f + 0.35f * artPulse) else Color(0xCC3A4A50),
+            Color(0xE60A1418), 2f)
+        val artLit = e.artMeter.coerceIn(0, ART_MAX)
+        var asg = 0
+        while (asg < ART_MAX) {
+            if (asg < artLit) pxRect(if (artReadyNow) Color(0xFFFFE08A).copy(alpha = artPulse) else artTint, Offset(artBX + asg * 15f, artBY), Size(13f, 12f))
+            asg++
+        }
+        drawStr(if (artReadyNow) "ART READY" else "ART", artBX + 133f, artBY + 10f, 10f,
+            if (artReadyNow) Color(0xFFFFE08A).copy(alpha = artPulse) else Color(0xFF8FA3A8), 0, true)
         val pop = 1f + cache.coinPop * 0.18f
         pxCoin(26f, 86f, 22f * pop, 0.72f + 0.28f * abs(cos(time * 4f)))
         drawStr(cache.coinText, 44f, 94f, 18f + cache.coinPop * 2f, Color(0xFFFFE08A), 0, true)

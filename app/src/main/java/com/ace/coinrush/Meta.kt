@@ -15,7 +15,17 @@ object Achievements {
         Achievement("final", "THE STORY ENDS", "Clear the final gate.", { it.finalCleared }),
         Achievement("endless10", "DEEP DIVER", "Reach depth 10 in the Endless Trial.", { it.endlessDepth >= 10 }),
         Achievement("daily7", "SEVEN DAYS", "Hold a 7-day daily challenge streak.", { it.dailyStreak >= 7 }),
-        Achievement("kills100", "CENTURION", "Slay 100 foes.", { it.totalKills >= 100 })
+        Achievement("kills100", "CENTURION", "Slay 100 foes.", { it.totalKills >= 100 }),
+        // 2.19: the gap pass gave the systems that had no award of their own one each.
+        Achievement("relic8", "RELIC HUNTER", "Hold all eight relics.", { it.relics.size >= Relics.list.size }),
+        Achievement("all_50", "GATE WALKER", "Clear all 50 world stages.", { (1..50).all { id -> id in it.completed } }),
+        Achievement("enchanted", "GOLDEN EDGE", "Forge the enchanted Master Sword.", { it.masterEnchanted }),
+        Achievement("ngplus", "SECOND CYCLE", "Start New Game+.", { it.ngPlus }),
+        Achievement("bestiary_all", "ECOLOGIST", "Meet every enemy in the Bestiary.", { EnemyKind.all.all { k -> it.seenEnemies.contains(k.key()) } }),
+        Achievement("lore_all", "ARCHIVIST", "Unlock every entry in the Story Log.", { Lore.entries.all { e -> e.unlocked(it) } }),
+        Achievement("endless20", "DEPTH TWENTY", "Reach depth 20 in the Endless Trial.", { it.endlessDepth >= 20 }),
+        Achievement("daily30", "THIRTY DAYS", "Hold a 30-day daily challenge streak.", { it.dailyStreak >= 30 }),
+        Achievement("kills1000", "SLAYER", "Slay 1,000 foes.", { it.totalKills >= 1000 })
     )
 
     fun newlyUnlocked(save: SaveData): List<Achievement> = list.filter { it.id !in save.unlockedAch && it.check(save) }

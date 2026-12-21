@@ -76,18 +76,7 @@ fun GameScreen(ctl: AppController) {
     val bandH = (72f * maxOf(1f, btnS)).dp
     Box(Modifier.fillMaxSize().background(Color(0xFF05090C))) {
         Column(Modifier.fillMaxSize()) {
-            BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-                // The tutorial card used to sit at the bottom centre and hid the hero. It now
-                // floats at the top, on whichever side the hero is not (2.4).
-                val tutorialViewW = if (maxHeight.value > 0f) maxWidth.value / maxHeight.value * VIEW_H else 1280f
-                val heroOnLeft by remember(eng, tutorialViewW) {
-                    derivedStateOf {
-                        if (eng.tick >= 0) {
-                            val camX = (eng.camFocus - tutorialViewW * 0.40f).coerceIn(0f, maxOf(0f, eng.levelW - tutorialViewW))
-                            (eng.px - camX) < tutorialViewW * 0.55f
-                        } else true
-                    }
-                }
+            Box(Modifier.fillMaxWidth().weight(1f)) {
                 Canvas(Modifier.fillMaxSize()) {
                     // These snapshot reads MUST stay inside the draw scope. eng.tick is bumped
                     // every frame by the game loop above, so reading it here invalidates the
@@ -121,11 +110,9 @@ fun GameScreen(ctl: AppController) {
                     }
                 }
                 if (eng.spec.id == 1 && !ctl.save.tutorialDone && eng.state == GameState.PLAY) {
-                    if (heroOnLeft) {
-                        TutorialHint(ctl, eng, Modifier.align(Alignment.TopEnd).padding(top = 104.dp, end = 10.dp))
-                    } else {
-                        TutorialHint(ctl, eng, Modifier.align(Alignment.TopStart).padding(top = 104.dp, start = 10.dp))
-                    }
+                    // 2.19: the tutorial card now floats top-centre, clear of the HP/ART bars on
+                    // the left, the clock/best/blade column on the right and the hero on the ground.
+                    TutorialHint(ctl, eng, Modifier.align(Alignment.TopCenter).padding(top = 62.dp))
                 }
             }
             GameControls(eng, bandH)
@@ -160,12 +147,15 @@ fun TutorialHint(ctl: AppController, eng: GameEngine, modifier: Modifier = Modif
         3 -> "Hold SPRINT with LEFT or RIGHT to burst forward. Clear the widest gaps and outrun charging foes."
         else -> "Each blade carries an element: WEAK hits deal x2, IMMUNE hits deal x0.45. Spend coins in THE FORGE to upgrade each sword. Special chests hide off the trail."
     }
-    Panel(modifier.width(if (step >= 4) 400.dp else 300.dp)) {
+    Panel(modifier.width(if (step >= 4) 380.dp else 300.dp)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(tr("TUTORIAL  ") + (step + 1).coerceAtMost(5) + "/5  -  " + tr(title), color = Color(0xFF35E0C8), fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
             Spacer(Modifier.height(4.dp))
             Text(tr(body), color = Color(0xFFE8F4F3), fontSize = 11.sp, textAlign = TextAlign.Center, lineHeight = 15.sp)
             if (step >= 4) {
+                Spacer(Modifier.height(5.dp))
+                // 2.19: the Sword Art is taught alongside the elements on the closing card.
+                Text(tr("Land hits to fill ART, then tap ART for an elemental Sword Art burst."), color = Color(0xFFFFE08A), fontSize = 10.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, lineHeight = 13.sp)
                 Spacer(Modifier.height(8.dp))
                 NeonButton(tr("GOT IT"), Color(0xFF35E0C8), {
                     ctl.save.tutorialDone = true
@@ -210,6 +200,8 @@ fun SmallIconButton(glyph: String, color: Color, onClick: () -> Unit) {
 fun GameControls(eng: GameEngine, bandHeight: Dp) {
     val s = eng.ctl.save.btnScale.coerceIn(0.8f, 1.2f)
     val lefty = eng.ctl.save.leftHanded
+    // 2.19: derived so the ART button only recomposes when it flips between charging and ready
+    val artReady by remember(eng) { derivedStateOf { if (eng.tick >= 0) eng.artMeter >= ART_MAX && eng.artCd <= 0f else false } }
     val moveRow: @Composable () -> Unit = {
         Row(
             horizontalArrangement = Arrangement.spacedBy((12 * s).dp),
@@ -225,6 +217,8 @@ fun GameControls(eng: GameEngine, bandHeight: Dp) {
             verticalAlignment = Alignment.Bottom
         ) {
             ControlButton("sprint", (48 * s).dp, c(eng.world.accent), { eng.inSprint = true }, { eng.inSprint = false })
+            // 2.19: Sword Art button lights up gold once the gauge is full
+            ControlButton("art", (52 * s).dp, if (artReady) Color(0xFFFFE08A) else c(eng.world.accent), { eng.artQueued = true }, {}, filled = artReady, label = "ART")
             ControlButton("jump", (58 * s).dp, Color(0xFF9FB2B6), { eng.jumpQueued = true }, {})
             ControlButton("attack", (64 * s).dp, c(Content.char(eng.ctl.save.character).c1), { eng.inAttack = true }, { eng.inAttack = false }, filled = true)
         }
