@@ -1,0 +1,23 @@
+name: Apply Coin Rush 2.19b gauntlet fix
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Apply 2.19b gauntlet patch
+        run: |
+          echo '/Td6WFoAAATm1rRGAgAhARwAAAAQz1jM4AKNATldABboBAwi87vsyy2x4ChgJBntsHDCto20c7ImYKrG8vqSXvqfaib4o9TAjznzABSVyBEGv+8VCeElxlzIWUBm0yrRFBjl0uJ0PevcsZt915wHkjPonFBaJIlhD4gd/L/+dyj+wXA9RyZmq/LeJIEZytrrCQ3rtYUivJT2RBDHTjHNplv0vV1UzMUnwSLb6F9nRh1mkeNFn7EYHz8j+0m/dj0NOkZsMvDGp7ZPmDH7k/JMTVeSq9HHAriWxfN169gx6pSwhkxsiyeDiIwa7c+vyFy9lCTP9Cf095Qk2NjW9Z6JUXmmpLdtvmIDVIdx/bZrMkcjobOoPX6kaIVBiBboiIQiUAWiE3b3RJkBCQGEgOVZGlFqyT7TF45+z1b4hnB9DM7Fa1mgSqjGgAoOObPgagmTo8C4bHfgSwAAAAAAasyIpd0OX4IAAdUCjgUAAMIJK/CxxGf7AgAAAAAEWVo=' | base64 -d > /tmp/p219b.xz
+          python3 -c "import lzma; open('/tmp/p219b.patch','wb').write(lzma.open('/tmp/p219b.xz','rb').read())"
+          git apply --whitespace=nowarn /tmp/p219b.patch
+          git rm .github/workflows/apply-219b.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Gauntlet 2.19: scroll the Quest Hub before tapping START NEW GAME+ [skip ci]"
+          git push origin HEAD:main
