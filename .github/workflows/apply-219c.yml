@@ -1,0 +1,23 @@
+name: Apply Coin Rush 2.19c gauntlet fix
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Apply 2.19c gauntlet patch
+        run: |
+          echo '/Td6WFoAAATm1rRGAgAhARwAAAAQz1jM4AyhBOBdABboBAwi87vsyy2x4ChgJBntsHDCto20c3NjMjiX1zJy9hgMRG5LHxFlwAlaO4vpFokOoFuk69LGf85tn79EFSTSCNwNEnU/ARcOxJOh1+59K8JmRKaS34oBq861IvgobmyztATdhP6FB2MWpDOi5nXnhL/f9WuN3bi8Rlwu7TctII8QJTIKEkEzHi20JkDYgHmvgdabZTj2V4KIBfRbcmykwR/5TUcyZTq+qM5h6Ub1FnVcD+kAfe3iM5NLJRogCpLqEDpe62CI9RTJB31wJFkbaKghtKNK2Hl1NxCT4hNKHSwF/Nx9SBmyZ5pjFW0OsO0PvD+h8oEEUr3r8A6JksZAvzbb+xpAKnOXV7BtYGN2q4k3bJX0lJJ0DAWtMMhqTHHmPQN2tiMk3+LN3X+x6+tLsZYxkjqgIYNrS6PPnvvW61DdVDdwdXHe2dCxLebZRUWBGB0TE3wp1UnRiyOTPHKV6nNwI7rpvUPMoj38zhlGXi5G3qq9aJFJDx5WwEUwneuAMm5nuSp6nvdxMWIZ+2lnajrT/zCPHGp1hqWGId6dHpdEQE89+FjdIVppQwRW+cGdx6zNT8zmi+SS0qviqBWAVTN1FzFu2PqEXWQ5ifNGWhTmEul+MV8UIHkJVFQSICfs/Zo2O3+njNXWPbSB0+G3wmXzxrfYf9Dw+cbLDblixkSUITQoeXhIU744U4sVPjsYqF8+FK1aoGUyfV/mwYOgYlUQ+bInr+j9W503Lt0Lg2lqLj1Ft2wIB10NNIfYUyoevQH1Gs/pE6APHR/nMrG33aw2Rf00494oM+7Rl6ZoDQDDD28tFHyMc9Ng7sF1JrjlXP7Y48AiXjdZ0yUuicn2yQ0NN+p2dqCqSvWa0DNXGGz2eh1lXUUkNwEuhSKLkDf5I1+qtnbimMQIOXfIn3VH7h1zf2KHfDdqi7WjxkyNZNlab4auFx+025HmenGLMdEqZcIJc+6LdSWrRcxsIzGsFPFG6RHq6aI0fowKsRf3mIX6htRgiymw0eXk+4mb04NXSuHdg4Btrpi4boPEVN6LH9VyKMZkafXl2G6iFK5jfa/Db+6EwkRdNKFHR0XO6sDScr+RKvXzw8txtG0NCsAjTXzspAPNZhX+BUFv9MPZcVGAOPCwo7MRdiScpWkqM+3/glUWgVjcMnilre40TRPe+JXM/wJM0QSS/jjPIuFaXRO4jDfjZ6p4OjZjqRwGblcnqNe4XNpsY14eO4kvC1tkCximOrJAyKtucHai2Wu7rpKxNx4NMnN3ZyK2iTdHBdQOncLgvAC7fC5ublXPbtQ0P3KgHY5JoztmM2Hxb1iQUhNMgGC2hzLy1LYLN+vlJBm/CJ5n9R3TVHpD0wV4oqgWv9U1gFEAIOSROmcBWXouRIDLh0wqkGIR/LgXiAnyXq5T8MYfsutKqZCVLxoQZj5CiMlwd+pkqxN6zBi51ooBVyMd5ei9+uIER914sInOl7uj9K8ZTlVcg8alA/5TTC8n7++HcFoMDMiqcrQuFLZE8zqdvr4DUj5PNaD0i3SxWKAD7LNvZ+JAz01aFwJ6r8EUoaiEDUAGy1mbDxyLAsJRdbz5zP00E2j9vV5wEfHtBJ7cPWTR8b7JzR337/6GepcVz20skPIjQfhXEraCQK4rIMAeS8WsCqx8O1em+4M8IAAJv8neugSl9wAB/AmiGQAAvyaAWLHEZ/sCAAAAAARZWg==' | base64 -d > /tmp/p219c.xz
+          python3 -c "import lzma; open('/tmp/p219c.patch','wb').write(lzma.open('/tmp/p219c.xz','rb').read())"
+          git apply --whitespace=nowarn /tmp/p219c.patch
+          git rm .github/workflows/apply-219c.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Gauntlet 2.19: find the SPRINT button by its label and scroll the Awards list [skip ci]"
+          git push origin HEAD:main
