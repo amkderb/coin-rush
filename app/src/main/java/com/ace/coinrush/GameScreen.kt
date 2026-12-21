@@ -355,6 +355,8 @@ fun PauseOverlay(ctl: AppController, eng: GameEngine) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                     NeonButton(tr("RESUME"), Color(0xFF35E0C8), { eng.state = GameState.PLAY }, Modifier.weight(1f), fontSize = 12.sp)
                     NeonButton(tr("RESTART"), Color(0xFFFFB84D), { confirm = "restart" }, Modifier.weight(1f), fontSize = 12.sp)
+                    // 2.17: change volume, assist mode and controls without quitting the run.
+                    NeonButton(tr("SETTINGS"), Color(0xFF9FB2B6), { ctl.go(Screen.SETTINGS) }, Modifier.weight(1f), fontSize = 11.sp)
                     NeonButton(tr("QUIT"), Color(0xFFFF5C7A), { confirm = "quit" }, Modifier.weight(1f), fontSize = 12.sp)
                 }
             }

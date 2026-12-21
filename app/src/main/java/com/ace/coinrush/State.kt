@@ -42,8 +42,14 @@ class AppController(val ctx: Context) {
 
     fun go(s: Screen) {
         if (s == Screen.WORLDS) mapWorld = -1
-        if (s == Screen.SETTINGS && screen != Screen.GAME) settingsFrom = Screen.MENU
+        // 2.17: Settings opened over a paused run returns to that run, not the main menu.
+        if (s == Screen.SETTINGS) settingsFrom = if (screen == Screen.GAME) Screen.GAME else Screen.MENU
         screen = s
+    }
+
+    // 2.17: leave Settings back to the paused run it was opened from (or the main menu).
+    fun leaveSettings() {
+        if (settingsFrom == Screen.GAME && engine != null) screen = Screen.GAME else screen = Screen.MENU
     }
 
     // 2.5: pause a live run safely, clearing held inputs so nothing stays pressed.
@@ -92,7 +98,7 @@ class AppController(val ctx: Context) {
                 return true
             }
             Screen.SETTINGS -> {
-                go(if (settingsFrom == Screen.GAME) Screen.GAME else Screen.MENU)
+                leaveSettings()
                 return true
             }
             Screen.MENU -> return false
@@ -187,6 +193,19 @@ class AppController(val ctx: Context) {
     fun shareBackup(): Boolean {
         SaveStore.save(ctx, save)
         return SaveStore.shareSlot(ctx, slot)
+    }
+
+    // 2.17: Records can be shared as a short plain-text card.
+    fun shareRecords(): Boolean {
+        val s = save
+        val cleared50 = (1..50).count { it in s.completed }
+        val starSum = (1..50).sumOf { s.starsOf(it) }
+        val hero = Content.char(s.character).name
+        val txt = "Coin Rush v" + Content.GAME_VERSION + "  -  " + hero + "\n" +
+            "Stages " + cleared50 + "/50  -  Stars " + starSum + "/150\n" +
+            "Foes slain " + s.totalKills + "  -  Endless best " + s.endlessDepth + " (" + endlessRank(s.endlessDepth) + ")\n" +
+            "Coins " + s.coins + "  -  Gate keys " + s.keyCount() + "/5  -  Daily streak " + s.dailyStreak
+        return SaveStore.shareText(ctx, "Coin Rush records", txt)
     }
 
     fun copyBackup(): Boolean {

@@ -483,6 +483,27 @@ def run():
         time.sleep(1.2)
         screenshot("game_resumed_early")
 
+    # 3c) 2.17: Settings opens over a paused run from the pause menu, and its RESUME button
+    # comes straight back to that same paused run instead of the main menu.
+    tap_control("pause")
+    time.sleep(1.3)
+    if tap_text(["SETTINGS"], timeout=5.0, fallback=None):
+        time.sleep(1.5)
+        screenshot("pause_settings")
+        nodes = dump_nodes() or []
+        check("pause menu SETTINGS opens the settings screen", find_node(["SOUND EFFECTS"], nodes) is not None)
+        if tap_text(["RESUME"], timeout=5.0, fallback=None):
+            time.sleep(1.4)
+            nodes = dump_nodes() or []
+            check("settings RESUME returns to the paused run", find_node(["PAUSED"], nodes) is not None)
+            screenshot("pause_settings_resumed")
+            tap_text(["RESUME"], timeout=5.0, fallback=None)
+            time.sleep(1.2)
+    else:
+        check("pause menu has a SETTINGS button", False)
+        if tap_text(["RESUME"], timeout=4.0, fallback=None):
+            time.sleep(1.0)
+
     # 4) Play: run right, jump, attack, run further
     hold_control("right", 2500)
     screenshot("game_run_right")
@@ -550,6 +571,9 @@ def run():
         tap_text([label], timeout=6.0, fallback=menu_fallback(label))
         time.sleep(1.8)
         screenshot("menu_" + slug)
+        if slug == "records":
+            nodes = dump_nodes() or []
+            check("Records shows SHARE RECORDS", find_node(["SHARE RECORDS"], nodes) is not None)
         if slug == "settings":
             # 2.12: scroll the left column down to show the save slots backups
             # 2.13: swipe to the very bottom so the whole SHARE/COPY/PASTE row and its hint show

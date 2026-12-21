@@ -60,8 +60,15 @@ fun RecordsScreen(ctl: AppController) {
                 color = Color(0xFFCFE0E4), fontSize = 10.sp, fontWeight = FontWeight.Bold
             )
         }
+        Spacer(Modifier.height(4.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // 2.17: share a short plain-text card of these records through the phone's share sheet.
+            NeonButton(tr("SHARE RECORDS"), Color(0xFF56B4E9), {
+                if (!ctl.shareRecords()) ctl.notifyToast(tr("NOTHING TO SHARE YET"))
+            }, fontSize = 10.sp)
+            Text(tr("Stars: 3 = cleared on the first try, 2 = in 2-3 tries, 1 = in 4 or more."), color = Color(0xFF7E9296), fontSize = 9.sp, modifier = Modifier.weight(1f))
+        }
         Spacer(Modifier.height(2.dp))
-        Text(tr("Stars: 3 = cleared on the first try, 2 = in 2-3 tries, 1 = in 4 or more."), color = Color(0xFF7E9296), fontSize = 9.sp)
         var any = false
         for (id in (1..50) + (101..105)) {
             val att = save.attempts[id] ?: 0

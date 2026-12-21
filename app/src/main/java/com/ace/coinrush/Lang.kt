@@ -164,6 +164,8 @@ private val AR: Map<String, String> = mapOf(
     "BESTIARY" to "الوحوش",
     "AWARDS" to "الجوائز",
     "RECORDS" to "الأرقام القياسية",
+    "SHARE RECORDS" to "مشاركة الأرقام القياسية",
+    "NOTHING TO SHARE YET" to "لا يوجد ما يُشارك بعد",
     "BACK" to "رجوع",
     "CLOSE" to "إغلاق",
     "CANCEL" to "إلغاء",

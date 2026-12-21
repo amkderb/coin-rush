@@ -429,6 +429,22 @@ object SaveStore {
         }
     }
 
+    // 2.17: plain-text share sheet (records card).
+    fun shareText(ctx: Context, subject: String, body: String): Boolean {
+        return try {
+            val i = Intent(Intent.ACTION_SEND)
+            i.type = "text/plain"
+            i.putExtra(Intent.EXTRA_SUBJECT, subject)
+            i.putExtra(Intent.EXTRA_TEXT, body)
+            val chooser = Intent.createChooser(i, subject)
+            chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            ctx.startActivity(chooser)
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
     fun copySlot(ctx: Context, slot: Int): Boolean {
         return try {
             val raw = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(keyFor(slot), null)

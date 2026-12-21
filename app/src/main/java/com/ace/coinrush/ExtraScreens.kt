@@ -340,9 +340,12 @@ fun SettingsScreen(ctl: AppController) {
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NeonButton(tr("BACK"), Color(0xFF9FB2B6), { ctl.go(Screen.MENU) }, fontSize = 12.sp)
-                    NeonButton(tr("HUB"), Color(0xFFB07CFF), { ctl.go(Screen.HUB) }, fontSize = 12.sp)
-                    NeonButton(tr("RECORDS"), Color(0xFF35E0C8), { ctl.go(Screen.RECORDS) }, fontSize = 12.sp)
+                    // 2.17: opened from a paused run, this reads RESUME and goes back to the run.
+                    NeonButton(tr(if (ctl.settingsFrom == Screen.GAME) "RESUME" else "BACK"), Color(0xFF9FB2B6), { ctl.leaveSettings() }, fontSize = 12.sp)
+                    if (ctl.settingsFrom != Screen.GAME) {
+                        NeonButton(tr("HUB"), Color(0xFFB07CFF), { ctl.go(Screen.HUB) }, fontSize = 12.sp)
+                        NeonButton(tr("RECORDS"), Color(0xFF35E0C8), { ctl.go(Screen.RECORDS) }, fontSize = 12.sp)
+                    }
                 }
             }
         }

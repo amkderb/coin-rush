@@ -1,4 +1,4 @@
-# Coin Rush - 2.16
+# Coin Rush - 2.17
 
 A Solo Leveling-inspired 2D side-scrolling action game for Android. Kotlin + Jetpack Compose, every pixel drawn in Compose Canvas (no images, no game engine).
 
@@ -15,6 +15,11 @@ Built by GitHub Actions on every push to main. The APK lands on the `latest` rel
 - Animated Canvas cutscenes: world intros, boss intros, key pickups, betrayal, final gate, ending.
 - Mythic trial: every 5 logins, and up to 6 launches a day count, so it arrives faster.
 - Save keeps every old key and adds worlds cleared, keys, swords, betrayal, final and endless state.
+
+## What 2.17 adds
+- Pause menu has a SETTINGS button: sound, music, assist mode, button size, language and controls open over a paused run, and Settings shows RESUME there so it returns to the same paused run instead of the main menu (the phone Back button does the same). Hub and Records are hidden while a run sits behind Settings.
+- Records has a SHARE RECORDS button: a plain-text card with the hero, stages and stars, foes slain, endless best, coins, gate keys and daily streak, sent through the phone's share sheet.
+- Gauntlet: pauses, opens SETTINGS from the pause menu, checks the Settings screen opened, taps RESUME there and checks the run is still PAUSED underneath, resumes, then checks SHARE RECORDS sits on the Records screen.
 
 ## What 2.16 adds
 - World Map header rebuilt as two stacked rows of single-line text (title + coins + hero on top, key slots + KEYS n/5 + NG+ difficulty tag below). Fixes the blank map body reported with NG+ Impossible and 5/5 keys held: the single Row ran out of width, the trailing text was squeezed to almost no width and wrapped into a tall stack that pushed the world list to zero height, while "KEYS 5/5" and "NEW GAME+ IMPOSSIBLE" drew over each other.
