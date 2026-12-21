@@ -309,6 +309,21 @@ fun HubScreen(ctl: AppController) {
                             }
                         }
                         Spacer(Modifier.height(4.dp))
+                        // 2.21: a save whose betrayal is queued (the old id 35 trigger, or any
+                        // save that was already past World III when 2.21 moved it to id 25) can
+                        // watch VESPER turn right here instead of having to clear another stage.
+                        if (save.betrayalPending && !gone) {
+                            Text(tr("VESPER has turned. He will not answer again."), color = Color(0xFFFF5C7A), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.height(4.dp))
+                            NeonButton(tr("VESPER TURNS"), Color(0xFFFF5C7A), {
+                                ctl.playAnimGo("betrayal", Screen.HUB) {
+                                    save.betrayalSeen = true
+                                    save.betrayalPending = false
+                                    ctl.touch()
+                                }
+                            }, fontSize = 12.sp)
+                            Spacer(Modifier.height(8.dp))
+                        }
                         val toMythic = ctl.remainingMythicLogins()
                         Text(
                             if (save.mythicReady) tr("MYTHIC trial ready - every 5 logins grants one.")

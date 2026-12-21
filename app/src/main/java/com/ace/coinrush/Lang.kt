@@ -88,7 +88,8 @@ private val RX_REWARD_COINS = Regex("^(\\d+) coins$")
 private val RX_CLAIM_HUB = Regex("^(.+) - claim it in the Hub$")
 private val RX_DAILY_TOAST = Regex("^DAILY CLEARED  \\+(\\d+) COINS  ·  STREAK (\\d+)$")
 private val RX_WEEKLY_TOAST = Regex("^WEEKLY HUNT CLEARED  \\+(\\d+) COINS$")
-private val RX_SLOT_SUMMARY = Regex("^(\\d+)c  (\\d+) stages(  NG\\+)?$")
+// 2.21: achievement unlock toast with the coins it just paid, e.g. "FIRST BLOOD  +100 coins"
+private val RX_ACH_REWARD_TOAST = Regex("^(.+)  \\+(\\d+) coins$")
 
 private fun arDynamic(s: String): String? {
     RX_RARITY_TITLE.matchEntire(s)?.let {
@@ -143,8 +144,9 @@ private fun arDynamic(s: String): String? {
         return "أُكمل التحدي اليومي  +" + it.groupValues[1] + " عملة  ·  سلسلة " + it.groupValues[2]
     }
     RX_WEEKLY_TOAST.matchEntire(s)?.let { return "اكتمل صيد الأسبوع  +" + it.groupValues[1] + " عملة" }
-    RX_SLOT_SUMMARY.matchEntire(s)?.let {
-        return it.groupValues[1] + " عملة  " + it.groupValues[2] + " مراحل" + (if (it.groupValues[3].isNotEmpty()) "  NG+" else "")
+    RX_ACH_REWARD_TOAST.matchEntire(s)?.let {
+        val names = it.groupValues[1].split("  ·  ").joinToString("  ·  ") { n -> arName(n) }
+        return names + "  +" + it.groupValues[2] + " عملة"
     }
     return null
 }
@@ -1029,5 +1031,9 @@ private val AR: Map<String, String> = mapOf(
     "TIME PLAYED " to "وقت اللعب ",
     "DEATHS " to "الوفيات ",
     "Time played " to "وقت اللعب ",
-    "Deaths " to "الوفيات "
+    "Deaths " to "الوفيات ",
+    // 2.21: award coin rewards, richer save-slot lines, world star totals
+    "coins" to "عملة",
+    "stars" to "نجوم",
+    "Story cleared" to "القصة مكتملة"
 )

@@ -104,6 +104,9 @@ object MapContent {
 
     fun levelsDone(save: SaveData, world: Int): Int = (1..10).count { (world * 10 + it) in save.completed }
 
+    // 2.21: stars earned across a world's ten stages (3 a stage, 30 max).
+    fun worldStars(save: SaveData, world: Int): Int = (1..10).sumOf { n -> save.starsOf(world * 10 + n) }
+
     fun worldTrials(save: SaveData, world: Int): Int {
         val base = world * 10
         var n = 0

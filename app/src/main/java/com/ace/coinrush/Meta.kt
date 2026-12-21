@@ -3,32 +3,36 @@ package com.ace.coinrush
 import java.time.LocalDate
 import kotlin.math.min
 
-data class Achievement(val id: String, val name: String, val desc: String, val check: (SaveData) -> Boolean)
+// 2.21: every award pays coins once, on the moment it unlocks. The amount rides on the
+// award so the Awards screen and the unlock toast can both show it.
+data class Achievement(val id: String, val name: String, val desc: String, val coins: Int, val check: (SaveData) -> Boolean)
 
 object Achievements {
     val list: List<Achievement> = listOf(
-        Achievement("first_clear", "FIRST BLOOD", "Clear any stage.", { it.completed.isNotEmpty() }),
-        Achievement("all_blades", "FIVE BLADES", "Hold all five world blades.", { it.hasAllSwords() }),
-        Achievement("master", "MASTER SWORD", "Forge the Master Sword.", { it.masterSword }),
-        Achievement("no_hit_boss", "UNTOUCHED", "Beat a world boss without taking a single hit.", { it.flagHitlessBoss }),
-        Achievement("combo5", "STYLE ICON", "Land a 5-hit combo.", { it.flagCombo5 }),
-        Achievement("final", "THE STORY ENDS", "Clear the final gate.", { it.finalCleared }),
-        Achievement("endless10", "DEEP DIVER", "Reach depth 10 in the Endless Trial.", { it.endlessDepth >= 10 }),
-        Achievement("daily7", "SEVEN DAYS", "Hold a 7-day daily challenge streak.", { it.dailyStreak >= 7 }),
-        Achievement("kills100", "CENTURION", "Slay 100 foes.", { it.totalKills >= 100 }),
+        Achievement("first_clear", "FIRST BLOOD", "Clear any stage.", 100, { it.completed.isNotEmpty() }),
+        Achievement("all_blades", "FIVE BLADES", "Hold all five world blades.", 150, { it.hasAllSwords() }),
+        Achievement("master", "MASTER SWORD", "Forge the Master Sword.", 300, { it.masterSword }),
+        Achievement("no_hit_boss", "UNTOUCHED", "Beat a world boss without taking a single hit.", 200, { it.flagHitlessBoss }),
+        Achievement("combo5", "STYLE ICON", "Land a 5-hit combo.", 75, { it.flagCombo5 }),
+        Achievement("final", "THE STORY ENDS", "Clear the final gate.", 400, { it.finalCleared }),
+        Achievement("endless10", "DEEP DIVER", "Reach depth 10 in the Endless Trial.", 150, { it.endlessDepth >= 10 }),
+        Achievement("daily7", "SEVEN DAYS", "Hold a 7-day daily challenge streak.", 150, { it.dailyStreak >= 7 }),
+        Achievement("kills100", "CENTURION", "Slay 100 foes.", 100, { it.totalKills >= 100 }),
         // 2.19: the gap pass gave the systems that had no award of their own one each.
-        Achievement("relic8", "RELIC HUNTER", "Hold all eight relics.", { it.relics.size >= Relics.list.size }),
-        Achievement("all_50", "GATE WALKER", "Clear all 50 world stages.", { (1..50).all { id -> id in it.completed } }),
-        Achievement("enchanted", "GOLDEN EDGE", "Forge the enchanted Master Sword.", { it.masterEnchanted }),
-        Achievement("ngplus", "SECOND CYCLE", "Start New Game+.", { it.ngPlus }),
-        Achievement("bestiary_all", "ECOLOGIST", "Meet every enemy in the Bestiary.", { EnemyKind.all.all { k -> it.seenEnemies.contains(k.key()) } }),
-        Achievement("lore_all", "ARCHIVIST", "Unlock every entry in the Story Log.", { Lore.entries.all { e -> e.unlocked(it) } }),
-        Achievement("endless20", "DEPTH TWENTY", "Reach depth 20 in the Endless Trial.", { it.endlessDepth >= 20 }),
-        Achievement("daily30", "THIRTY DAYS", "Hold a 30-day daily challenge streak.", { it.dailyStreak >= 30 }),
-        Achievement("kills1000", "SLAYER", "Slay 1,000 foes.", { it.totalKills >= 1000 })
+        Achievement("relic8", "RELIC HUNTER", "Hold all eight relics.", 250, { it.relics.size >= Relics.list.size }),
+        Achievement("all_50", "GATE WALKER", "Clear all 50 world stages.", 300, { (1..50).all { id -> id in it.completed } }),
+        Achievement("enchanted", "GOLDEN EDGE", "Forge the enchanted Master Sword.", 300, { it.masterEnchanted }),
+        Achievement("ngplus", "SECOND CYCLE", "Start New Game+.", 200, { it.ngPlus }),
+        Achievement("bestiary_all", "ECOLOGIST", "Meet every enemy in the Bestiary.", 250, { EnemyKind.all.all { k -> it.seenEnemies.contains(k.key()) } }),
+        Achievement("lore_all", "ARCHIVIST", "Unlock every entry in the Story Log.", 200, { Lore.entries.all { e -> e.unlocked(it) } }),
+        Achievement("endless20", "DEPTH TWENTY", "Reach depth 20 in the Endless Trial.", 300, { it.endlessDepth >= 20 }),
+        Achievement("daily30", "THIRTY DAYS", "Hold a 30-day daily challenge streak.", 400, { it.dailyStreak >= 30 }),
+        Achievement("kills1000", "SLAYER", "Slay 1,000 foes.", 250, { it.totalKills >= 1000 })
     )
 
     fun newlyUnlocked(save: SaveData): List<Achievement> = list.filter { it.id !in save.unlockedAch && it.check(save) }
+
+    fun rewardOf(id: String): Int = list.firstOrNull { it.id == id }?.coins ?: 0
 }
 
 data class LoreEntry(val id: String, val title: String, val body: String, val unlocked: (SaveData) -> Boolean)

@@ -30,6 +30,9 @@ class AppController(val ctx: Context) {
     var onAnimDone: () -> Unit = {}
     var engine: GameEngine? = null
     var mapWorld by mutableIntStateOf(-1)
+    // 2.21: the menu NEXT line jumps straight to that stage's world path and preview.
+    var mapFocusLevel by mutableIntStateOf(0)
+    var mapOpenFinal by mutableStateOf(false)
     var charFrom: Screen = Screen.MENU
     var settingsFrom: Screen = Screen.MENU
     val mapScroll = ScrollState(0)
@@ -41,7 +44,11 @@ class AppController(val ctx: Context) {
     }
 
     fun go(s: Screen) {
-        if (s == Screen.WORLDS) mapWorld = -1
+        if (s == Screen.WORLDS) {
+            mapWorld = -1
+            mapFocusLevel = 0
+            mapOpenFinal = false
+        }
         // 2.17: Settings opened over a paused run returns to that run, not the main menu.
         if (s == Screen.SETTINGS) settingsFrom = if (screen == Screen.GAME) Screen.GAME else Screen.MENU
         screen = s
@@ -111,6 +118,22 @@ class AppController(val ctx: Context) {
 
     fun openMap() {
         go(Screen.WORLDS)
+    }
+
+    // 2.21: open the world path zoomed on one stage with its preview card already up.
+    fun openNextStage(worldId: Int, levelId: Int) {
+        mapWorld = worldId.coerceIn(0, 4)
+        mapFocusLevel = levelId
+        mapOpenFinal = false
+        screen = Screen.WORLDS
+    }
+
+    // 2.21: open the map with the Final Gate sheet up (menu says the gate is open).
+    fun openFinalGate() {
+        mapWorld = -1
+        mapFocusLevel = 0
+        mapOpenFinal = true
+        screen = Screen.WORLDS
     }
 
     fun todayKey(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
@@ -243,6 +266,77 @@ class AppController(val ctx: Context) {
         touch()
     }
 
+    // 2.21: Gauntlet seed hook for the menu NEXT line, its tap into the world path preview and
+    // the richer save-slot lines. Slot 0: World I levels 1-2 cleared, World I level 3 next,
+    // 1h 30m played, 360 coins. Slot 1: Ranger on NG+ Hard with 7 stages, 420 coins, 1h 30m.
+    fun seed221() {
+        val d = SaveData()
+        d.character = "shadow"
+        d.charChosen = true
+        d.unlockedLevel = 3
+        for (i in 1..2) d.completed.add(i)
+        d.attempts[1] = 1
+        d.attempts[2] = 1
+        d.coins = 360
+        d.playSeconds = 5400
+        d.totalDeaths = 7
+        d.betrayalSeen = true
+        d.seenIntro = true
+        d.seenIntros.add(0)
+        d.seenSwordCuts.add(0)
+        d.tutorialDone = true
+        d.lang = "en"
+        SaveStore.saveSlot(ctx, 0, d)
+        val d1 = SaveData()
+        d1.character = "ranger"
+        d1.charChosen = true
+        d1.unlockedLevel = 8
+        for (i in 1..7) d1.completed.add(i)
+        d1.coins = 420
+        d1.playSeconds = 5400
+        d1.finalCleared = true
+        d1.ngPlus = true
+        d1.ngDifficulty = "hard"
+        d1.betrayalSeen = true
+        d1.seenIntro = true
+        d1.tutorialDone = true
+        d1.lang = "en"
+        SaveStore.saveSlot(ctx, 1, d1)
+        SaveStore.setActiveSlot(ctx, 0)
+        slot = 0
+        save = SaveStore.loadSlot(ctx, 0)
+        engine = null
+        syncPrefs()
+        touch()
+    }
+
+    // 2.21: Gauntlet seed hook for the betrayal compatibility fallback. A save that cleared all
+    // of World III (ids 1-30) before 2.21 never saw VESPER turn, because 2.20 fired the scene
+    // at id 35. Written without the seen/pending flags and read back through SaveStore.parse,
+    // which must queue the scene so the Hub offers it.
+    fun seedBetray221() {
+        val d = SaveData()
+        d.character = "shadow"
+        d.charChosen = true
+        d.unlockedLevel = 31
+        for (i in 1..30) d.completed.add(i)
+        d.betrayalSeen = false
+        d.betrayalPending = false
+        d.keysMask = 0x07
+        d.keys = 3
+        d.coins = 500
+        d.seenIntro = true
+        d.tutorialDone = true
+        d.lang = "en"
+        SaveStore.saveSlot(ctx, 0, d)
+        SaveStore.setActiveSlot(ctx, 0)
+        slot = 0
+        save = SaveStore.loadSlot(ctx, 0)
+        engine = null
+        syncPrefs()
+        touch()
+    }
+
     fun switchSlot(i: Int) {
         val target = i.coerceIn(0, 2)
         if (target == slot) return
@@ -364,8 +458,14 @@ class AppController(val ctx: Context) {
         }
         val fresh = Achievements.newlyUnlocked(save)
         if (fresh.isEmpty()) return
-        for (a in fresh) save.unlockedAch.add(a.id)
-        achToast = fresh.joinToString("  ·  ") { it.name }
+        var reward = 0
+        for (a in fresh) {
+            save.unlockedAch.add(a.id)
+            reward += a.coins
+        }
+        // 2.21: awards pay coins once, on unlock; the toast and the Awards screen show it.
+        save.coins += reward
+        achToast = fresh.joinToString("  ·  ") { it.name } + "  +" + reward + " coins"
         achToastT++
         touch()
     }

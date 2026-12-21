@@ -641,6 +641,8 @@ def run():
             # list and require all nine 2.19 achievements to appear.
             nodes = dump_nodes() or []
             check("Awards shows the 18-achievement total", find_node(["/18"], nodes) is not None)
+            # 2.21: every award card shows the coins it pays on unlock (FIRST BLOOD pays 100)
+            check("Awards shows coin rewards on the cards", find_node(["+100"], nodes) is not None)
             new_awards = [
                 "RELIC HUNTER", "GATE WALKER", "GOLDEN EDGE", "SECOND CYCLE", "ECOLOGIST",
                 "ARCHIVIST", "DEPTH TWENTY", "THIRTY DAYS", "SLAYER",
@@ -921,6 +923,76 @@ def run():
         check("Records shows the seeded death count 7", find_node(["DEATHS 7"], nodes) is not None)
     else:
         check("Records opens in the seeded save", False)
+
+    # 7g) 2.21: the menu NEXT line is a tap shortcut into that stage's world path preview,
+    # and the save-slot lines carry hero, progress, play time, coins and the real NG+ state.
+    log("seeding a save for the NEXT shortcut and slot summary checks (seed_221)")
+    launch_app(wait=7.0, dismiss_dialog=True, extras="--ez seed_221 true")
+    screenshot("next_seed_main_menu")
+    nodes = dump_nodes() or []
+    check("menu NEXT line names World I level 3",
+          find_node(["NEXT:"], nodes) is not None and find_node(["BROKEN AQUEDUCT"], nodes) is not None)
+    if tap_text(["BROKEN AQUEDUCT"], timeout=6.0, fallback=None):
+        time.sleep(2.4)
+        screenshot("next_tap_world_path_preview")
+        nodes = dump_nodes() or []
+        check("tapping NEXT opens the stage preview on the world path",
+              find_node(["BROKEN AQUEDUCT"], nodes) is not None and find_node(["CLOSE"], nodes) is not None,
+              "preview card not found after tapping NEXT")
+        tap_text(["CLOSE"], timeout=5.0, fallback=None)
+        time.sleep(1.2)
+        screenshot("next_preview_closed_world_path")
+        tap_text(["BACK"], timeout=5.0, fallback=None)
+        time.sleep(1.4)
+        tap_text(["BACK"], timeout=5.0, fallback=None)
+        time.sleep(1.6)
+    else:
+        check("menu NEXT line is tappable", False)
+    if tap_text(["SETTINGS"], timeout=6.0, fallback=menu_fallback("SETTINGS")):
+        time.sleep(1.8)
+        # bring the SAVE SLOTS card into view without scrolling it past the top
+        sh("input swipe 300 520 300 300 500")
+        time.sleep(1.0)
+        nodes = dump_nodes() or []
+        if find_node(["RANGER"], nodes) is None:
+            sh("input swipe 300 520 300 360 500")
+            time.sleep(1.0)
+            nodes = dump_nodes() or []
+        screenshot("settings_slot_summaries_221")
+        check("save slot lines show the hero name",
+              find_node(["SHADOW SWORDSMAN"], nodes) is not None and find_node(["RANGER"], nodes) is not None)
+        check("save slot lines show progress out of 50",
+              find_node(["2/50"], nodes) is not None and find_node(["7/50"], nodes) is not None)
+        check("save slot lines show play time", find_node(["1H 30M"], nodes) is not None)
+        check("save slot line shows NG+ and its difficulty on the NG+ save",
+              find_node(["NEW GAME+ HARD"], nodes) is not None)
+    else:
+        check("Settings opens in the seed_221 save", False)
+
+    # 7h) 2.21: a save that cleared World III before the betrayal trigger moved (35 -> 25) gets
+    # the scene queued on load; the Hub offers VESPER TURNS and shows the traitor state after.
+    log("seeding a post-World-III save for the betrayal fallback check (seed_221_betray)")
+    launch_app(wait=7.0, dismiss_dialog=True, extras="--ez seed_221_betray true")
+    screenshot("betray_seed_main_menu")
+    if tap_text(["QUEST HUB"], timeout=6.0, fallback=menu_fallback("QUEST HUB")):
+        time.sleep(2.0)
+        screenshot("betray_pending_hub")
+        nodes = dump_nodes() or []
+        check("old save past World III gets the queued betrayal in the Hub",
+              find_node(["VESPER TURNS"], nodes) is not None)
+        if tap_text(["VESPER TURNS"], timeout=5.0, fallback=None):
+            time.sleep(2.0)
+            screenshot("betray_scene")
+            tap_text(["SKIP"], timeout=5.0, fallback=px(W / U - 39.0, 26.0))
+            time.sleep(2.0)
+            screenshot("betray_traitor_hub")
+            nodes = dump_nodes() or []
+            check("watching the queued betrayal turns the Hub to the traitor state",
+                  find_node(["VESPER - TRAITOR"], nodes) is not None)
+        else:
+            check("Hub VESPER TURNS button answers", False)
+    else:
+        check("Quest Hub opens in the seed_221_betray save", False)
 
     # 8) Crash check from the live logcat file and the app process
     logcat = ""

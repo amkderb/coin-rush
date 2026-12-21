@@ -175,6 +175,15 @@ object SaveStore {
             d.finalCleared = j.optBoolean("finalCleared", false)
             d.endingSeen = j.optBoolean("endingSeen", false)
             d.endingPending = j.optBoolean("endingPending", false)
+            // 2.21: VESPER's betrayal moved from World IV level 5 (id 35) to World III level 5
+            // (id 25). A save that already cleared 25 or anything past it (World III, IV, V or
+            // the final gate) without seeing the scene gets it queued once here, so the move
+            // can never cost an older save the betrayal. Saves inside the NG+ reset keep the
+            // clean slate because their completed set starts again from level 1.
+            if (!d.betrayalSeen && !d.betrayalPending) {
+                val pastWorldIII = (25..50).any { it in d.completed } || d.finalCleared
+                if (pastWorldIII) d.betrayalPending = true
+            }
             d.masterSword = j.optBoolean("masterSword", false)
             d.masterEnchanted = j.optBoolean("masterEnchanted", false)
             d.endlessDepth = j.optInt("endlessDepth", 0).coerceAtLeast(0)
@@ -479,21 +488,36 @@ object SaveStore {
         }
     }
 
+    // 2.21: the slot line reads hero, stage progress, play time, coins and the real run
+    // state: NEW GAME+ with its difficulty only when ngPlus is set (2.20 showed NG+ off
+    // finalCleared by mistake), or Story cleared on a normal finished run. Translated here
+    // because the line mixes names and numbers; callers show it as it comes.
     fun slotSummary(ctx: Context, slot: Int): String {
         val raw = try {
             ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(keyFor(slot), null)
         } catch (e: Exception) {
             null
         }
-        if (raw.isNullOrEmpty()) return "EMPTY"
+        if (raw.isNullOrEmpty()) return tr("EMPTY")
         return try {
             val j = JSONObject(raw)
-            val coins = j.optInt("coins", 0)
+            val hero = tr(Content.char(j.optString("character", "shadow")).name)
             val done = j.optJSONArray("completed")?.length() ?: 0
+            val secs = j.optInt("playSeconds", 0).coerceAtLeast(0)
+            val coins = j.optInt("coins", 0)
+            val ng = j.optBoolean("ngPlus", false)
             val cleared = j.optBoolean("finalCleared", false)
-            coins.toString() + "c  " + done + " stages" + (if (cleared) "  NG+" else "")
+            val diff = j.optString("ngDifficulty", "normal")
+            val sb = StringBuilder()
+            sb.append(hero)
+            sb.append("  ·  ").append(ltr(done.toString() + "/50"))
+            sb.append("  ·  ").append(ltr(fmtPlayTime(secs)))
+            sb.append("  ·  ").append(ltr(coins.toString())).append(" ").append(tr("coins"))
+            if (ng) sb.append("  ·  ").append(tr("NEW GAME+ ")).append(tr(NgPlus.byId(diff).label))
+            else if (cleared) sb.append("  ·  ").append(tr("Story cleared"))
+            sb.toString()
         } catch (e: Exception) {
-            "EMPTY"
+            tr("EMPTY")
         }
     }
 }

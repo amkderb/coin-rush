@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -83,7 +84,21 @@ fun WorldPathScreen(ctl: AppController, worldId: Int, enter: Float, onBack: () -
     val levels = Content.levelsOf(worldId)
     val done = MapContent.levelsDone(save, worldId)
     val trials = MapContent.worldTrials(save, worldId)
-    var selected by remember { mutableIntStateOf(0) }
+    val stars = MapContent.worldStars(save, worldId)
+    // 2.21: arriving from the menu's NEXT line opens that stage's preview straight away and
+    // scrolls the trail so its node sits in view.
+    val focusId = ctl.mapFocusLevel
+    val focusHere = focusId in 1..50 && MapContent.level(focusId).world == worldId
+    var selected by remember { mutableIntStateOf(if (focusHere) focusId else 0) }
+    val dens = LocalDensity.current.density
+    LaunchedEffect(worldId) {
+        if (focusHere) {
+            val idx = (focusId - worldId * 10 - 1).coerceIn(0, 9)
+            val target = ((PATH_TOP_DP + (idx - 1).coerceAtLeast(0) * PATH_GAP_DP) * dens).toInt()
+            ctl.pathScroll.scrollTo(target)
+            ctl.mapFocusLevel = 0
+        }
+    }
     val ch = Content.char(save.character)
 
     val trans = rememberInfiniteTransition(label = "path")
@@ -124,7 +139,7 @@ fun WorldPathScreen(ctl: AppController, worldId: Int, enter: Float, onBack: () -
                 }
                 Spacer(Modifier.width(10.dp))
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(tr("levels") + " " + ltr("$done/10") + " · " + tr("trials") + " " + ltr("$trials/5"), color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                    Text(tr("levels") + " " + ltr("$done/10") + " · " + tr("trials") + " " + ltr("$trials/5") + " · " + tr("stars") + " " + ltr("$stars/30"), color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     Text(tr("keys ") + ltr(Integer.bitCount(save.keysMask and 0x1F).toString() + "/5") + " · " + tr("coins ") + ltr(save.coins.toString()),
                         color = Color(0xFF9FB2B6), fontSize = 10.sp, maxLines = 1, softWrap = false
                     )

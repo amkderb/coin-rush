@@ -230,7 +230,10 @@ fun SettingsScreen(ctl: AppController) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Text(tr("SLOT ") + (sl + 1), color = Color(0xFFE8F4F3), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                             Spacer(Modifier.width(8.dp))
-                                            Text(tr(SaveStore.slotSummary(ctl.ctx, sl)), color = if (active) Color(0xFF9FF7EA) else Color(0xFF9FB2B6), fontSize = 10.sp, modifier = Modifier.weight(1f), maxLines = 1)
+                                            // 2.21: slotSummary now carries hero, progress, time, coins and the
+                                            // real NG+ state, already translated; two lines hold it in the
+                                            // narrow left column.
+                                            Text(SaveStore.slotSummary(ctl.ctx, sl), color = if (active) Color(0xFF9FF7EA) else Color(0xFF9FB2B6), fontSize = 9.sp, lineHeight = 11.sp, modifier = Modifier.weight(1f), maxLines = 2)
                                             if (active) Text(tr("ACTIVE"), color = Color(0xFF35E0C8), fontSize = 9.sp, fontWeight = FontWeight.Bold)
                                         }
                                     }
@@ -479,7 +482,12 @@ fun AchievementsScreen(ctl: AppController) {
                         Text(tr(a.name), color = if (open) Color(0xFFFFE08A) else Color(0xFF7E9296), fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
                         Text(tr(a.desc), color = if (open) Color(0xFFCFE0E4) else Color(0xFF56686C), fontSize = 10.sp)
                     }
-                    Text(if (open) tr("UNLOCKED") else tr("LOCKED"), color = if (open) Color(0xFF57E389) else Color(0xFF56686C), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Column(horizontalAlignment = Alignment.End) {
+                        // 2.21: every award shows the coins it pays, unlocked or not
+                        Text(ltr("+" + a.coins) + " " + tr("coins"), color = if (open) Color(0xFFFFE08A) else Color(0xFF8A9A9E), fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        Spacer(Modifier.height(2.dp))
+                        Text(if (open) tr("UNLOCKED") else tr("LOCKED"), color = if (open) Color(0xFF57E389) else Color(0xFF56686C), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }

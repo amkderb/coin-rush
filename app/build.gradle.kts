@@ -11,9 +11,9 @@ android {
         applicationId = "com.ace.coinrush"
         minSdk = 26
         targetSdk = 35
-        versionCode = 22
-        versionName = "2.20"
-        // 2.20: lifetime play time and deaths on Records and the shared records card
+        versionCode = 23
+        versionName = "2.21"
+        // 2.21: betrayal at World III level 5 with old-save fallback, award coin rewards, tappable NEXT line, richer save slots, world star totals
     }
 
     signingConfigs {

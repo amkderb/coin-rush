@@ -1,4 +1,4 @@
-# Coin Rush - 2.20
+# Coin Rush - 2.21
 
 A Solo Leveling-inspired 2D side-scrolling action game for Android. Kotlin + Jetpack Compose, every pixel drawn in Compose Canvas (no images, no game engine).
 
@@ -15,6 +15,14 @@ Built by GitHub Actions on every push to main. The APK lands on the `latest` rel
 - Animated Canvas cutscenes: world intros, boss intros, key pickups, betrayal, final gate, ending.
 - Mythic trial: every 5 logins, and up to 6 launches a day count, so it arrives faster.
 - Save keeps every old key and adds worlds cleared, keys, swords, betrayal, final and endless state.
+
+## What 2.21 adds
+- VESPER's betrayal now fires where the story says it does: clearing World III level 5 (id 25) instead of World IV level 5 (id 35). Old saves that already cleared level 25 or are past World III without having seen the scene get it queued once on load, and the Quest Hub offers a VESPER TURNS button so it can be watched without clearing another stage.
+- Every award pays coins once, on unlock (75 to 400 coins a piece). The Awards screen shows each award's coin reward, and the unlock toast names the award and the coins it just paid.
+- Main menu NEXT line is a shortcut: tap it to open that stage's world path with its preview card up and the trail scrolled to the node. When all five keys are held it opens the Final Gate sheet instead.
+- Save-slot lines are richer and translated: hero name, stages cleared out of 50, play time, coins and the real run state (NEW GAME+ with its difficulty when ngPlus is set, Story cleared otherwise). The 2.20 line showed NG+ from finalCleared by mistake.
+- World star totals: each world banner and the world path header show stars earned out of 30 (3 a stage).
+- Gauntlet: checks award coin rewards, and adds two seeded saves: `seed_221` (menu NEXT line opens World I level 3's preview; Settings slot lines show hero, time, progress and NG+ Hard) and `seed_221_betray` (a save that cleared World III before the trigger moved gets the Hub's VESPER TURNS button and the traitor Hub after the scene).
 
 ## What 2.20 adds
 - Records keeps a lifetime counter: the OVERALL card now shows TIME PLAYED and DEATHS beside tries, foes slain, the daily streak and the rest. The shared records card carries the same two lines, in Arabic too.

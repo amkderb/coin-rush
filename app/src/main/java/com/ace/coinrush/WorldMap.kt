@@ -62,8 +62,10 @@ fun WorldMapScreen(ctl: AppController) {
     var shown by remember { mutableIntStateOf(ctl.mapWorld) }
     val zoom = remember { Animatable(if (ctl.mapWorld >= 0) 1f else 0f) }
     var toast by remember { mutableStateOf("") }
-    var finalOpen by remember { mutableStateOf(false) }
+    // 2.21: the menu's Final Gate line can open this screen with the gate sheet already up.
+    var finalOpen by remember { mutableStateOf(ctl.mapOpenFinal) }
     var keysOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { if (ctl.mapOpenFinal) ctl.mapOpenFinal = false }
 
     val trans = rememberInfiniteTransition(label = "map")
     val tState = trans.animateFloat(
@@ -344,6 +346,8 @@ fun WorldBanner(
     val unlocked = Content.worldUnlocked(save, w.id)
     val done = MapContent.levelsDone(save, w.id)
     val trials = MapContent.worldTrials(save, w.id)
+    // 2.21: the banner also totals the stars earned across this world's ten stages (30 max).
+    val stars = MapContent.worldStars(save, w.id)
     val accent = c(w.accent)
     val held = save.keyCount()
     val prev = Content.world((w.id - 1).coerceAtLeast(0))
@@ -385,6 +389,10 @@ fun WorldBanner(
                     TinyBar(trials / 5f, Color(0xFFFFB84D))
                     Spacer(Modifier.width(6.dp))
                     Text(tr("trials") + " " + ltr("$trials/5"), color = Color(0xFFFFE08A), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(10.dp))
+                    Glyph("star", Color(0xFFFFB84D), 11.dp)
+                    Spacer(Modifier.width(3.dp))
+                    Text(tr("stars") + " " + ltr("$stars/30"), color = Color(0xFFFFE08A), fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 }
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically) {

@@ -218,7 +218,33 @@ fun MenuScreen(ctl: AppController) {
                     else -> tr("NEXT: ") + tr("World ") + Content.world(nextLv.world).roman + " · " + nextLv.num + " · " + tr(nextLv.title)
                 }
                 if (nextLine.isNotEmpty()) {
-                    Text(nextLine, color = Color(0xFF35E0C8), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    // 2.21: the NEXT line is a shortcut: tap it to open that stage's world path
+                    // with its preview card up (or the Final Gate sheet once five keys are held).
+                    val jumpLv = if (save.finalCleared) null else nextLv
+                    val jumpFinal = !save.finalCleared && jumpLv == null && save.keyCount() >= 5
+                    Box(
+                        Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .then(
+                                if (jumpLv != null || jumpFinal) Modifier
+                                    .background(Color(0x2235E0C8))
+                                    .border(1.dp, Color(0x9935E0C8), RoundedCornerShape(8.dp))
+                                    .clickable {
+                                        Sound.play("click")
+                                        if (jumpLv != null) ctl.openNextStage(jumpLv.world, jumpLv.id) else ctl.openFinalGate()
+                                    }
+                                else Modifier
+                            )
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(nextLine, color = Color(0xFF35E0C8), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            if (jumpLv != null || jumpFinal) {
+                                Spacer(Modifier.width(5.dp))
+                                Glyph(if (Lang.arabic) "left" else "right", Color(0xFF35E0C8), 10.dp)
+                            }
+                        }
+                    }
                 }
             }
         }

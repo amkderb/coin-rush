@@ -1839,7 +1839,10 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         if (spec.id == Content.ENDLESS_ID) {
             s.endlessDepth = s.endlessDepth + 1
         }
-        if (spec.id == 35 && !s.betrayalSeen) {
+        // 2.21: VESPER turns at World III level 5 (id 25), as the story and the Hub quote say.
+        // Saves that already cleared it (or are past World III) under the old id 35 trigger get
+        // the scene queued once by SaveStore.parse.
+        if (spec.id == 25 && !s.betrayalSeen) {
             s.betrayalPending = true
         }
         val prev = s.bestTimes[spec.id]

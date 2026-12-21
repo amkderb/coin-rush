@@ -49,6 +49,8 @@ class MainActivity : ComponentActivity() {
         if (intent?.getBooleanExtra("seed_ngplus_full", false) == true) ctl.seedNgPlusFull()
         if (intent?.getBooleanExtra("seed_ngplus_ready", false) == true) ctl.seedNgPlusReady()
         if (intent?.getBooleanExtra("seed_records", false) == true) ctl.seedRecords()
+        if (intent?.getBooleanExtra("seed_221", false) == true) ctl.seed221()
+        if (intent?.getBooleanExtra("seed_221_betray", false) == true) ctl.seedBetray221()
         ctl.onLaunch()
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
