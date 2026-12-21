@@ -558,6 +558,23 @@ def run():
             screenshot("game_respawned")
     # 2.18: the tutorial is five steps now; step 4 is SPRINT and pressing it reveals the
     # ELEMENTS & THE FORGE card with GOT IT.
+    # 2.19c: a respawn can leave the tutorial card mid-way, so walk it up to step 4/5
+    # (SPRINT) with a quick move-jump-attack before pressing SPRINT.
+    for attempt in range(4):
+        nodes = dump_nodes() or []
+        if find_node(["YOU DIED"], nodes) is not None:
+            n = find_node(["RETRY FROM CHECKPOINT"], nodes)
+            if n:
+                tap_xy(n["cx"], n["cy"], "RETRY FROM CHECKPOINT")
+                time.sleep(1.8)
+                continue
+        if find_node(["4/5"], nodes) is not None:
+            break
+        hold_control("right", 700)
+        tap_control("jump")
+        time.sleep(0.4)
+        hold_control("attack", 700)
+        time.sleep(0.5)
     nodes = dump_nodes() or []
     if find_node(["4/5"], nodes) is not None:
         check("tutorial teaches SPRINT as step 4 of 5", find_node(["SPRINT"], nodes) is not None)
@@ -567,7 +584,7 @@ def run():
         nodes = dump_nodes() or []
         check("pressing SPRINT advances the tutorial to the last step", find_node(["5/5"], nodes) is not None)
     else:
-        log("tutorial card was not on the SPRINT step before GOT IT")
+        check("tutorial reaches the SPRINT step", False, "no 4/5 card on screen")
     if tap_text(["GOT IT"], timeout=2.5, fallback=None):
         time.sleep(1.0)
         screenshot("game_tutorial_done")
