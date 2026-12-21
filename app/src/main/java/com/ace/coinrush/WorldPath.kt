@@ -365,6 +365,31 @@ private fun NodePreview(ctl: AppController, save: SaveData, w: WorldSpec, spec: 
                         if (immTxt.isNotEmpty()) Text(immTxt, color = Color(0xFFFF8478), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
                 }
+                // 2.18: name the blade in hand and how its element fares against this stage's boss
+                val sidNow = save.activeSwordId()
+                val bladeAll = sidNow == "master"
+                val bladeElem = Swords.elemOf(sidNow)
+                val bladeElemTxt = if (bladeAll) "ALL ELEMENTS" else bladeElem.label
+                val bladeLine = tr("Your blade: ") + tr(Content.sword(sidNow).name) + "  -  " + tr(bladeElemTxt)
+                var vsTxt = ""
+                var vsCol = Color(0xFF9FB2B6)
+                if (bossK != null) {
+                    val weakHere = if (bladeAll) bossK.weak != Elem.NONE else (bladeElem != Elem.NONE && bossK.weak == bladeElem)
+                    val immHere = !bladeAll && bladeElem != Elem.NONE && bossK.elem == bladeElem
+                    when {
+                        weakHere -> { vsTxt = tr("WEAK x2 here"); vsCol = Color(0xFF57E389) }
+                        immHere -> { vsTxt = tr("IMMUNE x0.45 here"); vsCol = Color(0xFFFF8478) }
+                        else -> { vsTxt = tr("no bonus here") }
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(bladeLine, color = Color(0xFFCFE0E4), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    if (vsTxt.isNotEmpty()) {
+                        Spacer(Modifier.width(10.dp))
+                        Text(vsTxt, color = vsCol, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(tr("Best time ") + fmtTime(save.bestTimes[spec.id]), color = Color(0xFFCFE0E4), fontSize = 11.sp)

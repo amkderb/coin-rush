@@ -980,6 +980,21 @@ private val AR: Map<String, String> = mapOf(
     "FROZEN_TWIN" to "التوأم المتجمد",
     "WINTER_SOVEREIGN" to "سيد الشتاء",
     "SHADOW_WARLORD" to "أمير حرب الظلال",
+    // 2.18: sprint tutorial step, blade element on the preview, pause and HUD, Master Sword all-elements, Arabic share card, daily run dates
+    "Hold SPRINT with LEFT or RIGHT to burst forward. Clear the widest gaps and outrun charging foes." to "اضغط الاندفاع مع يسار أو يمين للانطلاق. اعبر أوسع الفجوات واسبق الأعداء المهاجمة.",
+    "Your blade: " to "سيفك: ",
+    "ALL ELEMENTS" to "كل العناصر",
+    "WEAK x2 here" to "ضعيف ×2 هنا",
+    "IMMUNE x0.45 here" to "محصن ×0.45 هنا",
+    "no bonus here" to "بلا مكافأة هنا",
+    "Only a hunter who kept every blade may hold it. It strikes with all five elements." to "لا يحمله إلا صياد احتفظ بكل السيوف. يضرب بكل العناصر الخمسة.",
+    "Coin Rush records" to "سجلات Coin Rush",
+    "Stages " to "المراحل ",
+    "Stars " to "النجوم ",
+    "Foes slain " to "الأعداء المهزومون ",
+    "Endless best " to "أفضل اللانهائي ",
+    "Today" to "اليوم",
+    "Yesterday" to "أمس",
     // 2.15: Arabic bidi fixes (settings version, inventory DMG, passive percentages, world path header)
     "  DMG " to "  ضرر ",
     // Art credits (names kept as they are, the lines around them in Arabic)

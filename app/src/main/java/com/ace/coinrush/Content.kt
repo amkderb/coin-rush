@@ -4,7 +4,7 @@ object Content {
 
     const val VESPER = "VESPER"
     const val SYSTEM = "THE SYSTEM"
-    const val GAME_VERSION = "2.17"
+    const val GAME_VERSION = "2.18"
     const val FINAL_ID = 60
     const val ENDLESS_ID = 900
 
@@ -90,7 +90,7 @@ object Content {
         SwordSpec("flame", "Flame Edge", 2, 16f, "Quenched in the Crags' lava river.", 0xFFFF7A3C),
         SwordSpec("frost", "Frost Fang", 3, 19f, "Cold enough to silence the Ruins.", 0xFF7AD7FF),
         SwordSpec("shadow", "Shadow Reaver", 4, 22f, "The Shadow Citadel's own edge.", 0xFFB07CFF),
-        SwordSpec("master", "Master Sword", 5, 34f, "Only a hunter who kept every blade may hold it.", 0xFFFFE08A)
+        SwordSpec("master", "Master Sword", 5, 34f, "Only a hunter who kept every blade may hold it. It strikes with all five elements.", 0xFFFFE08A)
     )
 
     fun sword(id: String): SwordSpec = swords.firstOrNull { it.id == id } ?: swords[0]

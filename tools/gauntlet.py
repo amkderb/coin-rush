@@ -447,6 +447,9 @@ def run():
     tap_xy(tx, ty, "world 1 level 1 node")
     time.sleep(2.0)
     screenshot("level1_preview")
+    # 2.18: the preview names the blade in hand and its element
+    nodes = dump_nodes() or []
+    check("level preview shows your equipped blade and element", find_node(["YOUR BLADE"], nodes) is not None)
     tap_text(["PLAY"], timeout=6.0, fallback=px((W / U) / 2.0, (H / U) * 0.62))
     time.sleep(2.0)
     screenshot("level1_story")
@@ -527,6 +530,18 @@ def run():
             tap_xy(n["cx"], n["cy"], "RETRY FROM CHECKPOINT")
             time.sleep(1.8)
             screenshot("game_respawned")
+    # 2.18: the tutorial is five steps now; step 4 is SPRINT and pressing it reveals the
+    # ELEMENTS & THE FORGE card with GOT IT.
+    nodes = dump_nodes() or []
+    if find_node(["4/5"], nodes) is not None:
+        check("tutorial teaches SPRINT as step 4 of 5", find_node(["SPRINT"], nodes) is not None)
+        hold_control("sprint", 800)
+        time.sleep(0.6)
+        screenshot("game_sprint")
+        nodes = dump_nodes() or []
+        check("pressing SPRINT advances the tutorial to the last step", find_node(["5/5"], nodes) is not None)
+    else:
+        log("tutorial card was not on the SPRINT step before GOT IT")
     if tap_text(["GOT IT"], timeout=2.5, fallback=None):
         time.sleep(1.0)
         screenshot("game_tutorial_done")

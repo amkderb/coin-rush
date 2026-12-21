@@ -201,11 +201,19 @@ class AppController(val ctx: Context) {
         val cleared50 = (1..50).count { it in s.completed }
         val starSum = (1..50).sumOf { s.starsOf(it) }
         val hero = Content.char(s.character).name
-        val txt = "Coin Rush v" + Content.GAME_VERSION + "  -  " + hero + "\n" +
-            "Stages " + cleared50 + "/50  -  Stars " + starSum + "/150\n" +
-            "Foes slain " + s.totalKills + "  -  Endless best " + s.endlessDepth + " (" + endlessRank(s.endlessDepth) + ")\n" +
-            "Coins " + s.coins + "  -  Gate keys " + s.keyCount() + "/5  -  Daily streak " + s.dailyStreak
-        return SaveStore.shareText(ctx, "Coin Rush records", txt)
+        // 2.18: the shared card speaks Arabic when the game is in Arabic.
+        val txt = if (Lang.arabic) {
+            "Coin Rush v" + Content.GAME_VERSION + "  -  " + tr(hero) + "\n" +
+                tr("Stages ") + ltr(cleared50.toString()) + "/50  -  " + tr("Stars ") + ltr(starSum.toString()) + "/150\n" +
+                tr("Foes slain ") + ltr(s.totalKills.toString()) + "  -  " + tr("Endless best ") + ltr(s.endlessDepth.toString()) + " (" + tr(endlessRank(s.endlessDepth)) + ")\n" +
+                tr("Coins ") + ltr(s.coins.toString()) + "  -  " + tr("Gate keys ") + ltr(s.keyCount().toString()) + "/5  -  " + tr("Daily streak ") + ltr(s.dailyStreak.toString())
+        } else {
+            "Coin Rush v" + Content.GAME_VERSION + "  -  " + hero + "\n" +
+                "Stages " + cleared50 + "/50  -  Stars " + starSum + "/150\n" +
+                "Foes slain " + s.totalKills + "  -  Endless best " + s.endlessDepth + " (" + endlessRank(s.endlessDepth) + ")\n" +
+                "Coins " + s.coins + "  -  Gate keys " + s.keyCount() + "/5  -  Daily streak " + s.dailyStreak
+        }
+        return SaveStore.shareText(ctx, tr("Coin Rush records"), txt)
     }
 
     fun copyBackup(): Boolean {

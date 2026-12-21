@@ -20,6 +20,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 fun fmtTimeStr(secs: Int): String {
     val m = secs / 60
@@ -120,11 +123,19 @@ fun RecordsScreen(ctl: AppController) {
         for (line in save.dailyLog) {
             val p = line.split("|")
             if (p.size < 4) continue
+            // 2.18: a daily run reads Today / Yesterday instead of a raw 2026-12-21 key
+            val todayKey = ctl.todayKey()
+            val yKey = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(System.currentTimeMillis() - 86400000L))
+            val dayLabel = when (p[0]) {
+                todayKey -> tr("Today")
+                yKey -> tr("Yesterday")
+                else -> p[0]
+            }
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Color(0xAA0B1519)).padding(6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(p[0], color = Color(0xFFCFE0E4), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text(dayLabel, color = Color(0xFFCFE0E4), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 Text(tr("SCORE") + " " + ltr(p[1]) + "   " + tr("TIME") + " " + ltr(fmtTimeStr(p[2].toIntOrNull() ?: 0)) + "   " + tr("COMBO") + " " + ltr("x" + p[3]), color = Color(0xFFFFE08A), fontSize = 10.sp, fontWeight = FontWeight.Bold)
             }
         }

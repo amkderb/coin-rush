@@ -1,4 +1,4 @@
-# Coin Rush - 2.17
+# Coin Rush - 2.18
 
 A Solo Leveling-inspired 2D side-scrolling action game for Android. Kotlin + Jetpack Compose, every pixel drawn in Compose Canvas (no images, no game engine).
 
@@ -15,6 +15,15 @@ Built by GitHub Actions on every push to main. The APK lands on the `latest` rel
 - Animated Canvas cutscenes: world intros, boss intros, key pickups, betrayal, final gate, ending.
 - Mythic trial: every 5 logins, and up to 6 launches a day count, so it arrives faster.
 - Save keeps every old key and adds worlds cleared, keys, swords, betrayal, final and endless state.
+
+## What 2.18 adds
+- Tutorial is now five steps: after MOVE, JUMP and ATTACK it teaches SPRINT (hold SPRINT with LEFT or RIGHT to burst forward, clear the widest gaps and outrun charging foes) before the ELEMENTS & THE FORGE card. Step and card counters read n/5.
+- In-run HUD, right column under the relic badge: a live stage clock (TIME m:ss), this stage's best time (BEST m:ss, or -:-- before the first clear) and the blade in hand with its element (e.g. ASHEN FANG · LIGHTNING, tinted by the element; the Master Sword reads MASTER SWORD · ALL ELEMENTS). Best time is no longer only visible after the stage ends.
+- Pause menu SWITCH SWORD chips name each blade's element under its name and tint it, so the right blade can be picked mid-fight.
+- Stage preview names the blade in hand and its element, and against a boss or mini boss says how it fares: WEAK x2 here, IMMUNE x0.45 here or no bonus here.
+- Master Sword strikes with all five elements: it gets the WEAK x2 bonus against any foe whose weakness is set, is never IMMUNE, and applies that weakness's status (burn, chill, root, shock). With a foe that has no weakness it behaves as before.
+- Records: the shared records card is written in Arabic when the game is in Arabic, and daily runs read Today / Yesterday instead of a raw 2026-12-21 date.
+- Gauntlet: checks the level preview shows the equipped blade line, checks the tutorial reaches step 4 of 5 (SPRINT), presses SPRINT and checks the tutorial advances to 5 of 5 before GOT IT.
 
 ## What 2.17 adds
 - Pause menu has a SETTINGS button: sound, music, assist mode, button size, language and controls open over a paused run, and Settings shows RESUME there so it returns to the same paused run instead of the main menu (the phone Back button does the same). Hub and Records are hidden while a run sits behind Settings.

@@ -150,20 +150,22 @@ fun TutorialHint(ctl: AppController, eng: GameEngine, modifier: Modifier = Modif
         0 -> "MOVE"
         1 -> "JUMP"
         2 -> "ATTACK"
+        3 -> "SPRINT"
         else -> "ELEMENTS & THE FORGE"
     }
     val body = when (step) {
         0 -> "Hold LEFT / RIGHT to run through the Ashen Gate."
         1 -> "Tap JUMP to leap gaps. Hold toward a ledge to land on it."
         2 -> "Hold ATTACK to swing your blade. Every sword has its own element."
+        3 -> "Hold SPRINT with LEFT or RIGHT to burst forward. Clear the widest gaps and outrun charging foes."
         else -> "Each blade carries an element: WEAK hits deal x2, IMMUNE hits deal x0.45. Spend coins in THE FORGE to upgrade each sword. Special chests hide off the trail."
     }
-    Panel(modifier.width(if (step == 3) 400.dp else 300.dp)) {
+    Panel(modifier.width(if (step >= 4) 400.dp else 300.dp)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(tr("TUTORIAL  ") + (step + 1).coerceAtMost(4) + "/4  -  " + tr(title), color = Color(0xFF35E0C8), fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+            Text(tr("TUTORIAL  ") + (step + 1).coerceAtMost(5) + "/5  -  " + tr(title), color = Color(0xFF35E0C8), fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
             Spacer(Modifier.height(4.dp))
             Text(tr(body), color = Color(0xFFE8F4F3), fontSize = 11.sp, textAlign = TextAlign.Center, lineHeight = 15.sp)
-            if (step >= 3) {
+            if (step >= 4) {
                 Spacer(Modifier.height(8.dp))
                 NeonButton(tr("GOT IT"), Color(0xFF35E0C8), {
                     ctl.save.tutorialDone = true
@@ -364,21 +366,27 @@ fun PauseOverlay(ctl: AppController, eng: GameEngine) {
     }
 }
 
+private data class SwordChoice(val name: String, val elem: String, val tint: Long, val index: Int)
+
 @Composable
 fun SwordSwapGrid(ctl: AppController) {
     val save = ctl.save
-    val names = ArrayList<Pair<String, Int>>()
-    for (i in save.swords.indices) names.add(Content.sword(save.swords[i].id).name to i)
-    if (save.masterSword) names.add((if (save.masterEnchanted) "Master+" else "Master") to -1)
+    val names = ArrayList<SwordChoice>()
+    for (i in save.swords.indices) {
+        val swId = save.swords[i].id
+        val el = Swords.elemOf(swId)
+        names.add(SwordChoice(Content.sword(swId).name, if (el == Elem.NONE) "" else el.label, el.tint, i))
+    }
+    if (save.masterSword) names.add(SwordChoice(if (save.masterEnchanted) "Master+" else "Master", "ALL ELEMENTS", 0xFFFFE08A, -1))
     Column(verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         var i = 0
         while (i < names.size) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 for (k in 0 until 3) {
                     if (i + k < names.size) {
-                        val (nm, idx) = names[i + k]
-                        SwordChip(nm, idx == save.activeSword) {
-                            save.activeSword = idx
+                        val pick = names[i + k]
+                        SwordChip(pick.name, pick.elem, pick.tint, pick.index == save.activeSword) {
+                            save.activeSword = pick.index
                             ctl.touch()
                         }
                     }
@@ -390,16 +398,20 @@ fun SwordSwapGrid(ctl: AppController) {
 }
 
 @Composable
-fun SwordChip(name: String, active: Boolean, onClick: () -> Unit) {
+fun SwordChip(name: String, elem: String, tint: Long, active: Boolean, onClick: () -> Unit) {
     val isrc = remember { MutableInteractionSource() }
     Box(
         Modifier
             .background(if (active) Color(0xEE35E0C8) else Color(0x66101A1E), RoundedCornerShape(4.dp))
             .border(1.dp, if (active) Color(0xFF9FF7EA) else Color(0x55405A60), RoundedCornerShape(4.dp))
             .clickable(interactionSource = isrc, indication = null) { Sound.play("click"); onClick() }
-            .padding(horizontal = 8.dp, vertical = 5.dp)
+            .padding(horizontal = 8.dp, vertical = 4.dp)
     ) {
-        Text(tr(name), color = if (active) Color(0xFF04120F) else Color(0xFFCFE0E4), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(tr(name), color = if (active) Color(0xFF04120F) else Color(0xFFCFE0E4), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            // 2.18: the blade's element sits under its name so the right one can be picked mid-fight.
+            if (elem.isNotEmpty()) Text(tr(elem), color = if (active) Color(0xFF04120F) else c(tint), fontSize = 7.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        }
     }
 }
 

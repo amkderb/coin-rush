@@ -927,6 +927,8 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
             }
         }
         if (tutorialStep == 0 && (inLeft || inRight)) tutorialStep = 1
+        // 2.18: the tutorial is five steps; step 3 teaches SPRINT and advances when it is held.
+        if (tutorialStep == 3 && inSprint) tutorialStep = 4
 
         if (inAttack && atkCd <= 0f && stun <= 0f) {
             atkCd = attackCooldown()
@@ -1021,6 +1023,9 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
         var hitAny = false
         val dmgBase = swordDamage()
         val elem = Swords.elemOf(sid)
+        // 2.18: the Master Sword is every blade at once. It gets the WEAK x2 bonus against any
+        // foe weakness, is never IMMUNE, and applies the status of that weakness.
+        val allElem = sid == "master"
         val critChance = (ch.crit + Swords.critBonus(ctl.save, sid)).coerceAtMost(0.75f)
         val knockMul = ch.knockbackMul * (1f + Swords.knockBonus(ctl.save, sid))
         for (e in enemies) {
@@ -1038,8 +1043,9 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
                     d *= 2f
                     crit = true
                 }
-                val weakHit = elem != Elem.NONE && e.kind.weak == elem
-                val immuneHit = elem != Elem.NONE && e.kind.elem == elem
+                val weakHit = if (allElem) e.kind.weak != Elem.NONE else (elem != Elem.NONE && e.kind.weak == elem)
+                val immuneHit = !allElem && elem != Elem.NONE && e.kind.elem == elem
+                val procElem = if (allElem) (if (e.kind.weak != Elem.NONE) e.kind.weak else Elem.NONE) else elem
                 if (weakHit) d *= 2f
                 if (immuneHit) d *= 0.45f
                 if (e.vuln > 0f) d *= 2f
@@ -1053,11 +1059,11 @@ class GameEngine(val ctl: AppController, val spec: LevelSpec) {
                         if (crit) 0xFFFFE27A else 0xFFFFFFFF, crit, if (crit) 0.8f else 0.58f, if (crit) 0.8f else 0.58f
                     )
                 )
-                if (weakHit) floatTexts.add(FloatText(e.x, e.y - e.kind.h - 28f, "WEAK", elem.tint, true, 0.75f, 0.75f))
+                if (weakHit) floatTexts.add(FloatText(e.x, e.y - e.kind.h - 28f, "WEAK", procElem.tint, true, 0.75f, 0.75f))
                 if (immuneHit) floatTexts.add(FloatText(e.x, e.y - e.kind.h - 28f, "IMMUNE", 0xFF8FA3A8, false, 0.7f, 0.7f))
                 while (floatTexts.size > 28) floatTexts.removeAt(0)
                 if (!immuneHit) {
-                    when (elem) {
+                    when (procElem) {
                         Elem.FIRE -> {
                             e.burn = 2.8f
                             if (e.burnTick <= 0f) e.burnTick = 0.4f

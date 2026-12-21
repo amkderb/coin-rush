@@ -124,6 +124,20 @@ fun DrawScope.drawHudBig(e: GameEngine, cache: RenderCache) {
         if (eqRel != null) {
             drawRelicEmblem(eqRel.id, c(eqRel.color), hudW - 30f, 112f, 14f)
         }
+
+        // 2.18: run clock, this stage's best time and the blade in hand with its element,
+        // right-aligned under the relic badge so the WEAK / IMMUNE call is readable mid-run
+        val runSecs = e.time.toInt().coerceAtLeast(0)
+        drawStr("TIME " + fmtTimeStr(runSecs), hudW - 30f, 164f, 12f, Color(0xFFCFE0E4), 2, true)
+        val bestT = e.ctl.save.bestTimes[e.spec.id]
+        drawStr("BEST " + if (bestT != null && bestT > 0f) fmtTimeStr(bestT.toInt()) else "-:--", hudW - 30f, 178f, 10f, Color(0xFF8FA3A8), 2, false)
+        val sidNow = e.swordId()
+        val swordElem = Swords.elemOf(sidNow)
+        if (sidNow == "master") {
+            drawStr("MASTER SWORD · ALL ELEMENTS", hudW - 30f, 195f, 10f, c(0xFFFFE08A), 2, true)
+        } else {
+            drawStr(e.equippedSword().name.uppercase() + " · " + swordElem.label, hudW - 30f, 195f, 10f, c(swordElem.tint), 2, true)
+        }
         if (e.relicProcT > 0f && e.relicProc.isNotEmpty()) {
             val a = (e.relicProcT / 1.5f).coerceIn(0f, 1f)
             val yy = 180f - (1f - a) * 10f
